@@ -1,4 +1,4 @@
-﻿const CACHE = 'lettrepro-v2';
+const CACHE = 'lettrepro-v3';
 
 self.addEventListener('install', () => self.skipWaiting());
 
@@ -17,9 +17,10 @@ self.addEventListener('fetch', (e) => {
 
   e.respondWith((async () => {
     try {
-      const fresh = await fetch(req);              // toujours essayer le réseau d'abord
+      // réseau d'abord, en revalidant auprès du serveur (sinon le cache HTTP de 10 min resservait l'ancienne version)
+      const fresh = await fetch(req.url, { cache: 'no-cache', credentials: 'same-origin', redirect: req.redirect });
       const cache = await caches.open(CACHE);
-      cache.put(req, fresh.clone());               // garder une copie pour le hors-ligne
+      if (fresh.ok) cache.put(req, fresh.clone()); // garder une copie pour le hors-ligne
       return fresh;
     } catch (err) {
       const cached = await caches.match(req);      // hors-ligne : servir la copie
