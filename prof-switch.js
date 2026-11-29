@@ -4,11 +4,15 @@
    S'affiche en haut au centre. Ne s'affiche que si les deux espaces existent.
    ══════════════════════════════════════════════════════════════ */
 (function () {
+  // Sélecteur toujours au même endroit : centré dans la barre du haut (grands écrans)
+  var st = document.createElement('style');
+  st.textContent = '@media(min-width:1280px){#mode-switch,#prof-mode-switch{position:absolute!important;left:50%;top:50%;transform:translate(-50%,-50%);margin:0!important}nav{position:sticky}}';
+  document.head.appendChild(st);
   var API = window.API_BASE;
   var token = localStorage.getItem('lp_token');
   if (!token) return;
   var here = (location.pathname.split('/').pop() || '').toLowerCase();
-  var TRAVAIL = ['prof-dashboard.html', 'prof-visios.html'];
+  var TRAVAIL = ['dashboard.html', 'prof-dashboard.html', 'prof-visios.html'];
   var onTravail = TRAVAIL.indexOf(here) >= 0;
 
   function h(p) { return fetch(API + p, { headers: { 'Authorization': 'Bearer ' + token } }).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; }); }

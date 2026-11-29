@@ -5554,7 +5554,7 @@ async function subscribePlan(plan) {
       window.__etabMe = me;
       var isProv = me.role && me.role.est_proviseur;
       var perms = me.permissions || [];
-      var staff = isProv || ['gerer_roles','gerer_membres','gerer_classes','creer_devoirs','corriger_devoirs'].some(function (p) { return perms.indexOf(p) >= 0; });
+      var staff = isProv || ['gerer_roles','gerer_membres','gerer_classes','creer_devoirs','corriger_devoirs','gerer_facturation','voir_stats_etablissement','gerer_emploi_du_temps','gerer_absences','envoyer_annonce_etablissement'].some(function (p) { return perms.indexOf(p) >= 0; });
       var label = staff ? 'Espace établissement' : 'Vie scolaire';
       // Lien dans le menu de gauche (+ son intitulé de section)
       var link = document.getElementById('etab-link');

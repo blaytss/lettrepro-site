@@ -1,8 +1,9 @@
 /* ══════════════════════════════════════════════════════════════
-   Menu mobile ☰ commun aux pages « Établissement » (drawer latéral).
-   Injecte un bouton ☰ dans la <nav>, un tiroir + overlay dans <body>,
-   et remplit les liens filtrés selon les permissions de l'utilisateur.
-   Ne s'affiche que sur mobile (CSS dans etab-ui.css). Desktop = inchangé.
+   Menu commun aux pages « Établissement ».
+   - Ordinateur : barre latérale fixe à gauche (comme le tableau de bord).
+   - Mobile : le même menu en tiroir ☰.
+   Entrées filtrées selon les permissions + sélecteur « Travail / Établissement »
+   centré dans la barre du haut (même place que sur le tableau de bord).
    ══════════════════════════════════════════════════════════════ */
 (function () {
   var API = window.API_BASE;
@@ -50,9 +51,10 @@
     var h = '<div class="etab-drawer-label">' + label + '</div>';
     h += items.map(function (it) {
       var cur = it.href && it.href.toLowerCase() === here ? ' current' : '';
+      var ic = '<span class="etab-ic">' + (it.ic.indexOf('.svg') > 0 ? '<img src="icons/menu/' + it.ic + '" alt="">' : it.ic) + '</span>';
       if (it.action === 'logout')
-        return '<button class="etab-drawer-item" data-logout="1">' + it.ic + ' ' + it.label + '</button>';
-      return '<a class="etab-drawer-item' + cur + '" href="' + it.href + '">' + it.ic + ' ' + it.label + '</a>';
+        return '<button class="etab-drawer-item" data-logout="1">' + ic + it.label + '</button>';
+      return '<a class="etab-drawer-item' + cur + '" href="' + it.href + '">' + ic + it.label + '</a>';
     }).join('');
     return h;
   }
@@ -65,26 +67,26 @@
     var isProf = has(['creer_devoirs', 'corriger_devoirs']);
 
     var gestion = [];
-    if (staff) gestion.push({ href: 'proviseur-dashboard.html', ic: '🏫', label: 'Tableau de bord' });
-    if (isProv || has(['gerer_roles', 'gerer_membres'])) gestion.push({ href: 'proviseur-roles.html', ic: '🛡️', label: 'Rôles & membres' });
-    if (isProv || has(['gerer_classes'])) gestion.push({ href: 'proviseur-classes.html', ic: '🏫', label: 'Classes' });
-    if (isProv || has(['gerer_emploi_du_temps'])) gestion.push({ href: 'emploi-du-temps.html', ic: '🗓️', label: 'Emploi du temps' });
-    if (isProf) gestion.push({ href: 'prof-classes.html', ic: '📚', label: 'Mes classes (prof)' });
-    if (isProv || has(['gerer_facturation'])) gestion.push({ href: 'facturation.html', ic: '💶', label: 'Facturation' });
+    if (staff) gestion.push({ href: 'proviseur-dashboard.html', ic: 'accueil.svg', label: 'Tableau de bord' });
+    if (isProv || has(['gerer_roles', 'gerer_membres'])) gestion.push({ href: 'proviseur-roles.html', ic: 'roles.svg', label: 'Rôles & membres' });
+    if (isProv || has(['gerer_classes'])) gestion.push({ href: 'proviseur-classes.html', ic: 'etablissement.svg', label: 'Classes' });
+    if (isProv || has(['gerer_emploi_du_temps'])) gestion.push({ href: 'emploi-du-temps.html', ic: 'planning.svg', label: 'Emploi du temps' });
+    if (isProf) gestion.push({ href: 'prof-classes.html', ic: 'cours.svg', label: 'Mes classes (prof)' });
+    if (isProv || has(['gerer_facturation'])) gestion.push({ href: 'facturation.html', ic: 'credits.svg', label: 'Facturation' });
 
     var eleve = [];
     if (me && !staff) {
-      eleve.push({ href: 'vie-scolaire.html', ic: '🎒', label: 'Vie scolaire' });
-      eleve.push({ href: 'eleve-devoirs.html', ic: '📚', label: 'Mes devoirs' });
-      eleve.push({ href: 'mes-fichiers.html', ic: '📁', label: 'Mes fichiers' });
+      eleve.push({ href: 'vie-scolaire.html', ic: 'planning.svg', label: 'Vie scolaire' });
+      eleve.push({ href: 'eleve-devoirs.html', ic: 'cours.svg', label: 'Mes devoirs' });
+      eleve.push({ href: 'mes-fichiers.html', ic: 'fichiers.svg', label: 'Mes fichiers' });
     }
 
     var commun = [];
-    if (me) commun.push({ href: 'annonces.html', ic: '📣', label: 'Annonces' });
+    if (me) commun.push({ href: 'annonces.html', ic: 'annonces.svg', label: 'Annonces' });
 
     var perso = [
-      { href: 'dashboard.html', ic: '💼', label: 'Mon espace LettrePro' },
-      { action: 'logout', ic: '⏻', label: 'Déconnexion' }
+      { href: 'dashboard.html', ic: 'lettre.svg', label: 'Mon espace LettrePro' },
+      { action: 'logout', ic: 'compte.svg', label: 'Déconnexion' }
     ];
 
     var html = section('Gestion', gestion) + section('Espace élève', eleve) +
@@ -96,7 +98,26 @@
       if (el.dataset.logout) el.onclick = logout;
       else el.addEventListener('click', closeDrawer);
     });
+    if (me) addSwitch(staff || isProf);
   }
+
+  // Sélecteur « 💼 Travail / 🏫 Établissement » (prof-switch.js le remplace pour les profs marketplace)
+  function addSwitch(staffLabel) {
+    if (document.getElementById('prof-mode-switch') || document.getElementById('mode-switch')) return;
+    var label = staffLabel ? 'Espace établissement' : 'Vie scolaire';
+    var sw = document.createElement('div');
+    sw.id = 'mode-switch';
+    sw.className = 'etab-mode-switch';
+    sw.innerHTML = '<a href="dashboard.html">💼 Travail</a><span class="on">🏫 ' + label + '</span>';
+    var logo = nav.querySelector('.nav-logo');
+    var anchor = (logo && logo.closest('nav > *')) || nav.firstElementChild;
+    nav.insertBefore(sw, anchor ? anchor.nextSibling : null);
+  }
+
+  // Ordinateur : le tiroir devient une barre latérale fixe sous la barre du haut
+  document.body.classList.add('etab-has-side');
+  function navH() { document.documentElement.style.setProperty('--etab-nav-h', nav.offsetHeight + 'px'); }
+  navH(); window.addEventListener('resize', navH);
 
   if (!token) { render(null); return; }
   fetch(API + '/api/etablissement/me', { headers: { 'Authorization': 'Bearer ' + token } })

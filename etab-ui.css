@@ -78,9 +78,33 @@ input:focus, select:focus, textarea:focus { box-shadow: 0 0 0 3px var(--orange-g
 .etab-drawer-title { font-family: 'Figtree', sans-serif; font-weight: 800; font-size: 1.05rem; color: var(--text); }
 .etab-drawer-close { background: none; border: none; color: var(--muted); font-size: 1.25rem; cursor: pointer; line-height: 1; padding: .2rem .4rem; }
 .etab-drawer-label { font-size: .68rem; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); padding: .6rem .8rem .3rem; }
-.etab-drawer-item { display: flex; align-items: center; gap: .55rem; width: 100%; text-align: left; background: none; border: none; color: var(--text); text-decoration: none; font-family: inherit; font-size: .95rem; font-weight: 600; cursor: pointer; padding: .7rem .8rem; border-radius: 10px; }
-.etab-drawer-item:hover { background: var(--card); }
-.etab-drawer-item.current { background: var(--orange-glow); color: var(--orange); }
+.etab-drawer-item { display: flex; align-items: center; gap: .65rem; width: 100%; text-align: left; background: none; border: none; color: var(--muted); text-decoration: none; font-family: inherit; font-size: .88rem; font-weight: 500; cursor: pointer; padding: .65rem .85rem; border-radius: 8px; transition: all .2s ease; }
+.etab-drawer-item:hover { background: var(--card); color: var(--text); }
+.etab-drawer-item.current { background: var(--orange-glow); color: var(--orange); font-weight: 700; }
+.etab-ic { width: 22px; text-align: center; flex-shrink: 0; }
+.etab-ic img { width: 22px; height: 22px; display: block; }
+
+/* Barre du haut commune + sélecteur « Travail / Établissement » (même place partout) */
+nav { position: sticky; top: 0; z-index: 100; }
+.etab-mode-switch { display: inline-flex; align-items: center; gap: .25rem; background: var(--card); border: 1px solid var(--border); border-radius: 999px; padding: .25rem; margin: 0 auto 0 .9rem; }
+.etab-mode-switch > * { padding: .42rem 1.05rem; border-radius: 999px; font-size: .86rem; font-weight: 600; color: var(--muted); text-decoration: none; white-space: nowrap; }
+.etab-mode-switch .on { background: var(--orange); color: #fff; font-weight: 700; }
+@media (min-width: 1280px) {
+  #mode-switch, #prof-mode-switch { position: absolute !important; left: 50%; top: 50%; transform: translate(-50%, -50%); margin: 0 !important; }
+}
+
+/* Ordinateur : barre latérale fixe, comme le tableau de bord */
+@media (min-width: 769px) {
+  body.etab-has-side { padding-left: 220px; }
+  body.etab-has-side > nav { margin-left: -220px; }
+  body.etab-has-side .etab-drawer {
+    display: flex; flex-direction: column; gap: .25rem;
+    position: fixed; left: 0; top: var(--etab-nav-h, 64px); bottom: 0; width: 220px;
+    background: var(--surface); border-right: 1px solid var(--border);
+    padding: 1.25rem 1rem 2rem; overflow-y: auto; z-index: 90;
+  }
+  body.etab-has-side .etab-drawer-head { display: none; }
+}
 
 @media (max-width: 768px) {
   .etab-menu-toggle {
@@ -89,6 +113,7 @@ input:focus, select:focus, textarea:focus { box-shadow: 0 0 0 3px var(--orange-g
     font-size: 1.5rem; line-height: 1; cursor: pointer;
     padding: .1rem .4rem; border-radius: 8px; order: -1;
   }
+  .etab-mode-switch { display: none; }
   .etab-drawer-overlay { position: fixed; inset: 0; background: rgba(0,0,0,.5); z-index: 900; }
   body.etab-drawer-open .etab-drawer-overlay { display: block; }
   .etab-drawer {
@@ -96,9 +121,8 @@ input:focus, select:focus, textarea:focus { box-shadow: 0 0 0 3px var(--orange-g
     position: fixed; top: 0; left: 0; height: 100dvh;
     width: 82%; max-width: 320px;
     background: var(--surface); border-right: 1px solid var(--border);
-    box-shadow: 10px 0 30px rgba(0,0,0,.3);
     z-index: 950; overflow-y: auto; padding: .75rem .8rem 2rem;
     transform: translateX(-100%); transition: transform .25s ease;
   }
-  body.etab-drawer-open .etab-drawer { transform: translateX(0); }
+  body.etab-drawer-open .etab-drawer { transform: translateX(0); box-shadow: 10px 0 30px rgba(0,0,0,.3); }
 }
