@@ -6,7 +6,7 @@
 (function () {
   // Sélecteur toujours au même endroit : centré dans la barre du haut (grands écrans)
   var st = document.createElement('style');
-  st.textContent = '@media(min-width:1280px){#mode-switch,#prof-mode-switch{position:absolute!important;left:50%;top:50%;transform:translate(-50%,-50%);margin:0!important}nav{position:sticky}}';
+  st.textContent = '@media(min-width:1280px){#mode-switch,#prof-mode-switch{position:absolute!important;left:50vw;top:50%;transform:translate(-50%,-50%);margin:0!important}nav{position:sticky}}';
   document.head.appendChild(st);
   var API = window.API_BASE;
   var token = localStorage.getItem('lp_token');
