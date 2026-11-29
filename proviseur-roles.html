@@ -132,6 +132,17 @@ select.role-select{width:auto;margin:0}
 
   async function loadAll() {
     try { PERMS = await apiJSON('GET', '/api/etablissement/permissions'); } catch (e) {}
+    // Dit clairement avec quel compte on est connecté s'il n'a pas le droit de modifier les rôles
+    try {
+      const me = await apiJSON('GET', '/api/etablissement/me');
+      if (!me.role.est_proviseur && !(me.permissions || []).includes('gerer_roles')) {
+        const m = document.getElementById('msg');
+        m.className = 'msg error';
+        m.textContent = 'Tu es connecté avec un compte « ' + me.role.nom + ' », qui ne peut pas modifier les rôles. '
+          + 'Déconnecte-toi et reconnecte-toi avec le compte du chef d\'établissement. '
+          + '(Pour garder deux comptes ouverts en même temps, ouvre le second dans une fenêtre de navigation privée.)';
+      }
+    } catch (e) {}
     await loadRoles();
     await loadMembres();
   }
