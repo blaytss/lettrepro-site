@@ -361,7 +361,7 @@
           const cout = (used * cpc).toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
           return `<tr>
             <td>${esc(nom)}</td>
-            <td style="color:var(--muted)">${esc(u.email || '')}</td>
+            <td style="color:var(--muted)">${esc(u.email || '')}${u.email_verified === 0 ? ' <span style="color:#B45309;font-weight:600;white-space:nowrap">· non activé</span>' : ''}</td>
             <td><span class="plan-chip ${planKey}">${planLabel}</span></td>
             <td style="color:var(--muted)">${date}</td>
             <td style="color:var(--muted)">${lastLogin}</td>
@@ -369,6 +369,7 @@
             <td style="font-weight:600">${num(used)}</td>
             <td style="color:#B45309;font-weight:600">${cout} €</td>
             <td style="text-align:right">
+              ${u.email_verified === 0 ? `<button class="refresh-btn" style="margin-right:0.4rem" onclick="activerUser(${u.id}, '${esc(u.email || '')}')">Activer</button>` : ''}
               <button class="refresh-btn" onclick="editEmail(${u.id}, '${esc(u.email || '')}')">✏️ Email</button>
               <button class="refresh-btn" style="border-color:rgba(239,68,68,0.4);color:#EF4444;margin-left:0.4rem" onclick="deleteUser(${u.id}, '${esc(u.email || '')}')">🗑️ Suppr.</button>
             </td>
@@ -430,6 +431,23 @@
   setInterval(loadNoShows, 20000);
   setInterval(loadFlagged, 20000);  // rafraîchit toutes les 20 s
   startAuto();
+async function activerUser(id, email) {
+    if (!confirm("Activer le compte " + email + " sans le lien reçu par email ?")) return;
+    try {
+      const token = localStorage.getItem('lp_token');
+      const res = await fetch(API_BASE + '/api/admin/user/' + id + '/activer', {
+        method: 'POST',
+        headers: { 'Authorization': 'Bearer ' + token }
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) { alert('❌ ' + (data.error || ('Erreur ' + res.status))); return; }
+      alert('✓ Compte activé : ' + email);
+      loadStats();
+    } catch (e) {
+      alert('Erreur de connexion : ' + e.message);
+    }
+  }
+
 async function editEmail(id, currentEmail) {
     const nouveau = prompt("Nouvel email pour ce compte :", currentEmail);
     if (nouveau === null) return;                 // annulé
