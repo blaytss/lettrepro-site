@@ -5,7 +5,7 @@
   <meta charset="UTF-8"/>
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
   <title>LettrePro — Explorer les cours</title>
-  <link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet"/>
+  <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap" rel="stylesheet"/>
   <script>
     (function(){
       const t=JSON.parse(localStorage.getItem('lp_theme')||'{}');
@@ -21,15 +21,15 @@
   <style>
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
     :root {
-      --bg:#FEF9F6; --surface:#FFFFFF; --card:#FFF4EE; --border:#FDDCC8;
-      --orange:#E8692A; --orange-light:#F5A462; --orange-glow:rgba(232,105,42,0.15);
-      --text:#1C1107; --muted:#8B6E5A; --white: #1C1107;
+      --bg:#FBF7F2; --surface:#FFFFFF; --card:#F8F1E8; --border:#EADFD2;
+      --orange: #C2501A; --orange-light:#F5A462; --orange-glow:rgba(232,105,42,0.15);
+      --text:#22190F; --muted:#76695A; --white: #22190F;
     }
-    body { background:var(--bg); color:var(--text); font-family:'Inter',sans-serif; }
+    body { background:var(--bg); color:var(--text); font-family:'Figtree',sans-serif; }
 
     nav { display:flex; align-items:center; justify-content:space-between; padding:1rem 2rem; border-bottom:1px solid var(--border); background:rgba(254,249,246,0.92); backdrop-filter:blur(12px); position:sticky; top:0; z-index:100; }
-    .nav-logo { font-family:'Sora',sans-serif; font-weight:800; font-size:1.2rem; color:var(--text); text-decoration:none; }
-    .nav-logo span { color:var(--orange); }
+    .nav-logo { font-family:'Figtree',sans-serif; font-weight:800; font-size:1.2rem; color:var(--text); text-decoration:none; }
+    .nav-logo span { color: #E8692A; }
     .nav-links { display:flex; gap:1.5rem; }
     .nav-links a { color:var(--muted); text-decoration:none; font-size:0.9rem; transition:color 0.2s; }
     .nav-links a:hover, .nav-links a.active { color:var(--orange); }
@@ -37,16 +37,16 @@
     .nav-hamburger { display:none; background:none; border:none; color:var(--text); font-size:1.5rem; cursor:pointer; padding:.25rem .5rem; line-height:1; }
 
     .hero { padding:4rem 2rem 3rem; text-align:center; position:relative; overflow:hidden; }
-    .hero::before { content:''; position:absolute; top:50%; left:50%; transform:translate(-50%,-60%); width:600px; height:400px; background:radial-gradient(ellipse, rgba(232,105,42,0.1), transparent 70%); pointer-events:none; }
-    .hero h1 { font-family:'Sora',sans-serif; font-size:clamp(1.8rem,4vw,2.8rem); font-weight:800; color:var(--text); margin-bottom:0.75rem; }
+    .hero::before { content:''; position:absolute; top:50%; left:50%; transform:translate(-50%,-60%); width:600px; height:400px; background:none; pointer-events:none; }
+    .hero h1 { font-family:'Figtree',sans-serif; font-size:clamp(1.8rem,4vw,2.8rem); font-weight:800; color:var(--text); margin-bottom:0.75rem; }
     .hero h1 span { color:var(--orange); }
     .hero p { color:var(--muted); font-size:1rem; max-width:500px; margin:0 auto 2rem; }
 
     .search-bar { max-width:640px; margin:0 auto; display:flex; gap:0.75rem; position:relative; }
-    .search-bar input { flex:1; background:var(--surface); border:1px solid var(--border); border-radius:12px; padding:0.9rem 1.25rem; color:var(--text); font-size:1rem; font-family:'Inter',sans-serif; outline:none; transition:border-color 0.2s; }
+    .search-bar input { flex:1; background:var(--surface); border:1px solid var(--border); border-radius:12px; padding:0.9rem 1.25rem; color:var(--text); font-size:1rem; font-family:'Figtree',sans-serif; outline:none; transition:border-color 0.2s; }
     .search-bar input:focus { border-color:var(--orange); }
     .search-bar input::placeholder { color:var(--muted); }
-    .search-bar button { background:linear-gradient(135deg,var(--orange),#C0501A); color:white; border:none; border-radius:10px; padding:0 1.5rem; font-size:0.92rem; font-weight:700; cursor:pointer; font-family:'Sora',sans-serif; transition:all 0.2s; white-space:nowrap; }
+    .search-bar button { background:var(--orange); color:white; border:none; border-radius:10px; padding:0 1.5rem; font-size:0.92rem; font-weight:700; cursor:pointer; font-family:'Figtree',sans-serif; transition:all 0.2s; white-space:nowrap; }
     .search-bar button:hover { transform:translateY(-1px); }
 
     .filters { display:flex; gap:0.5rem; justify-content:center; flex-wrap:wrap; margin:1.5rem 0; }
@@ -55,7 +55,7 @@
     .filter-chip.active { background:var(--orange-glow); border-color:rgba(232,105,42,0.4); color:var(--orange); }
 
     .tabs { display:flex; gap:0.25rem; background:var(--card); border-radius:10px; padding:4px; max-width:400px; margin:0 auto 2rem; }
-    .tab { flex:1; padding:0.6rem; border-radius:7px; font-size:0.88rem; font-weight:600; cursor:pointer; color:var(--muted); transition:all 0.2s; border:none; background:none; font-family:'Inter',sans-serif; }
+    .tab { flex:1; padding:0.6rem; border-radius:7px; font-size:0.88rem; font-weight:600; cursor:pointer; color:var(--muted); transition:all 0.2s; border:none; background:none; font-family:'Figtree',sans-serif; }
     .tab.active { background:var(--orange); color:white; }
 
     .container { max-width:1100px; margin:0 auto; padding:0 2rem 4rem; }
@@ -64,16 +64,16 @@
     .profs-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:1.25rem; }
     .prof-card { background:var(--surface); border:1px solid var(--border); border-radius:16px; padding:1.75rem; transition:all 0.2s; cursor:pointer; }
     .prof-card:hover { border-color:var(--orange); transform:translateY(-3px); }
-    .prof-avatar { width:56px; height:56px; border-radius:50%; background:linear-gradient(135deg,var(--orange),#C0501A); display:flex; align-items:center; justify-content:center; font-family:'Sora',sans-serif; font-weight:800; font-size:1.4rem; color:white; margin-bottom:1rem; }
-    .prof-name { font-family:'Sora',sans-serif; font-weight:700; font-size:1.05rem; color:var(--text); margin-bottom:0.25rem; }
+    .prof-avatar { width:56px; height:56px; border-radius:50%; background:var(--orange); display:flex; align-items:center; justify-content:center; font-family:'Figtree',sans-serif; font-weight:800; font-size:1.4rem; color:white; margin-bottom:1rem; }
+    .prof-name { font-family:'Figtree',sans-serif; font-weight:700; font-size:1.05rem; color:var(--text); margin-bottom:0.25rem; }
     .prof-etablissement { font-size:0.8rem; color:var(--muted); margin-bottom:0.75rem; }
     .prof-subjects { display:flex; flex-wrap:wrap; gap:0.35rem; margin-bottom:0.75rem; }
     .subject-tag { background:var(--orange-glow); border:1px solid rgba(232,105,42,0.25); color:var(--orange); font-size:0.72rem; font-weight:600; padding:0.2rem 0.6rem; border-radius:999px; }
     .prof-bio { font-size:0.85rem; color:var(--muted); line-height:1.5; margin-bottom:1rem; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
     .prof-footer { display:flex; align-items:center; justify-content:space-between; }
     .prof-price { font-size:0.82rem; color:var(--muted); }
-    .prof-price strong { color:var(--orange); font-family:'Sora',sans-serif; }
-    .sub-btn { background:linear-gradient(135deg,var(--orange),#C0501A); color:white; border:none; border-radius:8px; padding:0.45rem 1rem; font-size:0.82rem; font-weight:700; cursor:pointer; transition:all 0.2s; font-family:'Sora',sans-serif; }
+    .prof-price strong { color:var(--orange); font-family:'Figtree',sans-serif; }
+    .sub-btn { background:var(--orange); color:white; border:none; border-radius:8px; padding:0.45rem 1rem; font-size:0.82rem; font-weight:700; cursor:pointer; transition:all 0.2s; font-family:'Figtree',sans-serif; }
     .sub-btn:hover { transform:translateY(-1px); }
     .sub-btn.subscribed { background:rgba(16,185,129,0.15); border:1px solid rgba(16,185,129,0.3); color:#047857; }
 
@@ -82,11 +82,11 @@
     .course-card { background:var(--surface); border:1px solid var(--border); border-radius:14px; padding:1.5rem; transition:all 0.2s; }
     .course-card:hover { border-color:var(--orange); transform:translateY(-2px); }
     .course-matiere { font-size:0.72rem; font-weight:700; text-transform:uppercase; letter-spacing:0.07em; color:var(--orange); margin-bottom:0.5rem; }
-    .course-title { font-family:'Sora',sans-serif; font-weight:700; font-size:0.95rem; color:var(--text); margin-bottom:0.4rem; }
+    .course-title { font-family:'Figtree',sans-serif; font-weight:700; font-size:0.95rem; color:var(--text); margin-bottom:0.4rem; }
     .course-desc { font-size:0.82rem; color:var(--muted); margin-bottom:0.85rem; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
     .course-footer { display:flex; align-items:center; justify-content:space-between; }
     .course-prof { font-size:0.78rem; color:var(--muted); }
-    .access-btn { background:var(--orange-glow); border:1px solid rgba(232,105,42,0.3); color:var(--orange); font-size:0.78rem; font-weight:700; padding:0.3rem 0.75rem; border-radius:7px; cursor:pointer; border:none; transition:all 0.2s; font-family:'Inter',sans-serif; }
+    .access-btn { background:var(--orange-glow); border:1px solid rgba(232,105,42,0.3); color:var(--orange); font-size:0.78rem; font-weight:700; padding:0.3rem 0.75rem; border-radius:7px; cursor:pointer; border:none; transition:all 0.2s; font-family:'Figtree',sans-serif; }
     .access-btn:hover { background:var(--orange); color:white; }
     .locked-icon { color:var(--muted); font-size:0.78rem; }
     .free-badge { background:rgba(94,234,212,0.1); border:1px solid rgba(94,234,212,0.3); color:#5EEAD4; font-size:0.7rem; font-weight:700; padding:0.15rem 0.5rem; border-radius:999px; }
@@ -104,18 +104,18 @@
     .modal { background:var(--surface); border:1px solid var(--border); border-radius:20px; padding:2rem; max-width:680px; width:100%; position:relative; max-height:90vh; overflow-y:auto; }
     .modal-close { position:absolute; top:1rem; right:1rem; background:var(--card); border:none; color:var(--muted); width:28px; height:28px; border-radius:6px; cursor:pointer; font-size:1rem; }
     .modal-prof-header { display:flex; gap:1.25rem; align-items:flex-start; margin-bottom:1.5rem; }
-    .modal-prof-header .avatar { width:64px; height:64px; border-radius:50%; background:linear-gradient(135deg,var(--orange),#C0501A); display:flex; align-items:center; justify-content:center; font-family:'Sora',sans-serif; font-weight:800; font-size:1.6rem; color:white; flex-shrink:0; }
-    .modal-prof-header h2 { font-family:'Sora',sans-serif; font-weight:800; font-size:1.3rem; color:var(--text); margin-bottom:0.25rem; }
+    .modal-prof-header .avatar { width:64px; height:64px; border-radius:50%; background:var(--orange); display:flex; align-items:center; justify-content:center; font-family:'Figtree',sans-serif; font-weight:800; font-size:1.6rem; color:white; flex-shrink:0; }
+    .modal-prof-header h2 { font-family:'Figtree',sans-serif; font-weight:800; font-size:1.3rem; color:var(--text); margin-bottom:0.25rem; }
     .modal-prof-header p { color:var(--muted); font-size:0.88rem; }
     .modal-section { margin-bottom:1.5rem; }
-    .modal-section h3 { font-family:'Sora',sans-serif; font-weight:700; font-size:0.92rem; color:var(--text); margin-bottom:0.85rem; padding-bottom:0.6rem; border-bottom:1px solid var(--border); }
+    .modal-section h3 { font-family:'Figtree',sans-serif; font-weight:700; font-size:0.92rem; color:var(--text); margin-bottom:0.85rem; padding-bottom:0.6rem; border-bottom:1px solid var(--border); }
     .modal-course-item { background:var(--card); border:1px solid var(--border); border-radius:10px; padding:1rem; margin-bottom:0.6rem; }
     .modal-course-item h4 { font-weight:600; font-size:0.9rem; color:var(--text); margin-bottom:0.2rem; }
     .modal-course-item p { color:var(--muted); font-size:0.8rem; }
     .session-slot { background:var(--card); border:1px solid rgba(232,105,42,0.2); border-radius:10px; padding:1rem; margin-bottom:0.6rem; display:flex; justify-content:space-between; align-items:center; }
     .session-slot p { color:var(--muted); font-size:0.82rem; }
     .session-slot strong { color:var(--text); }
-    .book-btn { background:linear-gradient(135deg,var(--orange),#C0501A); color:white; border:none; border-radius:8px; padding:0.5rem 1rem; font-size:0.82rem; font-weight:700; cursor:pointer; font-family:'Sora',sans-serif; transition:all 0.2s; white-space:nowrap; }
+    .book-btn { background:var(--orange); color:white; border:none; border-radius:8px; padding:0.5rem 1rem; font-size:0.82rem; font-weight:700; cursor:pointer; font-family:'Figtree',sans-serif; transition:all 0.2s; white-space:nowrap; }
     .book-btn:hover { transform:translateY(-1px); }
 
     .toast { position:fixed; bottom:2rem; right:2rem; background:var(--surface); border:1px solid var(--border); border-radius:10px; padding:0.85rem 1.25rem; font-size:0.88rem; color:var(--text); z-index:300; box-shadow:0 8px 32px rgba(28,17,7,0.12); transform:translateY(20px); opacity:0; transition:all 0.3s; pointer-events:none; }
@@ -192,8 +192,8 @@
   <div class="filters" id="matiere-filters"></div>
 
   <div class="tabs">
-    <button class="tab active" id="tab-profs" onclick="switchTab('profs')">👤 Professeurs</button>
-    <button class="tab" id="tab-courses" onclick="switchTab('courses')">📚 Cours</button>
+    <button class="tab active" id="tab-profs" onclick="switchTab('profs')"><img src="icons/menu/compte.svg" alt="" style="width:18px;height:18px;vertical-align:-3px"> Professeurs</button>
+    <button class="tab" id="tab-courses" onclick="switchTab('courses')"><img src="icons/menu/cours.svg" alt="" style="width:18px;height:18px;vertical-align:-3px"> Cours</button>
   </div>
 
   <div id="tab-content-profs">
@@ -245,9 +245,18 @@
       method, headers: {'Content-Type':'application/json', ...(token?{'Authorization':`Bearer ${token}`}:{})},
       ...(body ? {body:JSON.stringify(body)} : {})
     });
-    const data = await res.json();
+    const data = escDeep(await res.json());
     if (!res.ok) throw new Error(data.error || 'Erreur');
     return data;
+  }
+  // Tout ce que renvoie l'API (noms, titres, bios écrits par les profs) est affiché via innerHTML :
+  // on échappe chaque texte ici, une fois, pour qu'un nom piégé ne puisse pas exécuter de code.
+  // shortcut: échappe aussi les textes jamais injectés en HTML (sans effet visible ici), à revoir si la page utilise textContent sur ces données.
+  function escDeep(v) {
+    if (typeof v === 'string') return v.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+    if (Array.isArray(v)) return v.map(escDeep);
+    if (v && typeof v === 'object') { const o = {}; for (const k in v) o[k] = escDeep(v[k]); return o; }
+    return v;
   }
 
   async function init() {
@@ -395,12 +404,12 @@
         <div style="display:flex;align-items:center;justify-content:space-between;background:var(--card);border-radius:10px;padding:1rem;margin-bottom:1.5rem">
           <div>
             <p style="font-size:0.78rem;color:var(--muted);margin-bottom:0.2rem">Abonnement</p>
-            <p style="font-family:'Sora',sans-serif;font-weight:800;font-size:1.2rem;color:#047857">Gratuit</p>
+            <p style="font-family:'Figtree',sans-serif;font-weight:800;font-size:1.2rem;color:#047857">Gratuit</p>
             <p style="font-size:0.72rem;color:var(--muted)">coûte 1 crédit d'abonnement</p>
           </div>
           <div>
             <p style="font-size:0.78rem;color:var(--muted);margin-bottom:0.2rem">Visios</p>
-            <a href="eleve-visios.html?prof=${profId}" style="font-family:'Sora',sans-serif;font-weight:800;font-size:1rem;color:var(--orange);text-decoration:none">Voir ses créneaux →</a>
+            <a href="eleve-visios.html?prof=${profId}" style="font-family:'Figtree',sans-serif;font-weight:800;font-size:1rem;color:var(--orange);text-decoration:none">Voir ses créneaux →</a>
           </div>
           <button class="sub-btn ${isSubbed?'subscribed':''}" onclick="subscribeTo(${profId},${prof.subscription_price})" style="padding:0.7rem 1.5rem">
             ${isSubbed ? '✓ Abonné' : "S'abonner"}
@@ -412,8 +421,8 @@
           ${!isSubbed ? `<p style="color:var(--muted);font-size:0.85rem">Abonne-toi à ce prof pour rejoindre une classe ou en suggérer une.</p>` : `
             ${classes.length ? classes.map(c => `
               <div class="modal-course-item" id="class-row-${c.id}">
-                <h4>${escapeHtmlExp(c.nom)}</h4>
-                <p>${escapeHtmlExp(c.matiere||'')} · ${c.member_count} élève${c.member_count>1?'s':''}</p>
+                <h4>${c.nom}</h4>
+                <p>${c.matiere||''} · ${c.member_count} élève${c.member_count>1?'s':''}</p>
                 <button class="access-btn" onclick="requestJoinClass(${c.id}, this)">Demander à rejoindre</button>
               </div>`).join('') : '<p style="color:var(--muted);font-size:0.85rem">Aucune classe pour l\'instant.</p>'}
             <div style="margin-top:1rem">
@@ -520,7 +529,7 @@
       const course = data.courses.find(c => c.id === courseId);
       if (!course) return;
       document.getElementById('prof-modal-content').innerHTML = `
-        <h2 style="font-family:'Sora',sans-serif;color:var(--text);margin-bottom:0.5rem">${course.titre}</h2>
+        <h2 style="font-family:'Figtree',sans-serif;color:var(--text);margin-bottom:0.5rem">${course.titre}</h2>
         <p style="color:var(--orange);font-size:0.82rem;font-weight:600;margin-bottom:1.25rem">${course.matiere}</p>
         <div style="font-size:0.9rem;line-height:1.8;color:var(--text);white-space:pre-wrap">${course.content || 'Contenu non disponible.'}</div>`;
       document.getElementById('prof-modal').classList.add('visible');

@@ -1,15 +1,15 @@
 /* Palette CLAIRE (jour) — surcharge les variables :root sombres des pages.
    Le sélecteur [data-theme="light"] est plus spécifique que :root, donc il gagne. */
 :root[data-theme="light"] {
-  --bg: #FAF6EF;
+  --bg: #FBF7F2;
   --surface: #FFFFFF;
-  --card: #F3ECE1;
-  --border: #E4D9C8;
-  --orange: #D9541E;
+  --card: #F8F1E8;
+  --border: #EADFD2;
+  --orange: #C2501A;
   --orange-light: #B8551F;
   --orange-glow: rgba(217, 84, 30, 0.12);
-  --text: #2A211A;
-  --muted: #7A6C5C;
+  --text: #22190F;
+  --muted: #76695A;
   --green: #1E9E5F;
   --red: #CF4141;
   --gold: #B67A00;

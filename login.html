@@ -5,21 +5,21 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>LettrePro — Connexion</title>
-  <link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <style>
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
     :root {
-      --bg: #FEF9F6; --surface: #FFFFFF; --card: #FFF4EE; --border: #FDDCC8;
-      --orange: #E8692A; --orange-light: #F5A462; --orange-glow: rgba(232,105,42,0.15);
-      --text: #1C1107; --muted: #8B6E5A; --white: #1C1107;
+      --bg: #FBF7F2; --surface: #FFFFFF; --card: #F8F1E8; --border: #EADFD2;
+      --orange: #C2501A; --orange-light: #F5A462; --orange-glow: rgba(232,105,42,0.15);
+      --text: #22190F; --muted: #76695A; --white: #22190F;
     }
-    body { background: var(--bg); color: var(--text); font-family: 'Inter', sans-serif; min-height: 100vh; display: flex; flex-direction: column; }
+    body { background: var(--bg); color: var(--text); font-family: 'Figtree', sans-serif; min-height: 100vh; display: flex; flex-direction: column; }
     nav {
       display: flex; align-items: center; justify-content: space-between;
       padding: 1rem 2rem; border-bottom: 1px solid var(--border);
     }
-    .nav-logo { font-family: 'Sora', sans-serif; font-weight: 800; font-size: 1.2rem; color: var(--white); text-decoration: none; }
-    .nav-logo span { color: var(--orange); }
+    .nav-logo { font-family: 'Figtree', sans-serif; font-weight: 800; font-size: 1.2rem; color: var(--white); text-decoration: none; }
+    .nav-logo span { color: #E8692A; }
     .nav-link { color: var(--muted); text-decoration: none; font-size: 0.9rem; }
     .nav-link:hover { color: var(--text); }
 
@@ -44,11 +44,11 @@
       z-index: -1;
     }
     .auth-logo { text-align: center; margin-bottom: 1.75rem; }
-    .auth-logo p { font-family: 'Sora', sans-serif; font-weight: 800; font-size: 1.5rem; color: var(--white); }
+    .auth-logo p { font-family: 'Figtree', sans-serif; font-weight: 800; font-size: 1.5rem; color: var(--white); }
     .auth-logo p span { color: var(--orange); }
     .auth-logo small { color: var(--muted); font-size: 0.85rem; }
 
-    .auth-title { font-family: 'Sora', sans-serif; font-weight: 700; font-size: 1.4rem; color: var(--white); margin-bottom: 0.3rem; }
+    .auth-title { font-family: 'Figtree', sans-serif; font-weight: 700; font-size: 1.4rem; color: var(--white); margin-bottom: 0.3rem; }
     .auth-sub { color: var(--muted); font-size: 0.88rem; margin-bottom: 1.75rem; }
 
     .field { margin-bottom: 1rem; }
@@ -56,7 +56,7 @@
     .field input {
       width: 100%; background: var(--card); border: 1px solid var(--border);
       border-radius: 10px; padding: 0.8rem 1rem; color: var(--text);
-      font-size: 0.95rem; font-family: 'Inter', sans-serif; outline: none;
+      font-size: 0.95rem; font-family: 'Figtree', sans-serif; outline: none;
       transition: border-color 0.2s;
     }
     .field input:focus { border-color: var(--orange); }
@@ -69,9 +69,9 @@
 
     .btn-submit {
       width: 100%; padding: 0.9rem; margin-top: 0.5rem;
-      background: linear-gradient(135deg, var(--orange), #C0501A);
+      background: var(--orange);
       color: white; border: none; border-radius: 10px;
-      font-size: 1rem; font-weight: 700; font-family: 'Sora', sans-serif;
+      font-size: 1rem; font-weight: 700; font-family: 'Figtree', sans-serif;
       cursor: pointer; box-shadow: 0 4px 20px rgba(232,105,42,0.3);
       transition: all 0.2s;
     }

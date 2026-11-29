@@ -1,0 +1,425 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<script src="config.js"></script>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>LettrePro — Vie scolaire</title>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap" rel="stylesheet"/>
+<link rel="stylesheet" href="theme.css"/>
+<script src="theme.js"></script>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{--bg:#0F0D0A;--surface:#1A1612;--card:#231E17;--border:#3A2F22;--orange: #C2501A;--orange-glow:rgba(232,105,42,0.15);--text:#F5F0E8;--muted:#9A8A78;--green:#5CDB95;--red:#FF6B6B;--gold:#FFB400;--blue:#5B9BD5}
+body{background:var(--bg);color:var(--text);font-family:'Figtree',sans-serif;min-height:100vh}
+nav{display:flex;align-items:center;justify-content:space-between;padding:1rem 2rem;border-bottom:1px solid var(--border);background:var(--surface);position:sticky;top:0;z-index:100;flex-wrap:wrap;gap:.75rem}
+.nav-logo{font-family:'Figtree',sans-serif;font-weight:800;font-size:1.2rem;color:var(--text);text-decoration:none}
+.nav-logo span { color: #E8692A; }
+.nav-tag{font-size:.7rem;font-weight:700;text-transform:uppercase;letter-spacing:.06em;background:rgba(92,219,149,.15);border:1px solid rgba(92,219,149,.4);color:var(--green);padding:.2rem .6rem;border-radius:999px;margin-left:.5rem}
+.nav-right{display:flex;align-items:center;gap:1.1rem;flex-wrap:wrap}
+.nav-link{color:var(--muted);text-decoration:none;font-size:.82rem}
+.nav-link:hover{color:var(--orange)}
+.subnav{position:sticky;top:60px;z-index:90;background:rgba(15,13,10,.92);backdrop-filter:blur(6px);border-bottom:1px solid var(--border);padding:.7rem 2rem;display:flex;gap:.5rem;flex-wrap:wrap;overflow-x:auto}
+.subnav a{font-size:.82rem;font-weight:600;color:var(--muted);text-decoration:none;padding:.35rem .8rem;border-radius:999px;border:1px solid transparent;white-space:nowrap}
+.subnav a:hover{color:var(--text);border-color:var(--border)}
+.wrap{max-width:920px;margin:0 auto;padding:2rem}
+.hero{margin-bottom:1.25rem}
+.hero .eyebrow{font-size:.74rem;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--green)}
+.hero h1{font-family:'Figtree',sans-serif;font-weight:800;font-size:1.9rem;margin:.3rem 0 .1rem}
+.hero p{color:var(--muted);font-size:.9rem}
+.msg{padding:1rem 1.25rem;border-radius:10px;font-size:.9rem;margin-bottom:1.5rem;display:none}
+.msg.error{background:rgba(220,50,50,.1);border:1px solid rgba(220,50,50,.3);color:var(--red);display:block}
+.sec{margin-top:2.2rem;scroll-margin-top:120px}
+.sec-h{font-family:'Figtree',sans-serif;font-weight:700;font-size:1.2rem;display:flex;align-items:center;gap:.55rem;margin-bottom:1rem}
+.badge-soon{font-size:.64rem;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);border:1px solid var(--border);border-radius:999px;padding:.15rem .55rem}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:1.1rem 1.3rem;margin-bottom:.8rem}
+.preview{background:var(--surface);border:1px dashed var(--border);border-radius:14px;padding:2rem;text-align:center;color:var(--muted)}
+.preview .pic{font-size:2rem;opacity:.7}
+.preview .pt{font-family:'Figtree',sans-serif;color:var(--text);font-weight:700;margin:.5rem 0 .25rem}
+label{display:block;font-size:.78rem;font-weight:600;color:var(--muted);margin:0 0 .35rem}
+input,textarea{width:100%;background:var(--card);border:1px solid var(--border);border-radius:9px;padding:.6rem .8rem;color:var(--text);font-family:'Figtree',sans-serif;font-size:.9rem;margin-bottom:.9rem}
+textarea{min-height:110px;resize:vertical}
+input:focus,textarea:focus{outline:none;border-color:var(--orange)}
+.btn{border:none;border-radius:9px;padding:.55rem 1.1rem;font-size:.86rem;font-weight:700;cursor:pointer;font-family:'Figtree',sans-serif;background:var(--orange);color:#fff}
+.btn:hover{filter:brightness(1.08)}
+.btn.ghost{background:transparent;border:1px solid var(--border);color:var(--muted)}
+.btn.small{padding:.4rem .85rem;font-size:.8rem}
+.chip{font-size:.66rem;font-weight:700;padding:.2rem .55rem;border-radius:999px;background:var(--card);border:1px solid var(--border);color:var(--muted);display:inline-block}
+.st-a_faire{color:var(--muted)}
+.st-rendu{color:var(--gold);border-color:rgba(255,180,0,.4)}
+.st-en_retard{color:var(--red);border-color:rgba(255,107,107,.4)}
+.st-valide{color:var(--green);border-color:rgba(92,219,149,.4)}
+.dev-top{display:flex;justify-content:space-between;gap:1rem;flex-wrap:wrap;align-items:flex-start}
+.badge{font-size:.64rem;font-weight:700;padding:.2rem .55rem;border-radius:999px;display:inline-block;text-transform:uppercase;letter-spacing:.04em}
+.badge.etab{background:var(--orange-glow);border:1px solid rgba(232,105,42,.4);color:var(--orange)}
+.badge.classe{background:rgba(91,155,213,.12);border:1px solid rgba(91,155,213,.35);color:var(--blue)}
+.edt{display:grid;grid-template-columns:repeat(5,1fr);gap:.4rem;filter:grayscale(.5);opacity:.55}
+.edt .d{background:var(--card);border:1px solid var(--border);border-radius:8px;padding:.5rem;text-align:center;font-size:.72rem}
+.edt .d b{display:block;color:var(--muted);margin-bottom:.4rem;text-transform:uppercase;font-size:.62rem;letter-spacing:.05em}
+.edt .slot{height:14px;background:var(--border);border-radius:4px;margin:.25rem 0;opacity:.6}
+/* Emploi du temps réel */
+.edt-grid{display:grid;grid-template-columns:repeat(var(--edt-cols,5),1fr);gap:.55rem}
+.edt-day{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:.55rem}
+.edt-day>b{display:block;text-align:center;font-size:.7rem;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);margin-bottom:.5rem}
+.edt-day.today{border-color:var(--orange);box-shadow:inset 0 0 0 1px rgba(232,105,42,.35)}
+.edt-day.today>b{color:var(--orange)}
+.edt-slot{background:var(--surface);border:1px solid var(--border);border-left:3px solid var(--orange);border-radius:8px;padding:.45rem .55rem;margin-bottom:.4rem}
+.edt-slot:last-child{margin-bottom:0}
+.edt-slot .h{font-size:.68rem;color:var(--muted);font-variant-numeric:tabular-nums}
+.edt-slot .m{font-weight:700;font-size:.84rem;margin:.1rem 0;line-height:1.2}
+.edt-slot .meta{font-size:.7rem;color:var(--muted)}
+.edt-day .none{font-size:.7rem;color:var(--muted);text-align:center;opacity:.55;padding:.3rem 0}
+/* Bulletin */
+.bull-head{display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap;background:linear-gradient(150deg,rgba(232,105,42,.14),var(--surface));border:1px solid var(--border);border-radius:12px;padding:1rem 1.2rem;margin-bottom:.9rem}
+.bull-head .lbl{font-size:.72rem;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);font-weight:700}
+.bull-head .moy{font-family:'Figtree';font-weight:800;font-size:2rem;line-height:1;margin-top:.2rem}
+.bull-mat{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:.7rem .9rem;margin-bottom:.5rem}
+.bull-mat .mh{display:flex;justify-content:space-between;align-items:center;gap:1rem}
+.bull-mat .mn{font-weight:700}
+.bull-mat .mm{font-family:'Figtree';font-weight:800}
+.bull-note{display:flex;justify-content:space-between;gap:.6rem;font-size:.8rem;color:var(--muted);padding:.3rem 0;border-top:1px solid var(--border);margin-top:.4rem}
+.loader{display:inline-block;width:16px;height:16px;border:2px solid var(--border);border-top-color:var(--orange);border-radius:50%;animation:spin .7s linear infinite;vertical-align:middle}
+@keyframes spin{to{transform:rotate(360deg)}}
+.overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.65);z-index:200;align-items:center;justify-content:center;padding:1rem}
+.overlay.show{display:flex}
+.modal{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:1.6rem;max-width:560px;width:100%;max-height:90vh;overflow:auto}
+.modal h3{font-family:'Figtree';font-weight:800;margin-bottom:1rem}
+@media(max-width:640px){.wrap{padding:1.25rem}nav,.subnav{padding-left:1.1rem;padding-right:1.1rem}.edt{grid-template-columns:repeat(5,1fr)}.edt-grid{grid-template-columns:1fr}}
+</style>
+<link rel="stylesheet" href="etab-ui.css"/>
+</head>
+<body>
+<nav>
+  <div><a href="dashboard.html" class="nav-logo">Lettre<span>Pro</span></a><span class="nav-tag">Vie scolaire</span></div>
+  <div style="display:flex;align-items:center;gap:.25rem;background:var(--card);border:1px solid var(--border);border-radius:999px;padding:.25rem">
+    <a href="dashboard.html" style="padding:.42rem 1.05rem;border-radius:999px;font-size:.86rem;font-weight:600;color:var(--muted);text-decoration:none;white-space:nowrap">💼 Travail</a>
+    <span style="padding:.42rem 1.05rem;border-radius:999px;font-size:.86rem;font-weight:700;background:var(--orange);color:#fff;white-space:nowrap">🏫 Vie scolaire</span>
+  </div>
+  <div class="nav-right">
+    <a href="#" class="nav-link" onclick="logout();return false;">Déconnexion</a>
+  </div>
+</nav>
+<div class="subnav">
+  <a href="#devoirs">📚 Devoirs</a>
+  <a href="#annonces">📣 Annonces</a>
+  <a href="#notes">📊 Notes</a>
+  <a href="#edt">🗓️ Emploi du temps</a>
+  <a href="#absences">🚪 Absences</a>
+  <a href="#observations">📝 Observations</a>
+</div>
+
+<div class="wrap">
+  <div class="hero">
+    <div class="eyebrow">Vie scolaire</div>
+    <h1 id="etab-nom">Mon établissement</h1>
+    <p id="etab-sub">Chargement…</p>
+  </div>
+  <div class="msg" id="msg"></div>
+
+  <div id="content" style="display:none">
+    <!-- DEVOIRS (fonctionnel, en premier) -->
+    <div class="sec" id="devoirs">
+      <div class="sec-h">📚 Mes devoirs</div>
+      <div id="devoirs-body"><p style="color:var(--muted)"><span class="loader"></span> Chargement…</p></div>
+    </div>
+
+    <!-- ANNONCES (fonctionnel) -->
+    <div class="sec" id="annonces">
+      <div class="sec-h">📣 Annonces</div>
+      <div id="annonces-body"><p style="color:var(--muted)"><span class="loader"></span> Chargement…</p></div>
+    </div>
+
+    <!-- NOTES & BULLETIN -->
+    <div class="sec" id="notes">
+      <div class="sec-h">📊 Notes &amp; bulletin</div>
+      <div id="notes-body"><p style="color:var(--muted)"><span class="loader"></span> Chargement…</p></div>
+    </div>
+
+    <!-- EMPLOI DU TEMPS -->
+    <div class="sec" id="edt">
+      <div class="sec-h">🗓️ Emploi du temps</div>
+      <div id="edt-body"><p style="color:var(--muted)"><span class="loader"></span> Chargement…</p></div>
+    </div>
+
+    <!-- ABSENCES -->
+    <div class="sec" id="absences">
+      <div class="sec-h">🚪 Mes absences</div>
+      <div id="absences-body"><p style="color:var(--muted)"><span class="loader"></span> Chargement…</p></div>
+    </div>
+
+    <!-- OBSERVATIONS -->
+    <div class="sec" id="observations">
+      <div class="sec-h">📝 Observations</div>
+      <div id="observations-body"><p style="color:var(--muted)"><span class="loader"></span> Chargement…</p></div>
+    </div>
+  </div>
+</div>
+
+<!-- Modal rendre un devoir -->
+<div class="overlay" id="ov-rendre"><div class="modal">
+  <h3 id="r-title">Rendre le devoir</h3>
+  <div id="r-consigne" style="color:var(--muted);font-size:.85rem;margin-bottom:.9rem"></div>
+
+  <label>Comment veux-tu rendre ?</label>
+  <div style="display:flex;gap:.5rem;flex-wrap:wrap;margin-bottom:1rem">
+    <button type="button" class="btn ghost small rmode" data-mode="fichier" onclick="setMode('fichier')">📁 Un fichier de mon stockage</button>
+    <button type="button" class="btn ghost small rmode" data-mode="photo" onclick="setMode('photo')">📷 Photo / fichier</button>
+    <button type="button" class="btn ghost small rmode" data-mode="classe" onclick="setMode('classe')">🏫 À vérifier en classe</button>
+  </div>
+
+  <div id="rm-fichier" style="display:none">
+    <label>Choisis un fichier de ton espace de stockage</label>
+    <select id="r-fileid"></select>
+    <div style="font-size:.8rem;margin-bottom:.5rem"><a href="mes-fichiers.html" style="color:var(--orange)">+ Gérer mes fichiers</a></div>
+  </div>
+  <div id="rm-photo" style="display:none">
+    <label>Prends une photo ou importe un fichier (PDF / image)</label>
+    <input type="file" id="r-photo" accept="image/*,application/pdf"/>
+  </div>
+  <div id="rm-classe" style="display:none">
+    <p style="color:var(--muted);font-size:.85rem;background:var(--card);border:1px solid var(--border);border-radius:9px;padding:.7rem .9rem">Tu montreras ton travail directement en classe — le prof validera après l'avoir vu. 👍</p>
+  </div>
+
+  <label style="margin-top:.4rem">Commentaire (optionnel)</label>
+  <textarea id="r-texte" placeholder="Un mot pour ton prof…" style="min-height:70px"></textarea>
+
+  <div style="display:flex;gap:.6rem;justify-content:flex-end;margin-top:.5rem">
+    <button class="btn ghost" onclick="closeModal('ov-rendre')">Annuler</button>
+    <button class="btn" onclick="soumettre()">Rendre</button>
+  </div>
+</div></div>
+
+<script>
+  const API_BASE = window.API_BASE;
+  if (!localStorage.getItem('lp_token')) { window.location.href = 'login.html'; }
+  function token(){ return localStorage.getItem('lp_token'); }
+  async function apiJSON(method, path, body) {
+    const res = await fetch(API_BASE + path, { method, headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token() }, body: body ? JSON.stringify(body) : undefined });
+    if (res.status === 401) { window.location.href = 'login.html'; throw new Error('Session expirée'); }
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error || ('Erreur ' + res.status));
+    return data;
+  }
+  function esc(s){return String(s??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');}
+  function closeModal(id){document.getElementById(id).classList.remove('show');}
+  function logout(){ localStorage.removeItem('lp_token'); window.location.href = 'login.html'; }
+  function fmtDate(s){ if(!s) return ''; try{ return new Date(s.length<=10?s+'T00:00':s.replace(' ','T')).toLocaleString('fr-FR',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});}catch(e){return s;} }
+  function fmtJour(s){ if(!s) return ''; try{ return new Date(s.length<=10?s+'T00:00':s.replace(' ','T')).toLocaleDateString('fr-FR',{day:'numeric',month:'short'});}catch(e){return s;} }
+  const ST = { a_faire:'À faire', rendu:'Rendu', en_retard:'En retard', valide:'Validé' };
+  let current = null;
+
+  async function init() {
+    try {
+      const me = await apiJSON('GET', '/api/etablissement/me');
+      document.getElementById('etab-nom').textContent = me.etablissement.nom;
+      document.getElementById('etab-sub').textContent = 'Ton espace élève · rôle : ' + me.role.nom;
+      document.getElementById('content').style.display = 'block';
+      loadDevoirs();
+      loadAnnonces();
+      loadEdt();
+      loadAbsences();
+      loadObservations();
+      loadBulletin();
+    } catch (err) {
+      const msg = document.getElementById('msg');
+      msg.className = 'msg error';
+      msg.textContent = (err.message || '').toLowerCase().includes('appartenez')
+        ? 'Tu n\'appartiens à aucun établissement. Demande à ton établissement de te rattacher.'
+        : err.message;
+      document.getElementById('etab-sub').textContent = '—';
+    }
+  }
+
+  async function loadEdt() {
+    const el = document.getElementById('edt-body');
+    try {
+      const data = await apiJSON('GET', '/api/emploi-du-temps/mon');
+      const jours = data.jours || ['Lundi','Mardi','Mercredi','Jeudi','Vendredi','Samedi'];
+      const creneaux = data.creneaux || [];
+      if (!creneaux.length) {
+        el.innerHTML = '<div class="empty"><div class="e-ic">🗓️</div><div class="e-t">Pas encore d\'emploi du temps</div><div class="e-d">Ton établissement n\'a pas encore saisi tes cours. Il apparaîtra ici dès qu\'il sera renseigné.</div></div>';
+        return;
+      }
+      // Regroupe par jour
+      const parJour = {};
+      creneaux.forEach(c => { (parJour[c.jour] = parJour[c.jour] || []).push(c); });
+      // Colonnes : du 1er au dernier jour ayant cours (au moins Lun–Ven)
+      const maxJour = Math.max(4, ...creneaux.map(c => c.jour));
+      const cols = [];
+      for (let j = 0; j <= maxJour; j++) cols.push(j);
+      const jsDay = new Date().getDay();           // 0=Dim … 6=Sam
+      const todayIdx = jsDay === 0 ? -1 : jsDay - 1; // -> 0=Lun … 5=Sam
+      const grid = document.createElement('div');
+      grid.className = 'edt-grid';
+      grid.style.setProperty('--edt-cols', cols.length);
+      grid.innerHTML = cols.map(j => {
+        const slots = (parJour[j] || []).slice().sort((a,b) => a.heure_debut.localeCompare(b.heure_debut));
+        const inner = slots.length ? slots.map(s => `
+          <div class="edt-slot">
+            <div class="h">${esc(s.heure_debut)}–${esc(s.heure_fin)}</div>
+            <div class="m">${esc(s.matiere)}</div>
+            <div class="meta">${[s.salle ? '📍 '+esc(s.salle) : '', s.prof_nom ? esc(s.prof_nom) : ''].filter(Boolean).join(' · ')}</div>
+          </div>`).join('') : '<div class="none">—</div>';
+        return `<div class="edt-day${j === todayIdx ? ' today' : ''}"><b>${esc(jours[j] || '')}</b>${inner}</div>`;
+      }).join('');
+      el.innerHTML = '';
+      el.appendChild(grid);
+    } catch (e) {
+      el.innerHTML = '<p style="color:var(--red)">' + esc(e.message) + '</p>';
+    }
+  }
+
+  function noteColor(v){ if (v == null) return 'var(--text)'; return v >= 14 ? 'var(--green)' : (v >= 10 ? 'var(--gold)' : 'var(--red)'); }
+  async function loadBulletin() {
+    const el = document.getElementById('notes-body');
+    try {
+      const b = await apiJSON('GET', '/api/bulletin/mes');
+      if (!b.nb_notes) { el.innerHTML = '<div class="empty"><div class="e-ic">📊</div><div class="e-t">Pas encore de notes</div><div class="e-d">Ta moyenne et tes notes apparaîtront ici dès que tes professeurs les auront saisies.</div></div>'; return; }
+      let html = `<div class="bull-head">
+        <div><div class="lbl">Moyenne générale</div><div class="moy" style="color:${noteColor(b.moyenne_generale)}">${b.moyenne_generale}<span style="font-size:.9rem;color:var(--muted)">/20</span></div></div>
+        <div style="color:var(--muted);font-size:.82rem;text-align:right">${b.nb_notes} note${b.nb_notes>1?'s':''}<br>${b.matieres.length} matière${b.matieres.length>1?'s':''}</div></div>`;
+      html += b.matieres.map(m => `<div class="bull-mat">
+        <div class="mh"><span class="mn">${esc(m.matiere)}</span><span class="mm" style="color:${noteColor(m.moyenne)}">${m.moyenne}/20</span></div>
+        ${m.notes.map(n => `<div class="bull-note"><span>${esc(n.titre || 'Évaluation')}${n.date ? (' · ' + esc(fmtJour(n.date))) : ''} <span style="opacity:.7">(coeff ${+n.coefficient})</span></span><span><strong style="color:var(--text)">${+n.note}</strong>/${+n.bareme}</span></div>`).join('')}
+      </div>`).join('');
+      el.innerHTML = html;
+    } catch (e) { el.innerHTML = '<p style="color:var(--red)">' + esc(e.message) + '</p>'; }
+  }
+
+  async function loadAbsences() {
+    const el = document.getElementById('absences-body');
+    try {
+      const data = await apiJSON('GET', '/api/absences/mes');
+      if (!data.length) { el.innerHTML = '<div class="empty"><div class="e-ic">✅</div><div class="e-t">Aucune absence</div><div class="e-d">Aucune absence ni retard enregistré pour l\'instant. Continue comme ça !</div></div>'; return; }
+      el.innerHTML = data.map(a => {
+        const retard = a.type === 'retard', j = !!a.justifiee;
+        return `<div class="card" style="display:flex;justify-content:space-between;gap:1rem;align-items:center;flex-wrap:wrap">
+          <div><strong>${retard ? '⏰ Retard' : '🚪 Absence'}</strong> · ${esc(fmtJour(a.date))}${a.creneau ? (' · ' + esc(a.creneau)) : ''}
+            ${a.motif ? `<div style="color:var(--muted);font-size:.82rem;margin-top:.2rem">${esc(a.motif)}</div>` : ''}</div>
+          <span class="badge" style="background:${j?'rgba(92,219,149,.15)':'rgba(255,180,0,.14)'};border:1px solid ${j?'rgba(92,219,149,.4)':'rgba(255,180,0,.4)'};color:${j?'var(--green)':'var(--gold)'}">${j ? 'Justifiée' : 'Non justifiée'}</span>
+        </div>`;
+      }).join('');
+    } catch (e) { el.innerHTML = '<p style="color:var(--red)">' + esc(e.message) + '</p>'; }
+  }
+
+  async function loadObservations() {
+    const el = document.getElementById('observations-body');
+    try {
+      const data = await apiJSON('GET', '/api/observations/mes');
+      if (!data.length) { el.innerHTML = '<div class="empty"><div class="e-ic">📝</div><div class="e-t">Pas encore d\'observation</div><div class="e-d">Les remarques de tes professeurs et de la vie scolaire apparaîtront ici.</div></div>'; return; }
+      const col = { positive: ['var(--green)', '👍'], negative: ['var(--red)', '⚠️'], neutre: ['var(--muted)', '💬'] };
+      el.innerHTML = data.map(o => {
+        const c = col[o.type] || col.neutre;
+        return `<div class="card" style="border-left:3px solid ${c[0]}">
+          <div style="font-size:.9rem">${c[1]} ${esc(o.texte)}</div>
+          <div style="color:var(--muted);font-size:.75rem;margin-top:.35rem">${esc(o.auteur_nom || 'Vie scolaire')} · ${esc(fmtJour(o.created_at))}</div>
+        </div>`;
+      }).join('');
+    } catch (e) { el.innerHTML = '<p style="color:var(--red)">' + esc(e.message) + '</p>'; }
+  }
+
+  async function loadDevoirs() {
+    const el = document.getElementById('devoirs-body');
+    try {
+      const data = await apiJSON('GET', '/api/devoirs/mes-devoirs');
+      if (!data.length) { el.innerHTML = '<div class="empty"><div class="e-ic">🎉</div><div class="e-t">Aucun devoir à faire</div><div class="e-d">Tu es à jour ! Les devoirs de tes professeurs apparaîtront ici, prêts à être rendus en un clic.</div></div>'; return; }
+      el.innerHTML = data.map(d => {
+        const done = (d.statut === 'valide');
+        const canSubmit = (d.statut !== 'valide');
+        return `<div class="card"><div class="dev-top">
+          <div><div style="font-family:'Figtree';font-weight:700">${esc(d.titre)}</div>
+            <div style="color:var(--muted);font-size:.82rem;margin-top:.2rem">${esc(d.matiere)} · ${esc(d.classe_nom)} · limite ${fmtDate(d.date_limite)}</div>
+            ${d.description ? `<div style="font-size:.85rem;margin-top:.4rem">${esc(d.description)}</div>` : ''}
+            ${d.a_verifier_classe ? `<div style="color:var(--blue);font-size:.8rem;margin-top:.3rem">🏫 À vérifier en classe</div>` : (d.piece_nom ? `<div style="color:var(--muted);font-size:.8rem;margin-top:.3rem">📎 ${esc(d.piece_nom)}</div>` : '')}
+            ${d.feedback_prof ? `<div style="color:var(--muted);font-size:.8rem;margin-top:.3rem">💬 ${esc(d.feedback_prof)}</div>` : ''}</div>
+          <div style="text-align:right">
+            <span class="chip st-${d.statut}">${ST[d.statut]||d.statut}${done?(' · +'+d.credits_gagnes+' cr'):''}</span>
+            <div style="margin-top:.5rem">${canSubmit ? `<button class="btn small" onclick="openRendre(${d.id}, ${esc(JSON.stringify(d.titre))}, ${esc(JSON.stringify(d.description||''))}, ${esc(JSON.stringify(d.contenu_texte||''))})">${d.statut==='a_faire'?'Rendre':'Modifier'}</button>` : '✅'}</div>
+          </div></div></div>`;
+      }).join('');
+    } catch (e) { el.innerHTML = '<p style="color:var(--red)">' + esc(e.message) + '</p>'; }
+  }
+
+  async function loadAnnonces() {
+    const el = document.getElementById('annonces-body');
+    try {
+      const data = await apiJSON('GET', '/api/annonces');
+      if (!data.length) { el.innerHTML = '<div class="card" style="color:var(--muted)">Aucune annonce.</div>'; return; }
+      el.innerHTML = data.slice(0, 10).map(a => {
+        const cls = a.portee === 'classe' ? 'classe' : 'etab';
+        const scope = a.portee === 'classe' ? ('Classe · ' + esc(a.classe_nom||'')) : 'Établissement';
+        const auteur = ((a.a_prenom||'') + ' ' + (a.a_nom||'')).trim() || '—';
+        return `<div class="card"><span class="badge ${cls}">${scope}</span>
+          <div style="font-family:'Figtree';font-weight:700;margin:.4rem 0 .2rem">${esc(a.titre)}</div>
+          <div style="font-size:.9rem;white-space:pre-wrap">${esc(a.contenu)}</div>
+          <div style="color:var(--muted);font-size:.76rem;margin-top:.5rem">Par ${esc(auteur)} · ${fmtDate(a.created_at)}</div></div>`;
+      }).join('');
+    } catch (e) { el.innerHTML = '<p style="color:var(--red)">' + esc(e.message) + '</p>'; }
+  }
+
+  let rMode = 'fichier';
+  function setMode(m) {
+    rMode = m;
+    document.getElementById('rm-fichier').style.display = (m === 'fichier') ? 'block' : 'none';
+    document.getElementById('rm-photo').style.display   = (m === 'photo')   ? 'block' : 'none';
+    document.getElementById('rm-classe').style.display  = (m === 'classe')  ? 'block' : 'none';
+    document.querySelectorAll('.rmode').forEach(function (b) {
+      var on = b.getAttribute('data-mode') === m;
+      b.style.background = on ? 'var(--orange)' : '';
+      b.style.color = on ? '#fff' : '';
+      b.style.borderColor = on ? 'var(--orange)' : '';
+    });
+  }
+  async function openRendre(id, titre, consigne, texte) {
+    current = id;
+    document.getElementById('r-title').textContent = 'Rendre · ' + titre;
+    document.getElementById('r-consigne').textContent = consigne || '';
+    document.getElementById('r-texte').value = texte || '';
+    document.getElementById('r-photo').value = '';
+    var sel = document.getElementById('r-fileid');
+    sel.innerHTML = '<option value="">Chargement…</option>';
+    try {
+      var d = await apiJSON('GET', '/api/files');
+      var files = d.files || [];
+      sel.innerHTML = files.length
+        ? files.map(function (f) { return '<option value="' + f.id + '">' + esc(f.nom) + '</option>'; }).join('')
+        : '<option value="">(aucun fichier — crée-en dans « Mes fichiers »)</option>';
+    } catch (e) { sel.innerHTML = '<option value="">(erreur de chargement)</option>'; }
+    setMode('fichier');
+    document.getElementById('ov-rendre').classList.add('show');
+  }
+  function readFileInput(inputId) {
+    return new Promise(function (resolve) {
+      var f = document.getElementById(inputId).files[0];
+      if (!f) { resolve(null); return; }
+      var rd = new FileReader();
+      rd.onload = function () { resolve({ data: rd.result, nom: f.name }); };
+      rd.onerror = function () { resolve(null); };
+      rd.readAsDataURL(f);
+    });
+  }
+  async function soumettre() {
+    var body = { contenu_texte: document.getElementById('r-texte').value.trim() };
+    try {
+      if (rMode === 'classe') {
+        body.verifier_classe = true;
+      } else if (rMode === 'photo') {
+        var up = await readFileInput('r-photo');
+        if (!up) { alert('Ajoute une photo ou un fichier.'); return; }
+        body.contenu_photo = up.data; body.piece_nom = up.nom;
+      } else {
+        var fid = document.getElementById('r-fileid').value;
+        if (!fid) { alert('Choisis un fichier de ton stockage (ou crée-en un dans « Mes fichiers »).'); return; }
+        var f = await apiJSON('GET', '/api/files/' + fid);
+        body.contenu_photo = f.data; body.piece_nom = f.nom;
+      }
+      await apiJSON('POST', '/api/devoirs/' + current + '/soumettre', body);
+      closeModal('ov-rendre'); loadDevoirs();
+    } catch (e) { alert(e.message); }
+  }
+  init();
+</script>
+<script src="etab-menu.js"></script>
+<script src="prof-switch.js"></script>
+</body>
+</html>

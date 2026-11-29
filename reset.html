@@ -5,25 +5,25 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>LettrePro — Nouveau mot de passe</title>
-  <link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <style>
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
     :root {
-      --bg: #FEF9F6; --surface: #FFFFFF; --card: #FFF4EE; --border: #FDDCC8;
-      --orange: #E8692A; --orange-light: #F5A462; --orange-glow: rgba(232,105,42,0.15);
-      --text: #1C1107; --muted: #8B6E5A;
+      --bg: #FBF7F2; --surface: #FFFFFF; --card: #F8F1E8; --border: #EADFD2;
+      --orange: #C2501A; --orange-light: #F5A462; --orange-glow: rgba(232,105,42,0.15);
+      --text: #22190F; --muted: #76695A;
     }
-    body { background: var(--bg); color: var(--text); font-family: 'Inter', sans-serif; min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 1.25rem; }
+    body { background: var(--bg); color: var(--text); font-family: 'Figtree', sans-serif; min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 1.25rem; }
     .auth-card { background: var(--surface); border: 1px solid var(--border); border-radius: 18px; padding: 2.5rem 2rem; max-width: 420px; width: 100%; }
-    .logo { font-family: 'Sora', sans-serif; font-weight: 800; font-size: 1.5rem; text-align: center; margin-bottom: 0.5rem; }
+    .logo { font-family: 'Figtree', sans-serif; font-weight: 800; font-size: 1.5rem; text-align: center; margin-bottom: 0.5rem; }
     .logo span { color: var(--orange); }
     .subtitle { color: var(--muted); font-size: 0.9rem; text-align: center; margin-bottom: 1.75rem; line-height: 1.5; }
     label { display: block; font-size: 0.78rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); margin-bottom: 0.5rem; margin-top: 1rem; }
     label:first-of-type { margin-top: 0; }
-    input { width: 100%; background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 0.85rem 1rem; color: var(--text); font-size: 0.95rem; font-family: 'Inter', sans-serif; outline: none; transition: border-color 0.2s; }
+    input { width: 100%; background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 0.85rem 1rem; color: var(--text); font-size: 0.95rem; font-family: 'Figtree', sans-serif; outline: none; transition: border-color 0.2s; }
     input:focus { border-color: var(--orange); }
     input::placeholder { color: var(--muted); }
-    .btn { width: 100%; margin-top: 1.5rem; background: linear-gradient(135deg, var(--orange), #C0501A); color: white; border: none; border-radius: 11px; padding: 0.9rem; font-size: 0.98rem; font-weight: 700; font-family: 'Sora', sans-serif; cursor: pointer; box-shadow: 0 4px 20px rgba(232,105,42,0.3); transition: all 0.2s; }
+    .btn { width: 100%; margin-top: 1.5rem; background: var(--orange); color: white; border: none; border-radius: 11px; padding: 0.9rem; font-size: 0.98rem; font-weight: 700; font-family: 'Figtree', sans-serif; cursor: pointer; box-shadow: 0 4px 20px rgba(232,105,42,0.3); transition: all 0.2s; }
     .btn:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 8px 28px rgba(232,105,42,0.45); }
     .btn:disabled { opacity: 0.6; cursor: not-allowed; transform: none; }
     .btn.secondary { background: transparent; border: 1px solid var(--border); color: var(--text); box-shadow: none; }

@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<script src="config.js"></script>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>LettrePro — Classes</title>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap" rel="stylesheet"/>
+<link rel="stylesheet" href="theme.css"/>
+<script src="theme.js"></script>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{--bg:#0F0D0A;--surface:#1A1612;--card:#231E17;--border:#3A2F22;--orange: #C2501A;--orange-glow:rgba(232,105,42,0.15);--text:#F5F0E8;--muted:#9A8A78;--green:#5CDB95;--red:#FF6B6B;--gold:#FFB400;--blue:#5B9BD5}
+body{background:var(--bg);color:var(--text);font-family:'Figtree',sans-serif;min-height:100vh}
+nav{display:flex;align-items:center;justify-content:space-between;padding:1rem 2rem;border-bottom:1px solid var(--border);background:var(--surface);position:sticky;top:0;z-index:100;flex-wrap:wrap;gap:.75rem}
+.nav-logo{font-family:'Figtree',sans-serif;font-weight:800;font-size:1.2rem;color:var(--text);text-decoration:none}
+.nav-logo span { color: #E8692A; }
+.nav-tag{font-size:.7rem;font-weight:700;text-transform:uppercase;letter-spacing:.06em;background:var(--orange-glow);border:1px solid rgba(232,105,42,.4);color:var(--orange);padding:.2rem .6rem;border-radius:999px;margin-left:.5rem}
+.nav-right{display:flex;align-items:center;gap:1rem;flex-wrap:wrap}
+.back-link{color:var(--muted);text-decoration:none;font-size:.82rem}
+.back-link:hover{color:var(--orange)}
+.wrap{max-width:1000px;margin:0 auto;padding:2rem}
+.page-header{margin-bottom:1rem}
+.page-header h1{font-family:'Figtree',sans-serif;font-weight:800;font-size:1.6rem;margin-bottom:.25rem}
+.page-header p{color:var(--muted);font-size:.9rem}
+.msg{padding:1rem 1.25rem;border-radius:10px;font-size:.9rem;margin-bottom:1.5rem;display:none}
+.msg.error{background:rgba(220,50,50,.1);border:1px solid rgba(220,50,50,.3);color:var(--red);display:block}
+.section-title{font-family:'Figtree',sans-serif;font-weight:700;font-size:1.1rem;margin:2rem 0 1rem;display:flex;justify-content:space-between;align-items:center;gap:1rem;flex-wrap:wrap}
+label{display:block;font-size:.78rem;font-weight:600;color:var(--muted);margin:0 0 .35rem}
+input,select{width:100%;background:var(--card);border:1px solid var(--border);border-radius:9px;padding:.6rem .8rem;color:var(--text);font-family:'Figtree',sans-serif;font-size:.9rem;margin-bottom:.9rem}
+input:focus,select:focus{outline:none;border-color:var(--orange)}
+.btn{border:none;border-radius:9px;padding:.6rem 1.2rem;font-size:.88rem;font-weight:700;cursor:pointer;font-family:'Figtree',sans-serif;background:var(--orange);color:#fff;transition:filter .2s}
+.btn:hover{filter:brightness(1.08)}
+.btn.ghost{background:transparent;border:1px solid var(--border);color:var(--muted)}
+.btn.ghost:hover{border-color:var(--orange);color:var(--orange)}
+.btn.danger{background:rgba(239,68,68,.14);border:1px solid rgba(239,68,68,.4);color:#EF4444}
+.btn.small{padding:.4rem .85rem;font-size:.8rem}
+.chip{font-size:.68rem;font-weight:700;padding:.2rem .55rem;border-radius:999px;background:var(--card);border:1px solid var(--border);color:var(--muted);display:inline-block}
+.chip.prof{color:var(--blue);border-color:rgba(91,155,213,.35)}
+.chip.eleve{color:var(--green);border-color:rgba(92,219,149,.35)}
+.loader{display:inline-block;width:16px;height:16px;border:2px solid var(--border);border-top-color:var(--orange);border-radius:50%;animation:spin .7s linear infinite;vertical-align:middle}
+@keyframes spin{to{transform:rotate(360deg)}}
+.item{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:1rem 1.2rem;margin-bottom:.7rem;display:flex;justify-content:space-between;gap:1rem;flex-wrap:wrap;align-items:center}
+.row{display:flex;justify-content:space-between;gap:1rem;flex-wrap:wrap;align-items:center;padding:.5rem 0;border-bottom:1px solid rgba(58,47,34,.4)}
+.row:last-child{border-bottom:none}
+.overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.65);z-index:200;align-items:center;justify-content:center;padding:1rem}
+.overlay.show{display:flex}
+.modal{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:1.6rem;max-width:560px;width:100%;max-height:90vh;overflow:auto}
+.modal h3{font-family:'Figtree';font-weight:800;margin-bottom:1rem}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:1rem}
+@media(max-width:700px){.grid2{grid-template-columns:1fr}.wrap{padding:1.25rem}nav{padding:.8rem 1.1rem}}
+</style>
+<link rel="stylesheet" href="etab-ui.css"/>
+</head>
+<body>
+<nav>
+  <div><a href="proviseur-dashboard.html" class="nav-logo">Lettre<span>Pro</span></a><span class="nav-tag">Établissement</span></div>
+  <div class="nav-right"><a href="proviseur-dashboard.html" class="back-link">← Établissement</a></div>
+</nav>
+<div class="wrap">
+  <div class="page-header"><h1>Classes</h1><p>Crée les classes de l'établissement et affecte-y des professeurs et des élèves.</p></div>
+  <div class="msg" id="msg"></div>
+  <div class="section-title"><span>Classes</span><button class="btn small" onclick="openCreate()">+ Créer une classe</button></div>
+  <div id="classes"><p style="color:var(--muted)"><span class="loader"></span> Chargement…</p></div>
+</div>
+
+<div class="overlay" id="ov-create"><div class="modal">
+  <h3>Créer une classe</h3>
+  <div class="grid2">
+    <div><label>Nom</label><input type="text" id="c-nom" placeholder="Terminale S1"/></div>
+    <div><label>Niveau</label><input type="text" id="c-niveau" placeholder="Terminale"/></div>
+  </div>
+  <label>Année scolaire</label><input type="text" id="c-annee" placeholder="2026-2027"/>
+  <div style="display:flex;gap:.6rem;justify-content:flex-end;margin-top:.5rem">
+    <button class="btn ghost" onclick="closeModal('ov-create')">Annuler</button>
+    <button class="btn" onclick="createClass()">Créer</button>
+  </div>
+</div></div>
+
+<div class="overlay" id="ov-detail"><div class="modal">
+  <h3 id="d-title">Classe</h3>
+  <div style="margin-bottom:1rem">
+    <label>Ajouter un membre (compte de l'établissement)</label>
+    <div style="display:flex;gap:.5rem;flex-wrap:wrap">
+      <input type="email" id="d-email" placeholder="email@exemple.fr" style="flex:1;min-width:180px;margin-bottom:0"/>
+      <select id="d-role" style="width:auto;margin-bottom:0"><option value="eleve">Élève</option><option value="prof">Prof</option></select>
+      <button class="btn small" onclick="addMember()">Ajouter</button>
+    </div>
+  </div>
+  <div id="d-members"></div>
+  <div style="display:flex;justify-content:flex-end;margin-top:1rem"><button class="btn ghost" onclick="closeModal('ov-detail')">Fermer</button></div>
+</div></div>
+
+<div class="overlay" id="ov-edt"><div class="modal">
+  <h3 id="edt-title">Emploi du temps</h3>
+  <p style="color:var(--muted);font-size:.84rem;margin-bottom:1rem">Ajoute les cours de la semaine. Les élèves de la classe les verront dans leur espace Vie scolaire.</p>
+  <div class="grid2">
+    <div><label>Jour</label><select id="e-jour"></select></div>
+    <div><label>Matière</label><input type="text" id="e-matiere" placeholder="Mathématiques"/></div>
+  </div>
+  <div class="grid2">
+    <div><label>Début</label><input type="time" id="e-debut" value="08:00"/></div>
+    <div><label>Fin</label><input type="time" id="e-fin" value="09:00"/></div>
+  </div>
+  <div class="grid2">
+    <div><label>Salle (optionnel)</label><input type="text" id="e-salle" placeholder="B12"/></div>
+    <div><label>Professeur (optionnel)</label><input type="text" id="e-prof" placeholder="M. Martin"/></div>
+  </div>
+  <div style="display:flex;justify-content:flex-end;margin-bottom:1rem"><button class="btn small" onclick="addSlot()">+ Ajouter le créneau</button></div>
+  <div id="edt-list"></div>
+  <div style="display:flex;justify-content:flex-end;margin-top:1rem"><button class="btn ghost" onclick="closeModal('ov-edt')">Fermer</button></div>
+</div></div>
+
+<div class="overlay" id="ov-eleve"><div class="modal">
+  <h3 id="el-title">Vie scolaire</h3>
+
+  <div style="font-family:'Figtree';font-weight:700;font-size:.95rem;margin:.2rem 0 .7rem">🚪 Absences &amp; retards</div>
+  <div class="grid2">
+    <div><label>Date</label><input type="date" id="ab-date"/></div>
+    <div><label>Type</label><select id="ab-type"><option value="absence">Absence</option><option value="retard">Retard</option></select></div>
+  </div>
+  <div class="grid2">
+    <div><label>Créneau (optionnel)</label><input type="text" id="ab-creneau" placeholder="Matinée / 08:00-10:00"/></div>
+    <div><label>Motif (optionnel)</label><input type="text" id="ab-motif" placeholder="Rendez-vous médical"/></div>
+  </div>
+  <label style="display:flex;align-items:center;gap:.5rem;color:var(--text);font-weight:500"><input type="checkbox" id="ab-just" style="width:auto;margin:0"/> Justifiée</label>
+  <div style="display:flex;justify-content:flex-end;margin:.5rem 0 .8rem"><button class="btn small" onclick="addAbsence()">+ Ajouter</button></div>
+  <div id="ab-list" style="margin-bottom:1.4rem"></div>
+
+  <div style="font-family:'Figtree';font-weight:700;font-size:.95rem;margin:.2rem 0 .7rem">📝 Observations</div>
+  <label>Type</label>
+  <select id="ob-type"><option value="positive">Positive 👍</option><option value="negative">Négative ⚠️</option><option value="neutre">Neutre 💬</option></select>
+  <label>Observation</label>
+  <textarea id="ob-texte" placeholder="Remarque sur l'élève…" style="min-height:60px;width:100%;background:var(--card);border:1px solid var(--border);border-radius:9px;padding:.6rem .8rem;color:var(--text);font-family:'Figtree',sans-serif;font-size:.9rem;margin-bottom:.4rem"></textarea>
+  <div style="display:flex;justify-content:flex-end;margin:.2rem 0 .8rem"><button class="btn small" onclick="addObs()">+ Ajouter</button></div>
+  <div id="ob-list"></div>
+
+  <div style="font-family:'Figtree';font-weight:700;font-size:.95rem;margin:1.4rem 0 .7rem">📊 Notes</div>
+  <div class="grid2">
+    <div><label>Matière</label><input type="text" id="nt-matiere" placeholder="Mathématiques"/></div>
+    <div><label>Intitulé (optionnel)</label><input type="text" id="nt-titre" placeholder="DS n°1"/></div>
+  </div>
+  <div class="grid2">
+    <div><label>Note</label><input type="number" id="nt-note" step="0.5" placeholder="15"/></div>
+    <div><label>Barème</label><input type="number" id="nt-bareme" step="1" value="20"/></div>
+  </div>
+  <div class="grid2">
+    <div><label>Coefficient</label><input type="number" id="nt-coeff" step="0.5" value="1"/></div>
+    <div><label>Date (optionnel)</label><input type="date" id="nt-date"/></div>
+  </div>
+  <div style="display:flex;justify-content:flex-end;margin:.4rem 0 .8rem"><button class="btn small" onclick="addNote()">+ Ajouter la note</button></div>
+  <div id="nt-list"></div>
+
+  <div style="display:flex;justify-content:flex-end;margin-top:1rem"><button class="btn ghost" onclick="closeModal('ov-eleve')">Fermer</button></div>
+</div></div>
+
+<script>
+  const API_BASE = window.API_BASE;
+  if (!localStorage.getItem('lp_token')) { window.location.href = 'login.html'; }
+  async function apiJSON(method, path, body) {
+    const token = localStorage.getItem('lp_token');
+    const res = await fetch(API_BASE + path, { method, headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token }, body: body ? JSON.stringify(body) : undefined });
+    if (res.status === 401) { window.location.href = 'login.html'; throw new Error('Session expirée'); }
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error || ('Erreur ' + res.status));
+    return data;
+  }
+  function esc(s){return String(s??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');}
+  function closeModal(id){document.getElementById(id).classList.remove('show');}
+  let currentClass = null;
+
+  async function loadClasses() {
+    const el = document.getElementById('classes');
+    try {
+      const data = await apiJSON('GET', '/api/etablissement/classes');
+      el.innerHTML = !data.length ? `<div class="empty"><div class="e-ic">🏫</div><div class="e-t">Aucune classe pour l'instant</div><div class="e-d">Crée ta première classe, puis affecte-lui des professeurs et des élèves. C'est la base pour créer des devoirs et des annonces de classe.</div><button class="btn" onclick="openCreate()">+ Créer ma première classe</button></div>` : data.map(c => `<div class="item">
+        <div><div style="font-family:'Figtree';font-weight:700">${esc(c.nom)}</div>
+          <div style="color:var(--muted);font-size:.82rem;margin-top:.2rem">${esc(c.niveau||'')} ${c.annee_scolaire?('· '+esc(c.annee_scolaire)):''}</div></div>
+        <div style="display:flex;gap:.5rem;align-items:center">
+          <span class="chip prof">${c.nb_profs} prof(s)</span><span class="chip eleve">${c.nb_eleves} élève(s)</span>
+          <button class="btn small ghost" onclick="openEdt(${c.id}, ${esc(JSON.stringify(c.nom))})">🗓️ EDT</button>
+          <button class="btn small ghost" onclick="openDetail(${c.id}, ${esc(JSON.stringify(c.nom))})">Gérer</button>
+        </div></div>`).join('');
+    } catch (e) { el.innerHTML = '<p style="color:var(--red)">' + esc(e.message) + '</p>'; }
+  }
+  function openCreate(){ ['c-nom','c-niveau','c-annee'].forEach(i=>document.getElementById(i).value=''); document.getElementById('ov-create').classList.add('show'); }
+  async function createClass() {
+    const nom = document.getElementById('c-nom').value.trim();
+    if (!nom) { alert('Nom requis'); return; }
+    try {
+      await apiJSON('POST', '/api/etablissement/classes', { nom, niveau: document.getElementById('c-niveau').value.trim(), annee_scolaire: document.getElementById('c-annee').value.trim() });
+      closeModal('ov-create'); loadClasses();
+    } catch (e) { alert(e.message); }
+  }
+  async function openDetail(id, nom) {
+    currentClass = id;
+    document.getElementById('d-title').textContent = 'Classe · ' + nom;
+    document.getElementById('d-email').value = '';
+    document.getElementById('ov-detail').classList.add('show');
+    await renderMembers();
+  }
+  async function renderMembers() {
+    const box = document.getElementById('d-members');
+    try {
+      const c = await apiJSON('GET', '/api/classes/' + currentClass);
+      const mem = c.membres || [];
+      box.innerHTML = mem.length ? mem.map(m => {
+        const nom = ((m.prenom||'') + ' ' + (m.nom||'')).trim() || m.email;
+        return `<div class="row"><div><strong>${esc(nom)}</strong> <span class="chip ${m.role}">${m.role === 'prof' ? 'Prof' : 'Élève'}</span><div style="color:var(--muted);font-size:.78rem">${esc(m.email)}</div></div>
+          <div style="display:flex;gap:.4rem;flex-wrap:wrap">
+            ${m.role === 'eleve' ? `<button class="btn small ghost" onclick="openEleve(${m.user_id}, ${esc(JSON.stringify(nom))})">🗂 Vie scolaire</button>` : ''}
+            <button class="btn small danger" onclick="delMember(${m.id})">Retirer</button>
+          </div></div>`;
+      }).join('') : '<p style="color:var(--muted);font-size:.85rem">Aucun membre dans cette classe.</p>';
+    } catch (e) { box.innerHTML = '<p style="color:var(--red)">' + esc(e.message) + '</p>'; }
+  }
+  async function addMember() {
+    const email = document.getElementById('d-email').value.trim();
+    const role = document.getElementById('d-role').value;
+    if (!email) { alert('Email requis'); return; }
+    try { await apiJSON('POST', '/api/classes/' + currentClass + '/membres', { email, role }); document.getElementById('d-email').value=''; renderMembers(); loadClasses(); }
+    catch (e) { alert(e.message); }
+  }
+  async function delMember(mid) {
+    try { await apiJSON('DELETE', '/api/classes/' + currentClass + '/membres/' + mid); renderMembers(); loadClasses(); }
+    catch (e) { alert(e.message); }
+  }
+
+  // ── Emploi du temps ──
+  const JOURS = ['Lundi','Mardi','Mercredi','Jeudi','Vendredi','Samedi'];
+  let edtClass = null;
+  function openEdt(id, nom) {
+    edtClass = id;
+    document.getElementById('edt-title').textContent = 'Emploi du temps · ' + nom;
+    const sel = document.getElementById('e-jour');
+    if (!sel.options.length) sel.innerHTML = JOURS.map((j,i)=>`<option value="${i}">${j}</option>`).join('');
+    document.getElementById('ov-edt').classList.add('show');
+    renderEdt();
+  }
+  async function renderEdt() {
+    const box = document.getElementById('edt-list');
+    try {
+      const data = await apiJSON('GET', '/api/classes/' + edtClass + '/emploi-du-temps');
+      const cr = data.creneaux || [];
+      if (!cr.length) { box.innerHTML = '<p style="color:var(--muted);font-size:.85rem">Aucun créneau pour l\'instant. Ajoute le premier cours ci-dessus.</p>'; return; }
+      let html = '';
+      JOURS.forEach((j, ji) => {
+        const slots = cr.filter(c => c.jour === ji);
+        if (!slots.length) return;
+        html += `<div style="font-weight:700;font-size:.82rem;margin:.7rem 0 .3rem;color:var(--muted)">${j}</div>`;
+        html += slots.map(s => `<div class="row"><div><strong>${esc(s.heure_debut)}–${esc(s.heure_fin)}</strong> · ${esc(s.matiere)}<div style="color:var(--muted);font-size:.78rem">${[s.salle?'📍 '+esc(s.salle):'', s.prof_nom?esc(s.prof_nom):''].filter(Boolean).join(' · ')}</div></div>
+          <button class="btn small danger" onclick="delSlot(${s.id})">Supprimer</button></div>`).join('');
+      });
+      box.innerHTML = html;
+    } catch (e) { box.innerHTML = '<p style="color:var(--red)">' + esc(e.message) + '</p>'; }
+  }
+  async function addSlot() {
+    const body = {
+      jour: parseInt(document.getElementById('e-jour').value, 10),
+      heure_debut: document.getElementById('e-debut').value,
+      heure_fin: document.getElementById('e-fin').value,
+      matiere: document.getElementById('e-matiere').value.trim(),
+      salle: document.getElementById('e-salle').value.trim(),
+      prof_nom: document.getElementById('e-prof').value.trim()
+    };
+    if (!body.matiere) { alert('Matière requise'); return; }
+    if (!body.heure_debut || !body.heure_fin) { alert('Heures requises'); return; }
+    try {
+      await apiJSON('POST', '/api/classes/' + edtClass + '/emploi-du-temps', body);
+      ['e-matiere','e-salle','e-prof'].forEach(i => document.getElementById(i).value = '');
+      renderEdt();
+    } catch (e) { alert(e.message); }
+  }
+  async function delSlot(sid) {
+    try { await apiJSON('DELETE', '/api/emploi-du-temps/' + sid); renderEdt(); }
+    catch (e) { alert(e.message); }
+  }
+
+  // ── Vie scolaire d'un élève : absences + observations ──
+  let elId = null;
+  function openEleve(uid, nom) {
+    elId = uid;
+    document.getElementById('el-title').textContent = 'Vie scolaire · ' + nom;
+    document.getElementById('ab-date').value = new Date().toISOString().slice(0, 10);
+    ['ab-creneau','ab-motif','ob-texte','nt-matiere','nt-titre','nt-note'].forEach(i => document.getElementById(i).value = '');
+    document.getElementById('ab-just').checked = false;
+    document.getElementById('nt-bareme').value = '20';
+    document.getElementById('nt-coeff').value = '1';
+    document.getElementById('ov-eleve').classList.add('show');
+    renderAbs(); renderObs(); renderNotes();
+  }
+  async function renderAbs() {
+    const box = document.getElementById('ab-list');
+    try {
+      const data = await apiJSON('GET', '/api/absences/eleve/' + elId);
+      box.innerHTML = data.length ? data.map(a => {
+        const j = !!a.justifiee;
+        return `<div class="row"><div><strong>${a.type === 'retard' ? '⏰ Retard' : '🚪 Absence'}</strong> · ${esc(a.date)}${a.creneau ? (' · ' + esc(a.creneau)) : ''}${a.motif ? `<div style="color:var(--muted);font-size:.78rem">${esc(a.motif)}</div>` : ''}</div>
+          <div style="display:flex;gap:.35rem;align-items:center">
+            <button class="btn small ghost" onclick="toggleJust(${a.id}, ${j ? 0 : 1})">${j ? 'Justifiée ✓' : 'Justifier'}</button>
+            <button class="btn small danger" onclick="delAbsence(${a.id})">✕</button></div></div>`;
+      }).join('') : '<p style="color:var(--muted);font-size:.82rem">Aucune absence enregistrée.</p>';
+    } catch (e) { box.innerHTML = '<p style="color:var(--red)">' + esc(e.message) + '</p>'; }
+  }
+  async function addAbsence() {
+    const body = { eleve_id: elId, date: document.getElementById('ab-date').value, type: document.getElementById('ab-type').value,
+      creneau: document.getElementById('ab-creneau').value.trim(), motif: document.getElementById('ab-motif').value.trim(),
+      justifiee: document.getElementById('ab-just').checked };
+    if (!body.date) { alert('Date requise'); return; }
+    try { await apiJSON('POST', '/api/absences', body); ['ab-creneau','ab-motif'].forEach(i=>document.getElementById(i).value=''); document.getElementById('ab-just').checked=false; renderAbs(); }
+    catch (e) { alert(e.message); }
+  }
+  async function toggleJust(id, val) { try { await apiJSON('PATCH', '/api/absences/' + id, { justifiee: !!val }); renderAbs(); } catch (e) { alert(e.message); } }
+  async function delAbsence(id) { try { await apiJSON('DELETE', '/api/absences/' + id); renderAbs(); } catch (e) { alert(e.message); } }
+  async function renderObs() {
+    const box = document.getElementById('ob-list');
+    const ic = { positive: '👍', negative: '⚠️', neutre: '💬' };
+    try {
+      const data = await apiJSON('GET', '/api/observations/eleve/' + elId);
+      box.innerHTML = data.length ? data.map(o => `<div class="row"><div>${ic[o.type] || '💬'} ${esc(o.texte)}<div style="color:var(--muted);font-size:.75rem">${esc(o.auteur_nom || '')}</div></div>
+        <button class="btn small danger" onclick="delObs(${o.id})">✕</button></div>`).join('') : '<p style="color:var(--muted);font-size:.82rem">Aucune observation.</p>';
+    } catch (e) { box.innerHTML = '<p style="color:var(--red)">' + esc(e.message) + '</p>'; }
+  }
+  async function addObs() {
+    const texte = document.getElementById('ob-texte').value.trim();
+    if (!texte) { alert('Texte requis'); return; }
+    try { await apiJSON('POST', '/api/observations', { eleve_id: elId, type: document.getElementById('ob-type').value, texte }); document.getElementById('ob-texte').value = ''; renderObs(); }
+    catch (e) { alert(e.message); }
+  }
+  async function delObs(id) { try { await apiJSON('DELETE', '/api/observations/' + id); renderObs(); } catch (e) { alert(e.message); } }
+
+  // ── Notes ──
+  async function renderNotes() {
+    const box = document.getElementById('nt-list');
+    try {
+      const b = await apiJSON('GET', '/api/notes/eleve/' + elId);
+      if (!b.nb_notes) { box.innerHTML = '<p style="color:var(--muted);font-size:.82rem">Aucune note.</p>'; return; }
+      let html = `<div style="font-weight:700;margin-bottom:.4rem">Moyenne générale : <span style="color:var(--orange)">${b.moyenne_generale}/20</span></div>`;
+      html += b.matieres.map(m => `<div style="font-weight:700;font-size:.82rem;margin:.6rem 0 .3rem;color:var(--muted)">${esc(m.matiere)} — moy ${m.moyenne}/20</div>` +
+        m.notes.map(n => `<div class="row"><div><strong>${+n.note}/${+n.bareme}</strong> · ${esc(n.titre || 'Évaluation')} <span style="color:var(--muted);font-size:.78rem">(coeff ${+n.coefficient}${n.date ? ', ' + esc(n.date) : ''})</span></div>
+          <button class="btn small danger" onclick="delNote(${n.id})">✕</button></div>`).join('')).join('');
+      box.innerHTML = html;
+    } catch (e) { box.innerHTML = '<p style="color:var(--red)">' + esc(e.message) + '</p>'; }
+  }
+  async function addNote() {
+    const body = { eleve_id: elId, matiere: document.getElementById('nt-matiere').value.trim(), titre: document.getElementById('nt-titre').value.trim(),
+      note: parseFloat(document.getElementById('nt-note').value), bareme: parseFloat(document.getElementById('nt-bareme').value) || 20,
+      coefficient: parseFloat(document.getElementById('nt-coeff').value) || 1, date: document.getElementById('nt-date').value };
+    if (!body.matiere) { alert('Matière requise'); return; }
+    if (isNaN(body.note)) { alert('Note requise'); return; }
+    try { await apiJSON('POST', '/api/notes', body); ['nt-titre','nt-note'].forEach(i => document.getElementById(i).value = ''); renderNotes(); }
+    catch (e) { alert(e.message); }
+  }
+  async function delNote(id) { try { await apiJSON('DELETE', '/api/notes/' + id); renderNotes(); } catch (e) { alert(e.message); } }
+
+  loadClasses();
+</script>
+<script src="etab-menu.js"></script>
+</body>
+</html>

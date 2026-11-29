@@ -13,7 +13,7 @@
   } catch (e) { return; }
 
   var calme = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
-  var COULEURS = ['#E8692A', '#F5A462', '#C0501A', '#F5A524', '#FDDCC8', '#1C1107'];
+  var COULEURS = ['#E8692A', '#F5A462', '#C0501A', '#F5A524', '#EADFD2', '#22190F'];
   var TOUR = 345;            // périmètre du cercle
   var PALIER = 0.9;          // le cercle ne dépasse pas 90 % tant que ce n'est pas prêt
   var DUREE_FIN = 350;       // dernier bout jusqu'à 100 % une fois prêt
@@ -21,15 +21,15 @@
   var ATTENTE_MAX = 8000;    // connexion très lente : on n'attend pas plus
 
   var css =
-    '#lp-splash{position:fixed;inset:0;z-index:99999;background:#FEF9F6;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;transition:opacity .35s ease;font-family:Sora,Inter,system-ui,sans-serif}' +
+    '#lp-splash{position:fixed;inset:0;z-index:99999;background:#FBF7F2;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;transition:opacity .35s ease;font-family:Sora,Inter,system-ui,sans-serif}' +
     '#lp-splash.out{opacity:0;pointer-events:none}' +
     '#lp-splash .ring{position:relative;width:132px;height:132px}' +
     '#lp-splash .ring svg{display:block}' +
     '#lp-splash .fill{stroke-dasharray:' + TOUR + ';stroke-dashoffset:' + TOUR + ';transform:rotate(-90deg);transform-origin:66px 66px}' +
-    '#lp-splash .num{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:28px;color:#1C1107}' +
+    '#lp-splash .num{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:28px;color:#22190F}' +
     '#lp-splash .bonus{position:absolute;right:-34px;top:-8px;background:#E8692A;color:#fff;font-size:12px;font-weight:700;padding:4px 10px;border-radius:999px;white-space:nowrap;transform:scale(0)}' +
     '#lp-splash.done .bonus{animation:lpsPop .45s ease-out forwards}' +
-    '#lp-splash .logo{font-weight:800;font-size:24px;color:#1C1107;letter-spacing:-.01em}' +
+    '#lp-splash .logo{font-weight:800;font-size:24px;color:#22190F;letter-spacing:-.01em}' +
     '#lp-splash .logo b{color:#E8692A;font-weight:800}' +
     '#lp-splash .cf{position:absolute;left:50%;top:50%;width:8px;height:12px;margin:-6px 0 0 -4px;border-radius:2px;opacity:0}' +
     '#lp-splash .cf.r{border-radius:50%;height:8px}' +
@@ -54,7 +54,7 @@
   el.setAttribute('aria-hidden', 'true');
   el.innerHTML =
     '<div class="ring">' +
-      '<svg width="132" height="132" viewBox="0 0 132 132" fill="none"><circle cx="66" cy="66" r="55" stroke="#FDDCC8" stroke-width="11"/>' +
+      '<svg width="132" height="132" viewBox="0 0 132 132" fill="none"><circle cx="66" cy="66" r="55" stroke="#EADFD2" stroke-width="11"/>' +
       '<circle class="fill" cx="66" cy="66" r="55" stroke="#E8692A" stroke-width="11" stroke-linecap="round"/></svg>' +
       '<div class="num">0%</div><div class="bonus">+6 crédits</div>' + confettis +
     '</div>' +

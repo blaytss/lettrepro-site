@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<script src="config.js"></script>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>LettrePro — Rôles & membres</title>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap" rel="stylesheet"/>
+<link rel="stylesheet" href="theme.css"/>
+<script src="theme.js"></script>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{--bg:#0F0D0A;--surface:#1A1612;--card:#231E17;--border:#3A2F22;--orange: #C2501A;--orange-glow:rgba(232,105,42,0.15);--text:#F5F0E8;--muted:#9A8A78;--green:#5CDB95;--red:#FF6B6B;--gold:#FFB400;--blue:#5B9BD5}
+body{background:var(--bg);color:var(--text);font-family:'Figtree',sans-serif;min-height:100vh}
+nav{display:flex;align-items:center;justify-content:space-between;padding:1rem 2rem;border-bottom:1px solid var(--border);background:var(--surface);position:sticky;top:0;z-index:100;flex-wrap:wrap;gap:.75rem}
+.nav-logo{font-family:'Figtree',sans-serif;font-weight:800;font-size:1.2rem;color:var(--text);text-decoration:none}
+.nav-logo span { color: #E8692A; }
+.nav-tag{font-size:.7rem;font-weight:700;text-transform:uppercase;letter-spacing:.06em;background:var(--orange-glow);border:1px solid rgba(232,105,42,.4);color:var(--orange);padding:.2rem .6rem;border-radius:999px;margin-left:.5rem}
+.nav-right{display:flex;align-items:center;gap:1rem;flex-wrap:wrap}
+.back-link{color:var(--muted);text-decoration:none;font-size:.82rem}
+.back-link:hover{color:var(--orange)}
+.wrap{max-width:1000px;margin:0 auto;padding:2rem}
+.page-header{margin-bottom:1rem}
+.page-header h1{font-family:'Figtree',sans-serif;font-weight:800;font-size:1.6rem;margin-bottom:.25rem}
+.page-header p{color:var(--muted);font-size:.9rem}
+.msg{padding:1rem 1.25rem;border-radius:10px;font-size:.9rem;margin-bottom:1.5rem;display:none}
+.msg.error{background:rgba(220,50,50,.1);border:1px solid rgba(220,50,50,.3);color:var(--red);display:block}
+.section-title{font-family:'Figtree',sans-serif;font-weight:700;font-size:1.1rem;margin:2rem 0 1rem;display:flex;justify-content:space-between;align-items:center;gap:1rem;flex-wrap:wrap}
+label{display:block;font-size:.78rem;font-weight:600;color:var(--muted);margin:0 0 .35rem}
+input[type=text],input[type=email],select{width:100%;background:var(--card);border:1px solid var(--border);border-radius:9px;padding:.6rem .8rem;color:var(--text);font-family:'Figtree',sans-serif;font-size:.9rem;margin-bottom:.9rem}
+input:focus,select:focus{outline:none;border-color:var(--orange)}
+.btn{border:none;border-radius:9px;padding:.6rem 1.2rem;font-size:.88rem;font-weight:700;cursor:pointer;font-family:'Figtree',sans-serif;background:var(--orange);color:#fff;transition:filter .2s}
+.btn:hover{filter:brightness(1.08)}
+.btn.ghost{background:transparent;border:1px solid var(--border);color:var(--muted)}
+.btn.ghost:hover{border-color:var(--orange);color:var(--orange)}
+.btn.danger{background:rgba(239,68,68,.14);border:1px solid rgba(239,68,68,.4);color:#EF4444}
+.btn.small{padding:.4rem .85rem;font-size:.8rem}
+.chip{font-size:.68rem;font-weight:700;padding:.2rem .55rem;border-radius:999px;background:var(--card);border:1px solid var(--border);color:var(--muted);display:inline-block}
+.loader{display:inline-block;width:16px;height:16px;border:2px solid var(--border);border-top-color:var(--orange);border-radius:50%;animation:spin .7s linear infinite;vertical-align:middle}
+@keyframes spin{to{transform:rotate(360deg)}}
+.role-card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:1rem 1.2rem;margin-bottom:.7rem;display:flex;justify-content:space-between;gap:1rem;flex-wrap:wrap;align-items:center}
+.role-card.prov{border-color:rgba(232,105,42,.5);background:linear-gradient(160deg,rgba(232,105,42,.07),var(--surface))}
+.role-name{font-family:'Figtree';font-weight:700}
+.member-row{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:.7rem 1rem;margin-bottom:.5rem;display:flex;justify-content:space-between;gap:1rem;flex-wrap:wrap;align-items:center}
+select.role-select{width:auto;margin:0}
+.overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.65);z-index:200;align-items:center;justify-content:center;padding:1rem}
+.overlay.show{display:flex}
+.modal{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:1.6rem;max-width:540px;width:100%;max-height:90vh;overflow:auto}
+.modal h3{font-family:'Figtree';font-weight:800;margin-bottom:1rem}
+.perms{display:flex;flex-direction:column;gap:.5rem;margin-bottom:.5rem}
+.perm-row{display:flex;align-items:flex-start;gap:.6rem;background:var(--card);border:1px solid var(--border);border-radius:9px;padding:.55rem .7rem;cursor:pointer}
+.perm-row input{margin-top:.15rem}
+.perm-row .p-lib{font-size:.85rem}
+.perm-row .p-code{font-size:.72rem;color:var(--muted)}
+.perm-row.phase2{opacity:.5;cursor:not-allowed}
+@media(max-width:700px){.wrap{padding:1.25rem}nav{padding:.8rem 1.1rem}}
+</style>
+<link rel="stylesheet" href="etab-ui.css"/>
+</head>
+<body>
+<nav>
+  <div><a href="proviseur-dashboard.html" class="nav-logo">Lettre<span>Pro</span></a><span class="nav-tag">Établissement</span></div>
+  <div class="nav-right"><a href="proviseur-dashboard.html" class="back-link">← Établissement</a></div>
+</nav>
+<div class="wrap">
+  <div class="page-header">
+    <h1>Rôles &amp; membres</h1>
+    <p>Configure les rôles façon Discord (chaque rôle = un ensemble de permissions cochées) et assigne-les aux membres.</p>
+  </div>
+  <div class="msg" id="msg"></div>
+
+  <div class="section-title"><span>Rôles</span><button class="btn small" onclick="openRole()">+ Créer un rôle</button></div>
+  <div id="roles"><p style="color:var(--muted)"><span class="loader"></span> Chargement…</p></div>
+
+  <div class="section-title"><span>Membres</span><button class="btn small ghost" onclick="openInvite()">+ Inviter un membre</button></div>
+  <div id="membres"><p style="color:var(--muted)"><span class="loader"></span> Chargement…</p></div>
+</div>
+
+<!-- Modal rôle -->
+<div class="overlay" id="ov-role"><div class="modal">
+  <h3 id="role-modal-title">Créer un rôle</h3>
+  <label>Nom du rôle</label>
+  <input type="text" id="r-nom" placeholder="CPE Référent Décrochage"/>
+  <label>Permissions</label>
+  <div id="r-perms" class="perms"></div>
+  <div style="display:flex;gap:.6rem;justify-content:flex-end;margin-top:1rem">
+    <button class="btn ghost" onclick="closeModal('ov-role')">Annuler</button>
+    <button class="btn" onclick="saveRole()">Enregistrer</button>
+  </div>
+</div></div>
+
+<!-- Modal invitation -->
+<div class="overlay" id="ov-invite"><div class="modal">
+  <h3>Inviter un membre</h3>
+  <label>Email du membre (compte LettrePro existant)</label>
+  <input type="email" id="i-email" placeholder="prof@exemple.fr"/>
+  <label>Rôle à attribuer</label>
+  <select id="i-role"></select>
+  <div style="display:flex;gap:.6rem;justify-content:flex-end;margin-top:1rem">
+    <button class="btn ghost" onclick="closeModal('ov-invite')">Annuler</button>
+    <button class="btn" onclick="saveInvite()">Inviter</button>
+  </div>
+</div></div>
+
+<script>
+  const API_BASE = window.API_BASE;
+  if (!localStorage.getItem('lp_token')) { window.location.href = 'login.html'; }
+  async function apiJSON(method, path, body) {
+    const token = localStorage.getItem('lp_token');
+    const res = await fetch(API_BASE + path, {
+      method,
+      headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
+      body: body ? JSON.stringify(body) : undefined
+    });
+    if (res.status === 401) { window.location.href = 'login.html'; throw new Error('Session expirée'); }
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error || ('Erreur ' + res.status));
+    return data;
+  }
+  function esc(s){return String(s??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');}
+
+  let ROLES = [], PERMS = [], MEMBRES = [], editingRoleId = null;
+
+  async function loadAll() {
+    try { PERMS = await apiJSON('GET', '/api/etablissement/permissions'); } catch (e) {}
+    await loadRoles();
+    await loadMembres();
+  }
+
+  async function loadRoles() {
+    const el = document.getElementById('roles');
+    try {
+      ROLES = await apiJSON('GET', '/api/etablissement/roles');
+      el.innerHTML = ROLES.map(r => {
+        const locked = r.est_proviseur;
+        return `<div class="role-card ${locked ? 'prov' : ''}">
+          <div><div class="role-name">${esc(r.nom)}${locked ? ' 👑' : ''}</div>
+            <div style="color:var(--muted);font-size:.8rem;margin-top:.2rem">${r.permissions.length} permission(s) · ${r.nb_membres} membre(s)</div></div>
+          <div style="display:flex;gap:.5rem">
+            ${locked
+              ? '<span class="chip">Verrouillé</span>'
+              : `<button class="btn small ghost" onclick="openRole(${r.id})">Modifier</button><button class="btn small danger" onclick="delRole(${r.id}, ${esc(JSON.stringify(r.nom))})">Suppr.</button>`}
+          </div></div>`;
+      }).join('');
+    } catch (e) { el.innerHTML = '<p style="color:var(--red)">' + esc(e.message) + '</p>'; }
+  }
+
+  async function loadMembres() {
+    const el = document.getElementById('membres');
+    try {
+      MEMBRES = await apiJSON('GET', '/api/etablissement/membres');
+      el.innerHTML = MEMBRES.map(m => {
+        const nom = ((m.prenom || '') + ' ' + (m.nom || '')).trim() || m.email;
+        const locked = m.est_proviseur;
+        const opts = ROLES.filter(r => !r.est_proviseur)
+          .map(r => `<option value="${r.id}" ${r.id === m.role_id ? 'selected' : ''}>${esc(r.nom)}</option>`).join('');
+        return `<div class="member-row">
+          <div><div style="font-weight:600">${esc(nom)}${locked ? ' 👑' : ''}</div><div style="color:var(--muted);font-size:.8rem">${esc(m.email)}</div></div>
+          <div style="display:flex;gap:.5rem;align-items:center">
+            ${locked
+              ? `<span class="chip">${esc(m.role_nom)}</span>`
+              : `<select class="role-select" onchange="changeRole(${m.id}, this.value)">${opts}</select><button class="btn small danger" onclick="delMembre(${m.id}, ${esc(JSON.stringify(nom))})">Retirer</button>`}
+          </div></div>`;
+      }).join('') || '<p style="color:var(--muted)">Aucun membre pour l\'instant. Utilise « Inviter un membre ».</p>';
+    } catch (e) { el.innerHTML = '<p style="color:var(--red)">' + esc(e.message) + '</p>'; }
+  }
+
+  function fillRoleSelect() {
+    const sel = document.getElementById('i-role');
+    sel.innerHTML = ROLES.filter(r => !r.est_proviseur)
+      .map(r => `<option value="${r.id}">${esc(r.nom)}</option>`).join('');
+  }
+
+  function openRole(id) {
+    editingRoleId = id || null;
+    const r = id ? ROLES.find(x => x.id === id) : null;
+    document.getElementById('role-modal-title').textContent = id ? 'Modifier le rôle' : 'Créer un rôle';
+    document.getElementById('r-nom').value = r ? r.nom : '';
+    const checked = r ? r.permissions : [];
+    document.getElementById('r-perms').innerHTML = PERMS.map(p => `<label class="perm-row ${p.phase > 1 ? 'phase2' : ''}">
+      <input type="checkbox" value="${p.code}" ${checked.includes(p.code) ? 'checked' : ''} ${p.phase > 1 ? 'disabled' : ''}/>
+      <span><span class="p-lib">${esc(p.libelle)}</span><br><span class="p-code">${esc(p.code)}${p.phase > 1 ? ' · Phase ' + p.phase : ''}</span></span></label>`).join('');
+    document.getElementById('ov-role').classList.add('show');
+  }
+  async function saveRole() {
+    const nom = document.getElementById('r-nom').value.trim();
+    if (!nom) { alert('Nom du rôle requis'); return; }
+    const perms = [...document.querySelectorAll('#r-perms input:checked')].map(c => c.value);
+    try {
+      if (editingRoleId) await apiJSON('PUT', '/api/etablissement/roles/' + editingRoleId, { nom, permissions: perms });
+      else await apiJSON('POST', '/api/etablissement/roles', { nom, permissions: perms });
+      closeModal('ov-role');
+      loadRoles();
+    } catch (e) { alert(e.message); }
+  }
+  async function delRole(id, nom) {
+    if (!confirm('Supprimer le rôle « ' + nom + ' » ? Les membres concernés repasseront au rôle Élève.')) return;
+    try { await apiJSON('DELETE', '/api/etablissement/roles/' + id); loadRoles(); loadMembres(); }
+    catch (e) { alert(e.message); }
+  }
+  async function changeRole(membreId, roleId) {
+    try { await apiJSON('PUT', '/api/etablissement/membres/' + membreId, { role_id: parseInt(roleId, 10) }); loadRoles(); }
+    catch (e) { alert(e.message); loadMembres(); }
+  }
+  async function delMembre(id, nom) {
+    if (!confirm('Retirer ' + nom + ' de l\'établissement ?')) return;
+    try { await apiJSON('DELETE', '/api/etablissement/membres/' + id); loadMembres(); loadRoles(); }
+    catch (e) { alert(e.message); }
+  }
+  function openInvite() {
+    fillRoleSelect();
+    document.getElementById('i-email').value = '';
+    document.getElementById('ov-invite').classList.add('show');
+  }
+  async function saveInvite() {
+    const email = document.getElementById('i-email').value.trim();
+    const role_id = parseInt(document.getElementById('i-role').value, 10);
+    if (!email || !role_id) { alert('Email et rôle requis'); return; }
+    try { await apiJSON('POST', '/api/etablissement/membres/invite', { email, role_id }); closeModal('ov-invite'); loadMembres(); loadRoles(); }
+    catch (e) { alert(e.message); }
+  }
+  function closeModal(id) { document.getElementById(id).classList.remove('show'); }
+
+  loadAll();
+</script>
+<script src="etab-menu.js"></script>
+</body>
+</html>

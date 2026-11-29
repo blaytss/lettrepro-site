@@ -6,35 +6,35 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#E8692A" />
   <title>LettrePro — Inscription</title>
-  <link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <style>
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
     :root {
-      --bg: #FEF9F6; --surface: #FFFFFF; --card: #FFF4EE; --border: #FDDCC8;
-      --orange: #E8692A; --orange-light: #F5A462; --orange-glow: rgba(232,105,42,0.15);
-      --text: #1C1107; --muted: #8B6E5A; --white: #1C1107;
+      --bg: #FBF7F2; --surface: #FFFFFF; --card: #F8F1E8; --border: #EADFD2;
+      --orange: #C2501A; --orange-light: #F5A462; --orange-glow: rgba(232,105,42,0.15);
+      --text: #22190F; --muted: #76695A; --white: #22190F;
     }
-    body { background: var(--bg); color: var(--text); font-family: 'Inter', sans-serif; min-height: 100vh; display: flex; flex-direction: column; }
+    body { background: var(--bg); color: var(--text); font-family: 'Figtree', sans-serif; min-height: 100vh; display: flex; flex-direction: column; }
     nav { display: flex; align-items: center; justify-content: space-between; padding: 1rem 2rem; border-bottom: 1px solid var(--border); }
-    .nav-logo { font-family: 'Sora', sans-serif; font-weight: 800; font-size: 1.2rem; color: var(--white); text-decoration: none; }
-    .nav-logo span { color: var(--orange); }
+    .nav-logo { font-family: 'Figtree', sans-serif; font-weight: 800; font-size: 1.2rem; color: var(--white); text-decoration: none; }
+    .nav-logo span { color: #E8692A; }
     .nav-link { color: var(--muted); text-decoration: none; font-size: 0.9rem; }
     .auth-container { flex: 1; display: flex; align-items: center; justify-content: center; padding: 2rem; position: relative; overflow: hidden; }
     .auth-container::before { content: ''; position: absolute; top: 50%; left: 50%; transform: translate(-50%,-60%); width: 500px; height: 500px; border-radius: 50%; background: radial-gradient(circle, rgba(232,105,42,0.1) 0%, transparent 70%); pointer-events: none; }
     .auth-card { background: var(--surface); border: 1px solid var(--border); border-radius: 20px; padding: 2.5rem; width: 100%; max-width: 440px; position: relative; }
     .auth-card::before { content: ''; position: absolute; inset: -1px; border-radius: 21px; background: linear-gradient(135deg, rgba(232,105,42,0.25), transparent 50%); z-index: -1; }
-    .auth-title { font-family: 'Sora', sans-serif; font-weight: 700; font-size: 1.4rem; color: var(--white); margin-bottom: 0.3rem; }
+    .auth-title { font-family: 'Figtree', sans-serif; font-weight: 700; font-size: 1.4rem; color: var(--white); margin-bottom: 0.3rem; }
     .auth-sub { color: var(--muted); font-size: 0.88rem; margin-bottom: 1.75rem; }
     .plan-toggle { display: grid; grid-template-columns: repeat(3,1fr); background: var(--card); border-radius: 10px; padding: 4px; margin-bottom: 1.5rem; gap: 4px; }
     .plan-opt { padding: 0.6rem; text-align: center; border-radius: 7px; font-size: 0.85rem; font-weight: 600; cursor: pointer; color: var(--muted); transition: all 0.2s; border: none; background: none; }
     .plan-opt.active { background: var(--orange); color: white; }
     .field { margin-bottom: 1rem; }
     .field label { display: block; font-size: 0.82rem; font-weight: 600; color: var(--muted); margin-bottom: 0.4rem; letter-spacing: 0.04em; text-transform: uppercase; }
-    .field input { width: 100%; background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 0.8rem 1rem; color: var(--text); font-size: 0.95rem; font-family: 'Inter', sans-serif; outline: none; transition: border-color 0.2s; }
+    .field input { width: 100%; background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 0.8rem 1rem; color: var(--text); font-size: 0.95rem; font-family: 'Figtree', sans-serif; outline: none; transition: border-color 0.2s; }
     .field input:focus { border-color: var(--orange); }
     .field input::placeholder { color: var(--muted); }
     .fields-row { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; }
-    .btn-submit { width: 100%; padding: 0.9rem; margin-top: 0.5rem; background: linear-gradient(135deg, var(--orange), #C0501A); color: white; border: none; border-radius: 10px; font-size: 1rem; font-weight: 700; font-family: 'Sora', sans-serif; cursor: pointer; box-shadow: 0 4px 20px rgba(232,105,42,0.3); transition: all 0.2s; }
+    .btn-submit { width: 100%; padding: 0.9rem; margin-top: 0.5rem; background: var(--orange); color: white; border: none; border-radius: 10px; font-size: 1rem; font-weight: 700; font-family: 'Figtree', sans-serif; cursor: pointer; box-shadow: 0 4px 20px rgba(232,105,42,0.3); transition: all 0.2s; }
     .btn-submit:hover { transform: translateY(-2px); }
     .btn-submit:disabled { opacity: 0.6; cursor: not-allowed; transform: none; }
     .cgu { font-size: 0.78rem; color: var(--muted); text-align: center; margin-top: 0.75rem; line-height: 1.5; }
@@ -49,7 +49,7 @@
     .msg.success { background: rgba(50,200,100,0.1); border: 1px solid rgba(50,200,100,0.3); color: #15803D; display: block; }
     .choice-screen { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 2rem; position: relative; overflow: hidden; }
     .choice-screen::before { content: ''; position: absolute; top: 50%; left: 50%; transform: translate(-50%,-60%); width: 600px; height: 500px; border-radius: 50%; background: radial-gradient(circle, rgba(232,105,42,0.08) 0%, transparent 70%); pointer-events: none; }
-    .choice-title { font-family: 'Sora', sans-serif; font-weight: 800; font-size: clamp(1.6rem, 4vw, 2.2rem); color: var(--text); text-align: center; margin-bottom: 0.5rem; }
+    .choice-title { font-family: 'Figtree', sans-serif; font-weight: 800; font-size: clamp(1.6rem, 4vw, 2.2rem); color: var(--text); text-align: center; margin-bottom: 0.5rem; }
     .choice-sub { color: var(--muted); font-size: 0.95rem; text-align: center; margin-bottom: 2.5rem; }
     .choice-cards { display: grid; grid-template-columns: 1fr 1fr; gap: 1.25rem; width: 100%; max-width: 560px; }
     .choice-card { background: var(--surface); border: 2px solid var(--border); border-radius: 20px; padding: 2rem; text-align: center; cursor: pointer; transition: all 0.25s; position: relative; overflow: hidden; }
@@ -57,9 +57,9 @@
     .choice-card:hover { border-color: var(--orange); transform: translateY(-5px); box-shadow: 0 12px 40px rgba(232,105,42,0.2); }
     .choice-card:hover::before { opacity: 1; }
     .choice-card .emoji { font-size: 3rem; margin-bottom: 1rem; display: block; }
-    .choice-card h3 { font-family: 'Sora', sans-serif; font-weight: 800; font-size: 1.2rem; color: var(--text); margin-bottom: 0.5rem; }
+    .choice-card h3 { font-family: 'Figtree', sans-serif; font-weight: 800; font-size: 1.2rem; color: var(--text); margin-bottom: 0.5rem; }
     .choice-card p { color: var(--muted); font-size: 0.85rem; line-height: 1.5; margin-bottom: 1.25rem; }
-    .choice-card .choice-btn { display: block; width: 100%; padding: 0.75rem; background: linear-gradient(135deg, var(--orange), #C0501A); color: white; border: none; border-radius: 10px; font-size: 0.92rem; font-weight: 700; font-family: 'Sora', sans-serif; cursor: pointer; transition: all 0.2s; box-shadow: 0 4px 16px rgba(232,105,42,0.3); }
+    .choice-card .choice-btn { display: block; width: 100%; padding: 0.75rem; background: var(--orange); color: white; border: none; border-radius: 10px; font-size: 0.92rem; font-weight: 700; font-family: 'Figtree', sans-serif; cursor: pointer; transition: all 0.2s; box-shadow: 0 4px 16px rgba(232,105,42,0.3); }
     .choice-card .choice-btn:hover { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(232,105,42,0.45); }
     .choice-card .choice-btn.outline { background: transparent; border: 1px solid var(--border); color: var(--text); box-shadow: none; }
     .choice-card .choice-btn.outline:hover { border-color: var(--orange); color: var(--orange); }
@@ -116,7 +116,7 @@
     <div class="field" id="parent-field" style="display:none">
       <label>Email d'un parent <span style="color:#E8692A">(obligatoire — tu as moins de 15 ans)</span></label>
       <input type="email" id="parent_email" placeholder="parent@email.com" autocomplete="off" />
-      <p style="font-size:.78rem;color:var(--muted,#8B6E5A);margin-top:.3rem">Un email d'autorisation lui sera envoyé. Ton compte pourra générer des fiches une fois qu'il aura confirmé.</p>
+      <p style="font-size:.78rem;color:var(--muted,#76695A);margin-top:.3rem">Un email d'autorisation lui sera envoyé. Ton compte pourra générer des fiches une fois qu'il aura confirmé.</p>
     </div>
     <div class="field"><label>Mot de passe</label><input type="password" id="password" placeholder="8 caractères minimum" /></div>
 
@@ -219,7 +219,7 @@
           : '';
         msg.innerHTML = '📧 <b>Compte créé !</b> On vient d\'envoyer un lien d\'activation à <b>' + email + '</b>.<br>Clique dessus pour activer ton compte, puis connecte-toi.' + parentNote + '<br><br>' +
           '<a href="login.html" style="color:#E8692A;font-weight:700">Aller à la connexion →</a><br>' +
-          '<a href="#" id="resend-link" style="color:#8B6E5A;font-size:.85rem">Je n\'ai pas reçu l\'email — renvoyer</a>';
+          '<a href="#" id="resend-link" style="color:#76695A;font-size:.85rem">Je n\'ai pas reçu l\'email — renvoyer</a>';
         const rl = document.getElementById('resend-link');
         if (rl) rl.onclick = async (ev) => { ev.preventDefault();
           try { await fetch(API_BASE + '/api/resend-verification', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ email }) }); rl.textContent = '✓ Email renvoyé'; } catch(e){}

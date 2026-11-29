@@ -7,33 +7,33 @@
   <title>Installer LettrePro</title>
   <link rel="manifest" href="manifest.json" />
   <meta name="theme-color" content="#E8692A" />
-  <link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <style>
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
     :root {
-      --bg: #FEF9F6; --surface: #FFFFFF; --card: #FFF4EE; --border: #FDDCC8;
-      --orange: #E8692A; --orange-light: #F5A462; --orange-glow: rgba(232,105,42,0.15);
-      --text: #1C1107; --muted: #8B6E5A;
+      --bg: #FBF7F2; --surface: #FFFFFF; --card: #F8F1E8; --border: #EADFD2;
+      --orange: #C2501A; --orange-light: #F5A462; --orange-glow: rgba(232,105,42,0.15);
+      --text: #22190F; --muted: #76695A;
     }
-    body { background: var(--bg); color: var(--text); font-family: 'Inter', sans-serif; min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 1.25rem; }
+    body { background: var(--bg); color: var(--text); font-family: 'Figtree', sans-serif; min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 1.25rem; }
     .wrap { max-width: 460px; width: 100%; }
     .card { background: var(--surface); border: 1px solid var(--border); border-radius: 18px; padding: 2.25rem 1.75rem; }
-    .logo { font-family: 'Sora', sans-serif; font-weight: 800; font-size: 1.6rem; text-align: center; }
+    .logo { font-family: 'Figtree', sans-serif; font-weight: 800; font-size: 1.6rem; text-align: center; }
     .logo span { color: var(--orange); }
     .tagline { text-align: center; color: var(--muted); font-size: 0.92rem; margin: 0.4rem 0 1.5rem; line-height: 1.5; }
 
-    .install-btn { width: 100%; background: linear-gradient(135deg, var(--orange), #C0501A); color: #fff; border: none; border-radius: 12px; padding: 1rem; font-size: 1rem; font-weight: 700; font-family: 'Sora', sans-serif; cursor: pointer; box-shadow: 0 4px 22px rgba(232,105,42,0.35); transition: transform 0.2s; margin-bottom: 1.5rem; display: none; }
+    .install-btn { width: 100%; background: var(--orange); color: #fff; border: none; border-radius: 12px; padding: 1rem; font-size: 1rem; font-weight: 700; font-family: 'Figtree', sans-serif; cursor: pointer; box-shadow: 0 4px 22px rgba(232,105,42,0.35); transition: transform 0.2s; margin-bottom: 1.5rem; display: none; }
     .install-btn:hover { transform: translateY(-2px); }
 
     .tabs { display: flex; gap: 0.4rem; background: var(--card); border-radius: 10px; padding: 4px; margin-bottom: 1.25rem; }
-    .tab { flex: 1; padding: 0.6rem; border-radius: 8px; font-size: 0.86rem; font-weight: 600; cursor: pointer; color: var(--muted); border: none; background: none; font-family: 'Inter', sans-serif; transition: all 0.2s; }
+    .tab { flex: 1; padding: 0.6rem; border-radius: 8px; font-size: 0.86rem; font-weight: 600; cursor: pointer; color: var(--muted); border: none; background: none; font-family: 'Figtree', sans-serif; transition: all 0.2s; }
     .tab.active { background: var(--orange); color: #fff; }
 
     .steps { display: none; }
     .steps.active { display: block; }
     .step { display: flex; gap: 0.85rem; align-items: flex-start; padding: 0.85rem 0; border-bottom: 1px solid rgba(58,47,34,0.5); }
     .step:last-child { border-bottom: none; }
-    .step-num { flex-shrink: 0; width: 28px; height: 28px; border-radius: 50%; background: var(--orange-glow); border: 1px solid rgba(232,105,42,0.4); color: var(--orange); font-weight: 700; font-size: 0.85rem; display: flex; align-items: center; justify-content: center; font-family: 'Sora', sans-serif; }
+    .step-num { flex-shrink: 0; width: 28px; height: 28px; border-radius: 50%; background: var(--orange-glow); border: 1px solid rgba(232,105,42,0.4); color: var(--orange); font-weight: 700; font-size: 0.85rem; display: flex; align-items: center; justify-content: center; font-family: 'Figtree', sans-serif; }
     .step-txt { font-size: 0.92rem; line-height: 1.45; padding-top: 0.15rem; }
     .step-txt b { color: #C0501A; }
 

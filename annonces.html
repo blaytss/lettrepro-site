@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<script src="config.js"></script>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>LettrePro — Annonces</title>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap" rel="stylesheet"/>
+<link rel="stylesheet" href="theme.css"/>
+<script src="theme.js"></script>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{--bg:#0F0D0A;--surface:#1A1612;--card:#231E17;--border:#3A2F22;--orange: #C2501A;--orange-glow:rgba(232,105,42,0.15);--text:#F5F0E8;--muted:#9A8A78;--green:#5CDB95;--red:#FF6B6B;--gold:#FFB400;--blue:#5B9BD5}
+body{background:var(--bg);color:var(--text);font-family:'Figtree',sans-serif;min-height:100vh}
+nav{display:flex;align-items:center;justify-content:space-between;padding:1rem 2rem;border-bottom:1px solid var(--border);background:var(--surface);position:sticky;top:0;z-index:100;flex-wrap:wrap;gap:.75rem}
+.nav-logo{font-family:'Figtree',sans-serif;font-weight:800;font-size:1.2rem;color:var(--text);text-decoration:none}
+.nav-logo span { color: #E8692A; }
+.nav-tag{font-size:.7rem;font-weight:700;text-transform:uppercase;letter-spacing:.06em;background:var(--orange-glow);border:1px solid rgba(232,105,42,.4);color:var(--orange);padding:.2rem .6rem;border-radius:999px;margin-left:.5rem}
+.nav-right{display:flex;align-items:center;gap:1rem;flex-wrap:wrap}
+.back-link{color:var(--muted);text-decoration:none;font-size:.82rem}
+.back-link:hover{color:var(--orange)}
+.wrap{max-width:820px;margin:0 auto;padding:2rem}
+.page-header{margin-bottom:1rem;display:flex;justify-content:space-between;align-items:flex-end;gap:1rem;flex-wrap:wrap}
+.page-header h1{font-family:'Figtree',sans-serif;font-weight:800;font-size:1.6rem;margin-bottom:.25rem}
+.page-header p{color:var(--muted);font-size:.9rem}
+.msg{padding:1rem 1.25rem;border-radius:10px;font-size:.9rem;margin-bottom:1.5rem;display:none}
+.msg.error{background:rgba(220,50,50,.1);border:1px solid rgba(220,50,50,.3);color:var(--red);display:block}
+label{display:block;font-size:.78rem;font-weight:600;color:var(--muted);margin:0 0 .35rem}
+input,select,textarea{width:100%;background:var(--card);border:1px solid var(--border);border-radius:9px;padding:.6rem .8rem;color:var(--text);font-family:'Figtree',sans-serif;font-size:.9rem;margin-bottom:.9rem}
+textarea{min-height:100px;resize:vertical}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--orange)}
+.btn{border:none;border-radius:9px;padding:.6rem 1.2rem;font-size:.88rem;font-weight:700;cursor:pointer;font-family:'Figtree',sans-serif;background:var(--orange);color:#fff;transition:filter .2s}
+.btn:hover{filter:brightness(1.08)}
+.btn.ghost{background:transparent;border:1px solid var(--border);color:var(--muted)}
+.btn.small{padding:.45rem 1rem;font-size:.82rem}
+.badge{font-size:.66rem;font-weight:700;padding:.2rem .55rem;border-radius:999px;display:inline-block;text-transform:uppercase;letter-spacing:.04em}
+.badge.etab{background:var(--orange-glow);border:1px solid rgba(232,105,42,.4);color:var(--orange)}
+.badge.classe{background:rgba(91,155,213,.12);border:1px solid rgba(91,155,213,.35);color:var(--blue)}
+.loader{display:inline-block;width:16px;height:16px;border:2px solid var(--border);border-top-color:var(--orange);border-radius:50%;animation:spin .7s linear infinite;vertical-align:middle}
+@keyframes spin{to{transform:rotate(360deg)}}
+.ann{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:1rem 1.2rem;margin-bottom:.8rem}
+.ann.etab{border-left:3px solid var(--orange)}
+.ann.classe{border-left:3px solid var(--blue)}
+.ann-titre{font-family:'Figtree';font-weight:700;margin:.4rem 0 .3rem}
+.ann-meta{color:var(--muted);font-size:.78rem}
+.ann-body{font-size:.9rem;white-space:pre-wrap;margin-top:.35rem}
+.overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.65);z-index:200;align-items:center;justify-content:center;padding:1rem}
+.overlay.show{display:flex}
+.modal{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:1.6rem;max-width:560px;width:100%;max-height:90vh;overflow:auto}
+.modal h3{font-family:'Figtree';font-weight:800;margin-bottom:1rem}
+@media(max-width:700px){.wrap{padding:1.25rem}nav{padding:.8rem 1.1rem}}
+</style>
+<link rel="stylesheet" href="etab-ui.css"/>
+</head>
+<body>
+<nav>
+  <div><a href="proviseur-dashboard.html" class="nav-logo">Lettre<span>Pro</span></a><span class="nav-tag">Établissement</span></div>
+  <div class="nav-right"><a href="proviseur-dashboard.html" class="back-link">← Établissement</a></div>
+</nav>
+<div class="wrap">
+  <div class="page-header">
+    <div><h1>Annonces</h1><p>Le fil d'annonces de ton établissement et de tes classes.</p></div>
+    <button class="btn small" id="new-btn" style="display:none" onclick="openNew()">+ Nouvelle annonce</button>
+  </div>
+  <div class="msg" id="msg"></div>
+  <div id="feed"><p style="color:var(--muted)"><span class="loader"></span> Chargement…</p></div>
+</div>
+
+<div class="overlay" id="ov-new"><div class="modal">
+  <h3>Nouvelle annonce</h3>
+  <label>Portée</label>
+  <select id="a-portee" onchange="onPortee()"></select>
+  <div id="a-classe-wrap" style="display:none">
+    <label>Classe</label>
+    <select id="a-classe"></select>
+  </div>
+  <label>Titre</label><input type="text" id="a-titre" placeholder="Réunion parents-profs"/>
+  <label>Contenu</label><textarea id="a-contenu" placeholder="Le 15 novembre à 18h en salle polyvalente."></textarea>
+  <div style="display:flex;gap:.6rem;justify-content:flex-end;margin-top:.5rem">
+    <button class="btn ghost" onclick="closeModal('ov-new')">Annuler</button>
+    <button class="btn" onclick="publier()">Publier</button>
+  </div>
+</div></div>
+
+<script>
+  const API_BASE = window.API_BASE;
+  if (!localStorage.getItem('lp_token')) { window.location.href = 'login.html'; }
+  async function apiJSON(method, path, body) {
+    const token = localStorage.getItem('lp_token');
+    const res = await fetch(API_BASE + path, { method, headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token }, body: body ? JSON.stringify(body) : undefined });
+    if (res.status === 401) { window.location.href = 'login.html'; throw new Error('Session expirée'); }
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error || ('Erreur ' + res.status));
+    return data;
+  }
+  function esc(s){return String(s??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');}
+  function closeModal(id){document.getElementById(id).classList.remove('show');}
+  function fmtDate(s){ if(!s) return ''; try{ return new Date(s.replace(' ','T')+(s.includes('Z')?'':'Z')).toLocaleString('fr-FR',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});}catch(e){return s;} }
+
+  let PERMS = [], MY_CLASSES = [];
+
+  async function init() {
+    try {
+      const me = await apiJSON('GET', '/api/etablissement/me');
+      PERMS = me.permissions || [];
+    } catch (e) {
+      document.getElementById('msg').className = 'msg error';
+      document.getElementById('msg').textContent = (e.message||'').toLowerCase().includes('appartenez')
+        ? 'Vous n\'appartenez à aucun établissement.' : e.message;
+      return;
+    }
+    const canEtab = PERMS.includes('envoyer_annonce_etablissement');
+    const canClasse = PERMS.includes('envoyer_annonce_classe');
+    if (canEtab || canClasse) {
+      document.getElementById('new-btn').style.display = '';
+      const sel = document.getElementById('a-portee');
+      if (canEtab) sel.innerHTML += '<option value="etablissement">Tout l\'établissement</option>';
+      if (canClasse) sel.innerHTML += '<option value="classe">Une classe</option>';
+      // Charger les classes pour l'option "classe"
+      if (canClasse) {
+        try {
+          MY_CLASSES = PERMS.includes('gerer_classes')
+            ? await apiJSON('GET', '/api/etablissement/classes')
+            : await apiJSON('GET', '/api/classes/mes-classes-prof');
+        } catch (e) { MY_CLASSES = []; }
+        document.getElementById('a-classe').innerHTML = MY_CLASSES.map(c => `<option value="${c.id}">${esc(c.nom)}</option>`).join('');
+      }
+    }
+    loadFeed();
+  }
+  function onPortee() {
+    const p = document.getElementById('a-portee').value;
+    document.getElementById('a-classe-wrap').style.display = (p === 'classe') ? 'block' : 'none';
+  }
+  function openNew() {
+    document.getElementById('a-titre').value = '';
+    document.getElementById('a-contenu').value = '';
+    onPortee();
+    document.getElementById('ov-new').classList.add('show');
+  }
+  async function publier() {
+    const portee = document.getElementById('a-portee').value;
+    const titre = document.getElementById('a-titre').value.trim();
+    const contenu = document.getElementById('a-contenu').value.trim();
+    if (!portee || !titre || !contenu) { alert('Portée, titre et contenu requis'); return; }
+    const body = { portee, titre, contenu };
+    if (portee === 'classe') {
+      const cid = document.getElementById('a-classe').value;
+      if (!cid) { alert('Choisis une classe (tu dois être prof d\'au moins une classe).'); return; }
+      body.classe_id = parseInt(cid, 10);
+    }
+    try { await apiJSON('POST', '/api/annonces', body); closeModal('ov-new'); loadFeed(); }
+    catch (e) { alert(e.message); }
+  }
+  async function loadFeed() {
+    const el = document.getElementById('feed');
+    try {
+      const data = await apiJSON('GET', '/api/annonces');
+      if (!data.length) { el.innerHTML = '<p style="color:var(--muted)">Aucune annonce pour l\'instant.</p>'; return; }
+      el.innerHTML = data.map(a => {
+        const auteur = ((a.a_prenom||'') + ' ' + (a.a_nom||'')).trim() || '—';
+        const cls = a.portee === 'classe' ? 'classe' : 'etab';
+        const scope = a.portee === 'classe' ? ('Classe · ' + esc(a.classe_nom||'')) : 'Établissement';
+        return `<div class="ann ${cls}">
+          <span class="badge ${cls}">${scope}</span>
+          <div class="ann-titre">${esc(a.titre)}</div>
+          <div class="ann-body">${esc(a.contenu)}</div>
+          <div class="ann-meta" style="margin-top:.5rem">Par ${esc(auteur)} · ${fmtDate(a.created_at)}</div>
+        </div>`;
+      }).join('');
+    } catch (e) { el.innerHTML = '<p style="color:var(--red)">' + esc(e.message) + '</p>'; }
+  }
+  init();
+</script>
+<script src="etab-menu.js"></script>
+</body>
+</html>

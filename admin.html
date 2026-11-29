@@ -5,12 +5,12 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>LettrePro — Admin</title>
-  <link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   
   <style>
     .mod-section { margin-top: 2.5rem; }
     .mod-card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 1.25rem 1.4rem; margin-bottom: 0.85rem; }
-    .mod-card.high { border-color: rgba(239,68,68,0.5); background: linear-gradient(160deg, rgba(239,68,68,0.08), var(--surface)); }
+    .mod-card.high { border-color: rgba(239,68,68,0.5); background: var(--surface); }
     .mod-card.medium { border-color: rgba(245,158,11,0.4); }
     .mod-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem; flex-wrap: wrap; margin-bottom: 0.75rem; }
     .mod-sev { font-size: 0.7rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; padding: 0.2rem 0.6rem; border-radius: 999px; }
@@ -21,7 +21,7 @@
     .mod-reason { font-size: 0.82rem; color: var(--orange); margin-top: 0.2rem; }
     .mod-content { background: var(--card); border: 1px solid var(--border); border-radius: 9px; padding: 0.85rem 1rem; font-size: 0.9rem; color: var(--text); margin: 0.5rem 0 0.85rem; white-space: pre-wrap; word-break: break-word; }
     .mod-actions { display: flex; gap: 0.6rem; flex-wrap: wrap; }
-    .mod-btn { border: none; border-radius: 8px; padding: 0.5rem 1.1rem; font-size: 0.83rem; font-weight: 700; cursor: pointer; font-family: 'Inter', sans-serif; transition: all 0.2s; }
+    .mod-btn { border: none; border-radius: 8px; padding: 0.5rem 1.1rem; font-size: 0.83rem; font-weight: 700; cursor: pointer; font-family: 'Figtree', sans-serif; transition: all 0.2s; }
     .mod-btn.dismiss { background: transparent; border: 1px solid var(--border); color: var(--muted); }
     .mod-btn.dismiss:hover { border-color: var(--green); color: var(--green); }
     .mod-btn.ban { background: rgba(239,68,68,0.12); border: 1px solid rgba(239,68,68,0.4); color: #EF4444; }
@@ -29,30 +29,30 @@
     .mod-count-badge { background: #EF4444; color: #fff; font-size: 0.75rem; font-weight: 700; border-radius: 999px; padding: 0.1rem 0.6rem; margin-left: 0.5rem; }
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
     :root {
-      --bg: #FEF9F6; --surface: #FFFFFF; --card: #FFF4EE; --border: #FDDCC8;
-      --orange: #E8692A; --orange-light: #F5A462; --orange-glow: rgba(232,105,42,0.15);
-      --text: #1C1107; --muted: #8B6E5A;
+      --bg: #FBF7F2; --surface: #FFFFFF; --card: #F8F1E8; --border: #EADFD2;
+      --orange: #C2501A; --orange-light: #F5A462; --orange-glow: rgba(232,105,42,0.15);
+      --text: #22190F; --muted: #76695A;
       --green: #15803D; --red: #DC2626; --gold: #B45309; --blue: #2563EB;
     }
-    body { background: var(--bg); color: var(--text); font-family: 'Inter', sans-serif; min-height: 100vh; }
+    body { background: var(--bg); color: var(--text); font-family: 'Figtree', sans-serif; min-height: 100vh; }
 
     nav { display: flex; align-items: center; justify-content: space-between; padding: 1rem 2rem; border-bottom: 1px solid var(--border); background: var(--surface); position: sticky; top: 0; z-index: 100; flex-wrap: wrap; gap: 0.75rem; }
-    .nav-logo { font-family: 'Sora', sans-serif; font-weight: 800; font-size: 1.2rem; color: var(--text); text-decoration: none; }
-    .nav-logo span { color: var(--orange); }
+    .nav-logo { font-family: 'Figtree', sans-serif; font-weight: 800; font-size: 1.2rem; color: var(--text); text-decoration: none; }
+    .nav-logo span { color: #E8692A; }
     .nav-admin-tag { font-size: 0.7rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; background: var(--orange-glow); border: 1px solid rgba(232,105,42,0.4); color: var(--orange); padding: 0.2rem 0.6rem; border-radius: 999px; margin-left: 0.5rem; }
     .nav-right { display: flex; align-items: center; gap: 1rem; flex-wrap: wrap; }
     .live-pill { display: flex; align-items: center; gap: 0.5rem; background: var(--card); border: 1px solid var(--border); border-radius: 999px; padding: 0.35rem 0.85rem; font-size: 0.8rem; color: var(--muted); }
     .live-dot { width: 9px; height: 9px; border-radius: 50%; background: var(--green); box-shadow: 0 0 0 0 rgba(92,219,149,0.6); animation: pulse 1.8s infinite; }
     .live-dot.paused { background: var(--muted); animation: none; box-shadow: none; }
     @keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(92,219,149,0.5); } 70% { box-shadow: 0 0 0 8px rgba(92,219,149,0); } 100% { box-shadow: 0 0 0 0 rgba(92,219,149,0); } }
-    .refresh-btn { background: none; border: 1px solid var(--border); color: var(--muted); font-size: 0.82rem; padding: 0.4rem 0.85rem; border-radius: 8px; cursor: pointer; transition: all 0.2s; font-family: 'Inter', sans-serif; }
+    .refresh-btn { background: none; border: 1px solid var(--border); color: var(--muted); font-size: 0.82rem; padding: 0.4rem 0.85rem; border-radius: 8px; cursor: pointer; transition: all 0.2s; font-family: 'Figtree', sans-serif; }
     .refresh-btn:hover { border-color: var(--orange); color: var(--orange); }
     .back-link { color: var(--muted); text-decoration: none; font-size: 0.82rem; }
     .back-link:hover { color: var(--orange); }
 
     .wrap { max-width: 1100px; margin: 0 auto; padding: 2rem; }
     .page-header { margin-bottom: 1.75rem; }
-    .page-header h1 { font-family: 'Sora', sans-serif; font-weight: 800; font-size: 1.6rem; margin-bottom: 0.25rem; }
+    .page-header h1 { font-family: 'Figtree', sans-serif; font-weight: 800; font-size: 1.6rem; margin-bottom: 0.25rem; }
     .page-header p { color: var(--muted); font-size: 0.9rem; }
 
     .msg { padding: 1rem 1.25rem; border-radius: 10px; font-size: 0.9rem; margin-bottom: 1.5rem; display: none; }
@@ -63,16 +63,16 @@
     .stat-card { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 1.4rem 1.5rem; transition: border-color 0.2s; }
     .stat-card:hover { border-color: var(--orange); }
     .stat-card .label { font-size: 0.74rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); margin-bottom: 0.6rem; display: flex; align-items: center; gap: 0.4rem; }
-    .stat-card .value { font-family: 'Sora', sans-serif; font-size: 2.1rem; font-weight: 800; line-height: 1; }
+    .stat-card .value { font-family: 'Figtree', sans-serif; font-size: 2.1rem; font-weight: 800; line-height: 1; }
     .stat-card .sub { font-size: 0.78rem; color: var(--muted); margin-top: 0.35rem; }
     .stat-card.hl { background: linear-gradient(160deg, rgba(232,105,42,0.1), var(--surface)); border-color: rgba(232,105,42,0.3); }
 
-    .section-title { font-family: 'Sora', sans-serif; font-weight: 700; font-size: 1.1rem; margin: 2rem 0 1rem; }
+    .section-title { font-family: 'Figtree', sans-serif; font-weight: 700; font-size: 1.1rem; margin: 2rem 0 1rem; }
 
     .plan-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1rem; margin-bottom: 1rem; }
     .plan-box { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 1.5rem; text-align: center; }
     .plan-box .pname { font-size: 0.78rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); margin-bottom: 0.5rem; }
-    .plan-box .pcount { font-family: 'Sora', sans-serif; font-size: 2.4rem; font-weight: 800; line-height: 1; }
+    .plan-box .pcount { font-family: 'Figtree', sans-serif; font-size: 2.4rem; font-weight: 800; line-height: 1; }
     .plan-box .pcredits { font-size: 0.78rem; color: var(--muted); margin-top: 0.4rem; }
     .plan-box .pbar { height: 6px; background: var(--card); border-radius: 999px; overflow: hidden; margin-top: 0.9rem; }
     .plan-box .pbar-fill { height: 100%; border-radius: 999px; transition: width 0.6s ease; }
@@ -110,7 +110,7 @@
     .noshow-card .ns-people strong { color: var(--text); }
     .noshow-card .ns-date { font-size: 0.78rem; color: var(--muted); margin-top: 0.3rem; }
     .ns-actions { display: flex; gap: 0.6rem; flex-wrap: wrap; margin-top: 0.85rem; }
-    .ns-btn { border: none; border-radius: 8px; padding: 0.5rem 1.1rem; font-size: 0.83rem; font-weight: 700; cursor: pointer; font-family: 'Inter', sans-serif; }
+    .ns-btn { border: none; border-radius: 8px; padding: 0.5rem 1.1rem; font-size: 0.83rem; font-weight: 700; cursor: pointer; font-family: 'Figtree', sans-serif; }
     .ns-btn.refund { background: rgba(16,185,129,0.15); border: 1px solid rgba(16,185,129,0.4); color: #047857; }
     .ns-btn.reject { background: transparent; border: 1px solid var(--border); color: var(--muted); }
   </style>
