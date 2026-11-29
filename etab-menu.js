@@ -10,6 +10,9 @@
   var nav = document.querySelector('nav');
   if (!nav || document.querySelector('.etab-menu-toggle')) return;
 
+  // Un autre onglet s'est connecté avec un autre compte : on recharge pour ne pas agir avec le mauvais compte
+  window.addEventListener('storage', function (e) { if (e.key === 'lp_token') location.reload(); });
+
   var here = (location.pathname.split('/').pop() || 'index.html').toLowerCase();
 
   // Bouton ☰ (premier élément de la nav)
@@ -58,13 +61,14 @@
     var perms = (me && me.permissions) || [];
     var isProv = me && me.role && me.role.est_proviseur;
     var has = function (list) { return list.some(function (p) { return perms.indexOf(p) >= 0; }); };
-    var staff = isProv || has(['gerer_roles', 'gerer_membres', 'gerer_classes', 'creer_devoirs', 'corriger_devoirs', 'gerer_facturation', 'voir_stats_etablissement']);
+    var staff = isProv || has(['gerer_roles', 'gerer_membres', 'gerer_classes', 'creer_devoirs', 'corriger_devoirs', 'gerer_facturation', 'voir_stats_etablissement', 'gerer_emploi_du_temps', 'gerer_absences', 'envoyer_annonce_etablissement']);
     var isProf = has(['creer_devoirs', 'corriger_devoirs']);
 
     var gestion = [];
     if (staff) gestion.push({ href: 'proviseur-dashboard.html', ic: '🏫', label: 'Tableau de bord' });
     if (isProv || has(['gerer_roles', 'gerer_membres'])) gestion.push({ href: 'proviseur-roles.html', ic: '🛡️', label: 'Rôles & membres' });
     if (isProv || has(['gerer_classes'])) gestion.push({ href: 'proviseur-classes.html', ic: '🏫', label: 'Classes' });
+    if (isProv || has(['gerer_emploi_du_temps'])) gestion.push({ href: 'emploi-du-temps.html', ic: '🗓️', label: 'Emploi du temps' });
     if (isProf) gestion.push({ href: 'prof-classes.html', ic: '📚', label: 'Mes classes (prof)' });
     if (isProv || has(['gerer_facturation'])) gestion.push({ href: 'facturation.html', ic: '💶', label: 'Facturation' });
 

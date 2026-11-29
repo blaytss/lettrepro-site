@@ -53,6 +53,15 @@ select.role-select{width:auto;margin:0}
 .perm-row .p-lib{font-size:.85rem}
 .perm-row .p-code{font-size:.72rem;color:var(--muted)}
 .perm-row.phase2{opacity:.5;cursor:not-allowed}
+.rtabs{display:flex;gap:.4rem;flex-wrap:wrap;margin-bottom:.8rem}
+.rtab{border:1px solid var(--border);background:var(--surface);color:var(--text);border-radius:999px;padding:.45rem .95rem;font:600 .85rem 'Figtree',sans-serif;cursor:pointer}
+.rtab small{color:var(--muted);font-weight:500;margin-left:.3rem}
+.rtab.on{background:var(--orange);border-color:var(--orange);color:#fff}
+.rtab.on small{color:rgba(255,255,255,.85)}
+.rpanel{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:1.2rem}
+.rpanel .perm-row.on{border-color:var(--orange)}
+.saved{color:var(--green);font-size:.82rem;font-weight:600;opacity:0;transition:opacity .3s}
+.saved.show{opacity:1}
 @media(max-width:700px){.wrap{padding:1.25rem}nav{padding:.8rem 1.1rem}}
 </style>
 <link rel="stylesheet" href="etab-ui.css"/>
@@ -65,7 +74,7 @@ select.role-select{width:auto;margin:0}
 <div class="wrap">
   <div class="page-header">
     <h1>Rôles &amp; membres</h1>
-    <p>Configure les rôles façon Discord (chaque rôle = un ensemble de permissions cochées) et assigne-les aux membres.</p>
+    <p>Clique sur un rôle pour voir et cocher ce qu'il peut faire, puis assigne les rôles aux membres.</p>
   </div>
   <div class="msg" id="msg"></div>
 
@@ -127,22 +136,47 @@ select.role-select{width:auto;margin:0}
     await loadMembres();
   }
 
+  let CUR_ROLE = null;
   async function loadRoles() {
     const el = document.getElementById('roles');
     try {
       ROLES = await apiJSON('GET', '/api/etablissement/roles');
-      el.innerHTML = ROLES.map(r => {
-        const locked = r.est_proviseur;
-        return `<div class="role-card ${locked ? 'prov' : ''}">
-          <div><div class="role-name">${esc(r.nom)}${locked ? ' 👑' : ''}</div>
-            <div style="color:var(--muted);font-size:.8rem;margin-top:.2rem">${r.permissions.length} permission(s) · ${r.nb_membres} membre(s)</div></div>
-          <div style="display:flex;gap:.5rem">
-            ${locked
-              ? '<span class="chip">Verrouillé</span>'
-              : `<button class="btn small ghost" onclick="openRole(${r.id})">Modifier</button><button class="btn small danger" onclick="delRole(${r.id}, ${esc(JSON.stringify(r.nom))})">Suppr.</button>`}
-          </div></div>`;
-      }).join('');
+      if (!ROLES.some(r => r.id === CUR_ROLE)) CUR_ROLE = (ROLES.find(r => !r.est_proviseur) || ROLES[0] || {}).id;
+      renderRoles();
     } catch (e) { el.innerHTML = '<p style="color:var(--red)">' + esc(e.message) + '</p>'; }
+  }
+  function renderRoles() {
+    const el = document.getElementById('roles');
+    const r = ROLES.find(x => x.id === CUR_ROLE);
+    const tabs = '<div class="rtabs">' + ROLES.map(x => `<button class="rtab ${x.id === CUR_ROLE ? 'on' : ''}" onclick="selRole(${x.id})">${esc(x.nom)}${x.est_proviseur ? ' 👑' : ''}<small>${x.nb_membres}</small></button>`).join('') + '</div>';
+    if (!r) { el.innerHTML = tabs; return; }
+    const locked = r.est_proviseur;
+    const perms = PERMS.map(p => {
+      const on = locked || r.permissions.includes(p.code);
+      return `<label class="perm-row ${on ? 'on' : ''}"><input type="checkbox" value="${p.code}" ${on ? 'checked' : ''} ${locked ? 'disabled' : ''} onchange="this.parentElement.classList.toggle('on', this.checked)"/>
+        <span><span class="p-lib">${esc(p.libelle)}</span></span></label>`;
+    }).join('');
+    el.innerHTML = tabs + `<div class="rpanel">
+      ${locked ? '<p style="color:var(--muted);font-size:.88rem;margin-bottom:.8rem">👑 Le chef d\'établissement a toutes les permissions. Ce rôle ne se modifie pas.</p>'
+               : `<label>Nom du rôle</label><input type="text" id="rp-nom" value="${esc(r.nom)}"/>`}
+      <label>Ce que ce rôle peut faire <span style="font-weight:400">(${r.nb_membres} membre${r.nb_membres > 1 ? 's' : ''})</span></label>
+      <div class="perms" id="rp-perms">${perms}</div>
+      ${locked ? '' : `<div style="display:flex;gap:.6rem;justify-content:flex-end;align-items:center;margin-top:.8rem;flex-wrap:wrap">
+        <span class="saved" id="rp-saved">✓ Enregistré</span>
+        <button class="btn small danger" onclick="delRole(${r.id}, ${esc(JSON.stringify(r.nom))})">Supprimer le rôle</button>
+        <button class="btn small" onclick="saveRolePanel()">Enregistrer</button></div>`}
+    </div>`;
+  }
+  function selRole(id) { CUR_ROLE = id; renderRoles(); }
+  async function saveRolePanel() {
+    const nom = document.getElementById('rp-nom').value.trim();
+    if (!nom) { alert('Nom du rôle requis'); return; }
+    const perms = [...document.querySelectorAll('#rp-perms input:checked')].map(c => c.value);
+    try {
+      await apiJSON('PUT', '/api/etablissement/roles/' + CUR_ROLE, { nom, permissions: perms });
+      await loadRoles();
+      const s = document.getElementById('rp-saved'); if (s) { s.classList.add('show'); setTimeout(() => s.classList.remove('show'), 2000); }
+    } catch (e) { alert(e.message); }
   }
 
   async function loadMembres() {
@@ -179,7 +213,7 @@ select.role-select{width:auto;margin:0}
     const checked = r ? r.permissions : [];
     document.getElementById('r-perms').innerHTML = PERMS.map(p => `<label class="perm-row ${p.phase > 1 ? 'phase2' : ''}">
       <input type="checkbox" value="${p.code}" ${checked.includes(p.code) ? 'checked' : ''} ${p.phase > 1 ? 'disabled' : ''}/>
-      <span><span class="p-lib">${esc(p.libelle)}</span><br><span class="p-code">${esc(p.code)}${p.phase > 1 ? ' · Phase ' + p.phase : ''}</span></span></label>`).join('');
+      <span><span class="p-lib">${esc(p.libelle)}</span></span></label>`).join('');
     document.getElementById('ov-role').classList.add('show');
   }
   async function saveRole() {
@@ -188,7 +222,7 @@ select.role-select{width:auto;margin:0}
     const perms = [...document.querySelectorAll('#r-perms input:checked')].map(c => c.value);
     try {
       if (editingRoleId) await apiJSON('PUT', '/api/etablissement/roles/' + editingRoleId, { nom, permissions: perms });
-      else await apiJSON('POST', '/api/etablissement/roles', { nom, permissions: perms });
+      else { const r = await apiJSON('POST', '/api/etablissement/roles', { nom, permissions: perms }); CUR_ROLE = r.id; }
       closeModal('ov-role');
       loadRoles();
     } catch (e) { alert(e.message); }

@@ -137,7 +137,12 @@ input:focus,textarea:focus{outline:none;border-color:var(--orange)}
 
     <!-- EMPLOI DU TEMPS -->
     <div class="sec" id="edt">
-      <div class="sec-h">🗓️ Emploi du temps</div>
+      <div class="sec-h">🗓️ Emploi du temps
+        <span style="margin-left:auto;display:flex;align-items:center;gap:.4rem;font-size:.82rem;font-weight:600">
+          <button class="btn ghost small" onclick="edtWeek(-1)" aria-label="Semaine précédente">◀</button>
+          <span id="edt-lbl" style="color:var(--muted)"></span>
+          <button class="btn ghost small" onclick="edtWeek(1)" aria-label="Semaine suivante">▶</button>
+        </span></div>
       <div id="edt-body"><p style="color:var(--muted)"><span class="loader"></span> Chargement…</p></div>
     </div>
 
@@ -230,10 +235,15 @@ input:focus,textarea:focus{outline:none;border-color:var(--orange)}
     }
   }
 
+  let EDT_OFFSET = 0;   // 0 = cette semaine
+  function edtWeek(n){ EDT_OFFSET += n; loadEdt(); }
   async function loadEdt() {
     const el = document.getElementById('edt-body');
+    const d0 = new Date(); d0.setDate(d0.getDate() - ((d0.getDay() + 6) % 7) + 7 * EDT_OFFSET);
+    const lundi = d0.getFullYear() + '-' + String(d0.getMonth()+1).padStart(2,'0') + '-' + String(d0.getDate()).padStart(2,'0');
+    document.getElementById('edt-lbl').textContent = EDT_OFFSET === 0 ? 'Cette semaine' : 'Semaine du ' + d0.toLocaleDateString('fr-FR', { day:'numeric', month:'short' });
     try {
-      const data = await apiJSON('GET', '/api/emploi-du-temps/mon');
+      const data = await apiJSON('GET', '/api/emploi-du-temps/mon?semaine=' + lundi);
       const jours = data.jours || ['Lundi','Mardi','Mercredi','Jeudi','Vendredi','Samedi'];
       const creneaux = data.creneaux || [];
       if (!creneaux.length) {
@@ -248,7 +258,7 @@ input:focus,textarea:focus{outline:none;border-color:var(--orange)}
       const cols = [];
       for (let j = 0; j <= maxJour; j++) cols.push(j);
       const jsDay = new Date().getDay();           // 0=Dim … 6=Sam
-      const todayIdx = jsDay === 0 ? -1 : jsDay - 1; // -> 0=Lun … 5=Sam
+      const todayIdx = (jsDay === 0 || EDT_OFFSET !== 0) ? -1 : jsDay - 1; // -> 0=Lun … 5=Sam
       const grid = document.createElement('div');
       grid.className = 'edt-grid';
       grid.style.setProperty('--edt-cols', cols.length);

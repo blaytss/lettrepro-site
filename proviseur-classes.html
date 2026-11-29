@@ -230,6 +230,7 @@ input:focus,select:focus{outline:none;border-color:var(--orange)}
   const JOURS = ['Lundi','Mardi','Mercredi','Jeudi','Vendredi','Samedi'];
   let edtClass = null;
   function openEdt(id, nom) {
+    location.href = 'emploi-du-temps.html?classe=' + id; return;   // éditeur complet (semaines, copie, IA)
     edtClass = id;
     document.getElementById('edt-title').textContent = 'Emploi du temps · ' + nom;
     const sel = document.getElementById('e-jour');

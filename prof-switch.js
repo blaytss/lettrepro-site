@@ -19,7 +19,7 @@
     if (!isProf || !me) return;   // besoin des DEUX espaces pour afficher le switch
 
     var perms = me.permissions || [];
-    var staff = (me.role && me.role.est_proviseur) || ['gerer_roles', 'gerer_membres', 'gerer_classes'].some(function (p) { return perms.indexOf(p) >= 0; });
+    var staff = (me.role && me.role.est_proviseur) || ['gerer_roles', 'gerer_membres', 'gerer_classes', 'gerer_emploi_du_temps', 'gerer_absences', 'envoyer_annonce_etablissement'].some(function (p) { return perms.indexOf(p) >= 0; });
     var isEtabProf = ['creer_devoirs', 'corriger_devoirs'].some(function (p) { return perms.indexOf(p) >= 0; });
     var etabDest = staff ? 'proviseur-dashboard.html' : (isEtabProf ? 'prof-classes.html' : 'vie-scolaire.html');
 

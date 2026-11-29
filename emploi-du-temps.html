@@ -1,0 +1,478 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<script src="config.js"></script>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>LettrePro — Emploi du temps</title>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap" rel="stylesheet"/>
+<link rel="stylesheet" href="theme.css"/>
+<script src="theme.js"></script>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{--bg:#0F0D0A;--surface:#1A1612;--card:#231E17;--border:#3A2F22;--orange: #C2501A;--orange-glow:rgba(232,105,42,0.15);--text:#F5F0E8;--muted:#9A8A78;--green:#5CDB95;--red:#FF6B6B;--gold:#FFB400;--blue:#5B9BD5}
+body{background:var(--bg);color:var(--text);font-family:'Figtree',sans-serif;min-height:100vh}
+nav{display:flex;align-items:center;justify-content:space-between;padding:1rem 2rem;border-bottom:1px solid var(--border);background:var(--surface);position:sticky;top:0;z-index:100;flex-wrap:wrap;gap:.75rem}
+.nav-logo{font-weight:800;font-size:1.2rem;color:var(--text);text-decoration:none}
+.nav-logo span{color:#E8692A}
+.nav-tag{font-size:.7rem;font-weight:700;text-transform:uppercase;letter-spacing:.06em;background:var(--orange-glow);border:1px solid rgba(232,105,42,.4);color:var(--orange);padding:.2rem .6rem;border-radius:999px;margin-left:.5rem}
+.back-link{color:var(--muted);text-decoration:none;font-size:.82rem}
+.back-link:hover{color:var(--orange)}
+.wrap{max-width:1150px;margin:0 auto;padding:2rem}
+.page-header{margin-bottom:1.2rem}
+.page-header h1{font-weight:800;font-size:1.6rem;margin-bottom:.25rem;display:flex;align-items:center;gap:.5rem}
+.page-header h1 img{width:30px;height:30px}
+.page-header p{color:var(--muted);font-size:.9rem}
+.msg{padding:1rem 1.25rem;border-radius:10px;font-size:.9rem;margin-bottom:1.5rem;display:none}
+.msg.error{background:rgba(220,50,50,.1);border:1px solid rgba(220,50,50,.3);color:var(--red);display:block}
+.step{font-size:.75rem;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin:1.2rem 0 .55rem}
+.classes{display:flex;flex-wrap:wrap;gap:.5rem}
+.cls{border:1px solid var(--border);background:var(--surface);color:var(--text);border-radius:12px;padding:.65rem 1rem;cursor:pointer;font:600 .9rem 'Figtree',sans-serif;text-align:left}
+.cls small{display:block;color:var(--muted);font-weight:500;font-size:.74rem;margin-top:.1rem}
+.cls.on{border-color:var(--orange);background:var(--orange);color:#fff}
+.cls.on small{color:rgba(255,255,255,.85)}
+.toolbar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.7rem;margin:1.3rem 0 .8rem}
+.weeknav{display:flex;align-items:center;gap:.4rem}
+.weeknav .lbl{font-weight:700;min-width:210px;text-align:center}
+.actions{display:flex;flex-wrap:wrap;gap:.5rem}
+label{display:block;font-size:.78rem;font-weight:600;color:var(--muted);margin:0 0 .35rem}
+input,select,textarea{width:100%;background:var(--card);border:1px solid var(--border);border-radius:9px;padding:.55rem .75rem;color:var(--text);font-family:'Figtree',sans-serif;font-size:.9rem;margin-bottom:.8rem}
+textarea{min-height:90px;resize:vertical}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--orange)}
+.btn{border:none;border-radius:9px;padding:.55rem 1.1rem;font-size:.86rem;font-weight:700;cursor:pointer;font-family:'Figtree',sans-serif;background:var(--orange);color:#fff;white-space:nowrap}
+.btn:hover{filter:brightness(1.08)}
+.btn.ghost{background:transparent;border:1px solid var(--border);color:var(--text)}
+.btn.ghost:hover{border-color:var(--orange);color:var(--orange)}
+.btn.danger{background:rgba(239,68,68,.14);border:1px solid rgba(239,68,68,.4);color:#EF4444}
+.btn.small{padding:.4rem .8rem;font-size:.8rem}
+.btn.icon{padding:.4rem .7rem}
+.btn:disabled{opacity:.5;cursor:wait}
+/* Grille horaire */
+.grid-wrap{overflow-x:auto;background:var(--surface);border:1px solid var(--border);border-radius:14px}
+.tt{display:grid;min-width:720px}
+.tt .hd{position:sticky;top:0;background:var(--surface);border-bottom:1px solid var(--border);padding:.55rem .3rem;text-align:center;font-size:.78rem;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+.tt .hd.today{color:var(--orange)}
+.tt .hd span{display:block;font-weight:500;text-transform:none;letter-spacing:0;font-size:.72rem}
+.hours{position:relative;border-right:1px solid var(--border)}
+.hours div{position:absolute;right:.4rem;font-size:.68rem;color:var(--muted);transform:translateY(-50%);font-variant-numeric:tabular-nums}
+.day{position:relative;border-right:1px solid var(--border);cursor:copy}
+.day:last-child{border-right:none}
+.day .line{position:absolute;left:0;right:0;border-top:1px dashed var(--border);pointer-events:none;opacity:.7}
+.slot{position:absolute;left:4px;right:4px;border-radius:8px;padding:.3rem .45rem;overflow:hidden;cursor:pointer;color:#22190F;font-size:.74rem;line-height:1.2;border:1px solid rgba(0,0,0,.08)}
+.slot:hover{filter:brightness(.96);box-shadow:0 2px 8px rgba(0,0,0,.12)}
+.slot b{display:block;font-size:.8rem}
+.slot .h{opacity:.75;font-variant-numeric:tabular-nums}
+.hint{color:var(--muted);font-size:.8rem;margin-top:.6rem}
+.empty-state{text-align:center;color:var(--muted);padding:2.5rem 1rem}
+.loader{display:inline-block;width:16px;height:16px;border:2px solid var(--border);border-top-color:var(--orange);border-radius:50%;animation:spin .7s linear infinite;vertical-align:middle}
+@keyframes spin{to{transform:rotate(360deg)}}
+/* Modales */
+.overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:200;align-items:center;justify-content:center;padding:1rem}
+.overlay.show{display:flex}
+.modal{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:1.5rem;max-width:520px;width:100%;max-height:92vh;overflow:auto}
+.modal.wide{max-width:860px}
+.modal h3{font-weight:800;margin-bottom:.3rem}
+.modal .sub{color:var(--muted);font-size:.85rem;margin-bottom:1rem}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:.7rem}
+.row3{display:grid;grid-template-columns:2fr 1fr 2fr 1.3fr auto;gap:.45rem;align-items:start}
+.row3 input{margin-bottom:.45rem}
+.pick{display:flex;flex-wrap:wrap;gap:.4rem;margin-bottom:.8rem}
+.pick button{border:1px solid var(--border);background:var(--card);color:var(--text);border-radius:999px;padding:.4rem .8rem;font:600 .82rem 'Figtree',sans-serif;cursor:pointer}
+.pick button.on{background:var(--orange);border-color:var(--orange);color:#fff}
+.foot{display:flex;gap:.6rem;justify-content:flex-end;margin-top:.8rem;flex-wrap:wrap}
+.foot .left{margin-right:auto}
+.box{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:.8rem .9rem;margin-bottom:.8rem;font-size:.86rem}
+.ia-step{display:flex;gap:.6rem;align-items:baseline;font-weight:700;margin:.9rem 0 .5rem}
+.ia-step i{font-style:normal;background:var(--orange);color:#fff;border-radius:999px;width:22px;height:22px;display:inline-flex;align-items:center;justify-content:center;font-size:.75rem;flex:none}
+@media(max-width:700px){.wrap{padding:1.1rem}nav{padding:.8rem 1.1rem}.row,.row3{grid-template-columns:1fr}.weeknav .lbl{min-width:0}}
+</style>
+<link rel="stylesheet" href="etab-ui.css"/>
+</head>
+<body>
+<nav>
+  <div><a href="proviseur-dashboard.html" class="nav-logo">Lettre<span>Pro</span></a><span class="nav-tag">Établissement</span></div>
+  <div><a href="proviseur-dashboard.html" class="back-link">← Établissement</a></div>
+</nav>
+<div class="wrap">
+  <div class="page-header">
+    <h1><img src="icons/menu/planning.svg" alt=""/> Emploi du temps</h1>
+    <p>Choisis une classe, puis clique dans la grille pour ajouter un cours. Tu peux recopier une semaine en un clic ou laisser l'assistant placer les cours.</p>
+  </div>
+  <div class="msg" id="msg"></div>
+
+  <div class="step">1 · Classe</div>
+  <div class="classes" id="classes"><span class="loader"></span></div>
+
+  <div id="edt-zone" style="display:none">
+    <div class="toolbar">
+      <div class="weeknav">
+        <button class="btn ghost icon" onclick="moveWeek(-1)" aria-label="Semaine précédente">◀</button>
+        <div class="lbl" id="week-lbl"></div>
+        <button class="btn ghost icon" onclick="moveWeek(1)" aria-label="Semaine suivante">▶</button>
+        <button class="btn ghost small" onclick="goToday()">Cette semaine</button>
+      </div>
+      <div class="actions edit-only">
+        <button class="btn ghost small" onclick="openSlot()">＋ Ajouter un cours</button>
+        <button class="btn ghost small" onclick="openCopy()">⧉ Copier cette semaine</button>
+        <button class="btn small" onclick="openIA()">✨ Assistant IA</button>
+      </div>
+    </div>
+    <div class="grid-wrap"><div id="grid"></div></div>
+    <p class="hint edit-only">Astuce : clique sur une case vide pour ajouter un cours à cette heure, ou sur un cours pour le modifier.</p>
+  </div>
+</div>
+
+<!-- Modal créneau -->
+<div class="overlay" id="ov-slot"><div class="modal">
+  <h3 id="slot-title">Ajouter un cours</h3>
+  <div class="sub" id="slot-sub"></div>
+  <label>Matière</label>
+  <input type="text" id="s-matiere" list="dl-matieres" placeholder="Mathématiques"/>
+  <label>Jour</label>
+  <div class="pick" id="s-jour"></div>
+  <div class="row">
+    <div><label>Début</label><input type="time" id="s-debut" step="900"/></div>
+    <div><label>Fin</label><input type="time" id="s-fin" step="900"/></div>
+  </div>
+  <div class="row">
+    <div><label>Enseignant</label><input type="text" id="s-prof" list="dl-profs" placeholder="M. Martin"/></div>
+    <div><label>Salle</label><input type="text" id="s-salle" placeholder="B12"/></div>
+  </div>
+  <div class="foot">
+    <button class="btn danger left" id="s-del" onclick="delSlot()">Supprimer</button>
+    <button class="btn ghost" onclick="closeModal('ov-slot')">Annuler</button>
+    <button class="btn" onclick="saveSlot()">Enregistrer</button>
+  </div>
+</div></div>
+
+<!-- Modal copier -->
+<div class="overlay" id="ov-copy"><div class="modal">
+  <h3>Copier cette semaine</h3>
+  <div class="sub" id="copy-sub"></div>
+  <div class="box">Les semaines choisies prendront exactement les mêmes cours. Ce qu'elles contenaient déjà sera remplacé.</div>
+  <button class="btn" style="width:100%;margin-bottom:.9rem" onclick="copyTo(1)">Copier sur la semaine suivante</button>
+  <label>Ou copier sur toutes les semaines jusqu'au :</label>
+  <div class="row">
+    <input type="date" id="copy-until"/>
+    <button class="btn ghost" onclick="copyUntil()">Copier jusqu'à cette date</button>
+  </div>
+  <div class="foot"><button class="btn ghost" onclick="closeModal('ov-copy')">Fermer</button></div>
+</div></div>
+
+<!-- Modal assistant IA -->
+<div class="overlay" id="ov-ia"><div class="modal wide">
+  <h3>✨ Assistant emploi du temps</h3>
+  <div class="sub" id="ia-sub"></div>
+  <div id="ia-form">
+    <div class="ia-step"><i>1</i> La période</div>
+    <div class="row">
+      <div><label>Du</label><input type="date" id="ia-du"/></div>
+      <div><label>Au</label><input type="date" id="ia-au"/></div>
+    </div>
+    <label>Jours de cours</label>
+    <div class="pick" id="ia-jours"></div>
+    <div class="row">
+      <div class="row">
+        <div><label>Début de journée</label><input type="time" id="ia-debut" value="08:00"/></div>
+        <div><label>Fin de journée</label><input type="time" id="ia-fin" value="17:00"/></div>
+      </div>
+      <div><label>Pause déjeuner</label><input type="text" id="ia-pause" value="12:00-13:00"/></div>
+    </div>
+
+    <div class="ia-step"><i>2</i> Les heures par matière (par semaine)</div>
+    <div class="row3" style="font-size:.74rem;color:var(--muted);font-weight:600"><span>Matière</span><span>Heures</span><span>Enseignant</span><span>Salle</span><span></span></div>
+    <div id="ia-mat"></div>
+    <button class="btn ghost small" onclick="addMat()">＋ Ajouter une matière</button>
+
+    <div class="ia-step"><i>3</i> Les disponibilités des enseignants</div>
+    <label>Écris-les (ex. « M. Martin : pas le mercredi ; Mme Diallo : seulement le matin »)</label>
+    <textarea id="ia-dispos" placeholder="M. Martin : pas le mercredi après-midi&#10;Mme Diallo : uniquement le matin"></textarea>
+    <label>… ou ajoute une photo (planning papier, capture d'écran)</label>
+    <input type="file" id="ia-photo" accept="image/*"/>
+    <div class="foot">
+      <button class="btn ghost" onclick="closeModal('ov-ia')">Annuler</button>
+      <button class="btn" id="ia-go" onclick="runIA()">Proposer un emploi du temps</button>
+    </div>
+  </div>
+  <div id="ia-result" style="display:none">
+    <div class="box" id="ia-remarques"></div>
+    <div class="grid-wrap"><div id="ia-grid"></div></div>
+    <div class="foot">
+      <button class="btn ghost left" onclick="backIA()">← Modifier les infos</button>
+      <button class="btn ghost" id="ia-retry" onclick="runIA()">Proposer autre chose</button>
+      <button class="btn" id="ia-apply" onclick="applyIA()">Appliquer sur la période</button>
+    </div>
+  </div>
+</div></div>
+
+<datalist id="dl-matieres"></datalist>
+<datalist id="dl-profs"></datalist>
+
+<script>
+  const API_BASE = window.API_BASE;
+  if (!localStorage.getItem('lp_token')) { window.location.href = 'login.html'; }
+  async function apiJSON(method, path, body) {
+    const res = await fetch(API_BASE + path, { method, headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + localStorage.getItem('lp_token') }, body: body ? JSON.stringify(body) : undefined });
+    if (res.status === 401) { window.location.href = 'login.html'; throw new Error('Session expirée'); }
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error || ('Erreur ' + res.status));
+    return data;
+  }
+  function esc(s){return String(s??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');}
+  function closeModal(id){document.getElementById(id).classList.remove('show');}
+  function showError(t){ const m = document.getElementById('msg'); m.className = 'msg error'; m.textContent = t; }
+
+  const JOURS = ['Lundi','Mardi','Mercredi','Jeudi','Vendredi','Samedi'];
+  const H0 = 7, H1 = 19, PX = 46;   // grille de 7 h à 19 h, 46 px par heure
+  const PALETTE = ['#FCD9C4','#D6E8F7','#D7F0DD','#F6E2A8','#E8DAF5','#F9D3DC','#D3EFEC','#EADFD2'];
+  let CLASSES = [], CLASSE = null, LUNDI = mondayOf(new Date()), SLOTS = [], CAN_EDIT = false, editing = null;
+
+  // ── Dates (lundi de la semaine, en local) ──
+  function iso(d){ return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0'); }
+  function parse(s){ const [y,m,d] = s.split('-').map(Number); return new Date(y, m-1, d); }
+  function mondayOf(d){ const x = new Date(d.getFullYear(), d.getMonth(), d.getDate()); x.setDate(x.getDate() - ((x.getDay() + 6) % 7)); return iso(x); }
+  function addDays(s, n){ const d = parse(s); d.setDate(d.getDate() + n); return iso(d); }
+  function fmt(s, opt){ return parse(s).toLocaleDateString('fr-FR', opt || { day:'numeric', month:'short' }); }
+  function weekLabel(l){ return 'Semaine du ' + fmt(l) + ' au ' + fmt(addDays(l, 5), { day:'numeric', month:'short', year:'numeric' }); }
+  function mins(h){ const [a,b] = h.split(':').map(Number); return a*60 + b; }
+  function hhmm(m){ return String(Math.floor(m/60)).padStart(2,'0') + ':' + String(m%60).padStart(2,'0'); }
+  function color(mat){ let h = 0; for (const c of (mat||'').toLowerCase()) h = (h*31 + c.charCodeAt(0)) >>> 0; return PALETTE[h % PALETTE.length]; }
+
+  async function init() {
+    let me;
+    try { me = await apiJSON('GET', '/api/etablissement/me'); }
+    catch (e) { showError((e.message||'').toLowerCase().includes('appartenez') ? 'Vous n\'appartenez à aucun établissement.' : e.message); document.getElementById('classes').innerHTML = ''; return; }
+    CAN_EDIT = (me.role && me.role.est_proviseur) || (me.permissions || []).includes('gerer_emploi_du_temps');
+    document.querySelectorAll('.edit-only').forEach(el => el.style.display = CAN_EDIT ? '' : 'none');
+    try { CLASSES = await apiJSON('GET', '/api/etablissement/classes'); } catch (e) { CLASSES = []; }
+    const box = document.getElementById('classes');
+    if (!CLASSES.length) { box.innerHTML = '<span style="color:var(--muted)">Aucune classe pour l\'instant. Le chef d\'établissement doit d\'abord créer les classes.</span>'; return; }
+    box.innerHTML = CLASSES.map(c => `<button class="cls" data-id="${c.id}" onclick="pickClass(${c.id})">${esc(c.nom)}<small>${c.nb_eleves || 0} élève${c.nb_eleves > 1 ? 's' : ''}${c.niveau ? ' · ' + esc(c.niveau) : ''}</small></button>`).join('');
+    const want = parseInt(new URLSearchParams(location.search).get('classe'), 10);
+    pickClass(CLASSES.some(c => c.id === want) ? want : CLASSES[0].id);
+  }
+
+  function pickClass(id) {
+    CLASSE = CLASSES.find(c => c.id === id);
+    document.querySelectorAll('.cls').forEach(b => b.classList.toggle('on', +b.dataset.id === id));
+    history.replaceState(null, '', '?classe=' + id);
+    document.getElementById('edt-zone').style.display = '';
+    load();
+  }
+  function moveWeek(n){ LUNDI = addDays(LUNDI, 7*n); load(); }
+  function goToday(){ LUNDI = mondayOf(new Date()); load(); }
+
+  async function load() {
+    document.getElementById('week-lbl').textContent = weekLabel(LUNDI);
+    document.getElementById('grid').innerHTML = '<div class="empty-state"><span class="loader"></span></div>';
+    try {
+      const d = await apiJSON('GET', '/api/classes/' + CLASSE.id + '/emploi-du-temps?semaine=' + LUNDI);
+      SLOTS = d.creneaux || [];
+      renderGrid(document.getElementById('grid'), SLOTS, CAN_EDIT);
+      fillDatalists();
+    } catch (e) { document.getElementById('grid').innerHTML = '<div class="empty-state" style="color:var(--red)">' + esc(e.message) + '</div>'; }
+  }
+
+  function fillDatalists() {
+    const u = k => [...new Set(SLOTS.map(s => s[k]).filter(Boolean))].map(v => `<option value="${esc(v)}">`).join('');
+    document.getElementById('dl-matieres').innerHTML = u('matiere');
+    document.getElementById('dl-profs').innerHTML = u('prof_nom');
+  }
+
+  // Grille horaire : colonnes Lun→Ven (+ Sam s'il y a cours le samedi)
+  function renderGrid(el, slots, editable) {
+    const nbJours = slots.some(s => s.jour === 5) ? 6 : 5;
+    const today = iso(new Date());
+    const h = (H1 - H0) * PX;
+    let html = `<div class="tt" style="grid-template-columns:52px repeat(${nbJours},1fr)"><div class="hd"></div>`;
+    for (let j = 0; j < nbJours; j++) {
+      const date = addDays(LUNDI, j);
+      html += `<div class="hd ${date === today ? 'today' : ''}">${JOURS[j]}<span>${fmt(date)}</span></div>`;
+    }
+    html += `<div class="hours" style="height:${h}px">`;
+    for (let x = H0 + 1; x < H1; x++) html += `<div style="top:${(x-H0)*PX}px">${x}h</div>`;
+    html += '</div>';
+    for (let j = 0; j < nbJours; j++) {
+      html += `<div class="day" data-jour="${j}" style="height:${h}px">`;
+      for (let x = H0 + 1; x < H1; x++) html += `<div class="line" style="top:${(x-H0)*PX}px"></div>`;
+      slots.filter(s => s.jour === j).forEach((s, i) => {
+        const top = (mins(s.heure_debut) - H0*60) / 60 * PX, ht = Math.max(18, (mins(s.heure_fin) - mins(s.heure_debut)) / 60 * PX - 2);
+        const key = s.id != null ? s.id : 'p' + slots.indexOf(s);
+        html += `<div class="slot" data-key="${key}" style="top:${top}px;height:${ht}px;background:${color(s.matiere)}" title="${esc(s.matiere)} ${esc(s.heure_debut)}–${esc(s.heure_fin)}">
+          <b>${esc(s.matiere)}</b><span class="h">${esc(s.heure_debut)}–${esc(s.heure_fin)}</span>${s.prof_nom || s.salle ? '<br>' + esc([s.prof_nom, s.salle].filter(Boolean).join(' · ')) : ''}</div>`;
+      });
+      html += '</div>';
+    }
+    html += '</div>';
+    el.innerHTML = html;
+    if (!slots.length && editable && el.id === 'grid') {
+      el.insertAdjacentHTML('beforeend', '<div class="empty-state" style="padding:1rem">Semaine vide · clique dans la grille, copie une autre semaine ou utilise l\'assistant ✨</div>');
+    }
+    if (!editable) return;
+    el.querySelectorAll('.day').forEach(d => d.addEventListener('click', ev => {
+      if (ev.target.closest('.slot')) return;
+      const y = ev.clientY - d.getBoundingClientRect().top;
+      const start = Math.max(H0*60, Math.min((H1-1)*60, H0*60 + Math.floor(y / PX) * 60));
+      openSlot(null, { jour: +d.dataset.jour, heure_debut: hhmm(start), heure_fin: hhmm(start + 60) });
+    }));
+    el.querySelectorAll('.slot').forEach(s => s.addEventListener('click', () => {
+      const slot = SLOTS.find(x => String(x.id) === s.dataset.key);
+      if (slot) openSlot(slot);
+    }));
+  }
+
+  // ── Ajouter / modifier un cours ──
+  let JOUR_SEL = 0;
+  function setJour(j){ JOUR_SEL = j; document.querySelectorAll('#s-jour button').forEach(b => b.classList.toggle('on', +b.dataset.j === j)); }
+  function openSlot(slot, preset) {
+    editing = slot || null;
+    const s = slot || preset || { jour: 0, heure_debut: '08:00', heure_fin: '09:00' };
+    document.getElementById('slot-title').textContent = slot ? 'Modifier le cours' : 'Ajouter un cours';
+    document.getElementById('slot-sub').textContent = CLASSE.nom + ' · ' + weekLabel(LUNDI);
+    document.getElementById('s-jour').innerHTML = JOURS.map((n, j) => `<button type="button" data-j="${j}" onclick="setJour(${j})">${n}</button>`).join('');
+    setJour(s.jour);
+    document.getElementById('s-matiere').value = s.matiere || '';
+    document.getElementById('s-debut').value = s.heure_debut;
+    document.getElementById('s-fin').value = s.heure_fin;
+    document.getElementById('s-prof').value = s.prof_nom || '';
+    document.getElementById('s-salle').value = s.salle || '';
+    document.getElementById('s-del').style.display = slot ? '' : 'none';
+    document.getElementById('ov-slot').classList.add('show');
+    document.getElementById('s-matiere').focus();
+  }
+  async function saveSlot() {
+    const body = { jour: JOUR_SEL, semaine: LUNDI,
+      matiere: document.getElementById('s-matiere').value.trim(),
+      heure_debut: document.getElementById('s-debut').value, heure_fin: document.getElementById('s-fin').value,
+      prof_nom: document.getElementById('s-prof').value.trim(), salle: document.getElementById('s-salle').value.trim() };
+    if (!body.matiere) { alert('Indique la matière.'); return; }
+    try {
+      if (editing) await apiJSON('PUT', '/api/emploi-du-temps/' + editing.id, body);
+      else await apiJSON('POST', '/api/classes/' + CLASSE.id + '/emploi-du-temps', body);
+      closeModal('ov-slot'); load();
+    } catch (e) { alert(e.message); }
+  }
+  async function delSlot() {
+    if (!editing || !confirm('Supprimer ce cours ?')) return;
+    try { await apiJSON('DELETE', '/api/emploi-du-temps/' + editing.id); closeModal('ov-slot'); load(); }
+    catch (e) { alert(e.message); }
+  }
+
+  // ── Copier la semaine ──
+  function openCopy() {
+    if (!SLOTS.length) { alert('Cette semaine est vide : remplis-la d\'abord, puis copie-la.'); return; }
+    document.getElementById('copy-sub').textContent = CLASSE.nom + ' · ' + weekLabel(LUNDI) + ' (' + SLOTS.length + ' cours)';
+    document.getElementById('copy-until').value = addDays(LUNDI, 7*4 + 4);
+    document.getElementById('ov-copy').classList.add('show');
+  }
+  function weeksUntil(fromLundi, untilDate) {
+    const out = []; let w = addDays(fromLundi, 7);
+    while (w <= untilDate && out.length < 52) { out.push(w); w = addDays(w, 7); }
+    return out;
+  }
+  async function doCopy(de, vers) {
+    if (!vers.length) { alert('Aucune semaine à remplir dans cette période.'); return false; }
+    const r = await apiJSON('POST', '/api/classes/' + CLASSE.id + '/emploi-du-temps/copier', { de, vers });
+    return r;
+  }
+  async function copyTo(n) {
+    try { await doCopy(LUNDI, [addDays(LUNDI, 7)]); closeModal('ov-copy'); alert('✓ Semaine copiée sur la semaine suivante.'); }
+    catch (e) { alert(e.message); }
+  }
+  async function copyUntil() {
+    const until = document.getElementById('copy-until').value;
+    if (!until) { alert('Choisis une date.'); return; }
+    const vers = weeksUntil(LUNDI, until);
+    if (vers.length && !confirm('Copier cette semaine sur ' + vers.length + ' semaine(s), jusqu\'au ' + fmt(until, { day:'numeric', month:'long' }) + ' ?')) return;
+    try { if (await doCopy(LUNDI, vers)) { closeModal('ov-copy'); alert('✓ Copiée sur ' + vers.length + ' semaine(s).'); } }
+    catch (e) { alert(e.message); }
+  }
+
+  // ── Assistant IA ──
+  let IA_PROPO = null, IA_JOURS = [0,1,2,3,4];
+  function addMat(m) {
+    m = m || {};
+    const row = document.createElement('div');
+    row.className = 'row3';
+    row.innerHTML = `<input class="m-mat" list="dl-matieres" placeholder="Matière" value="${esc(m.matiere||'')}"/>
+      <input class="m-h" type="number" min="0.5" max="40" step="0.5" placeholder="h" value="${esc(m.heures||'')}"/>
+      <input class="m-prof" list="dl-profs" placeholder="Enseignant" value="${esc(m.prof||'')}"/>
+      <input class="m-salle" placeholder="Salle" value="${esc(m.salle||'')}"/>
+      <button class="btn ghost small" title="Retirer" onclick="this.parentElement.remove()">✕</button>`;
+    document.getElementById('ia-mat').appendChild(row);
+  }
+  function openIA() {
+    document.getElementById('ia-sub').textContent = CLASSE.nom + ' · l\'assistant propose une semaine, tu vérifies, puis elle est appliquée sur toute la période.';
+    document.getElementById('ia-du').value = LUNDI;
+    document.getElementById('ia-au').value = addDays(LUNDI, 7*4 + 4);
+    document.getElementById('ia-jours').innerHTML = JOURS.map((n, j) => `<button type="button" data-j="${j}" class="${IA_JOURS.includes(j) ? 'on' : ''}" onclick="this.classList.toggle('on')">${n}</button>`).join('');
+    // Pré-remplit les matières avec la semaine affichée (heures déjà placées)
+    const box = document.getElementById('ia-mat'); box.innerHTML = '';
+    const agg = {};
+    SLOTS.forEach(s => { const a = agg[s.matiere] = agg[s.matiere] || { matiere: s.matiere, heures: 0, prof: s.prof_nom || '', salle: s.salle || '' }; a.heures += (mins(s.heure_fin) - mins(s.heure_debut)) / 60; });
+    const list = Object.values(agg);
+    (list.length ? list : [{}, {}, {}]).forEach(addMat);
+    backIA();
+    document.getElementById('ov-ia').classList.add('show');
+  }
+  function backIA(){ document.getElementById('ia-form').style.display = ''; document.getElementById('ia-result').style.display = 'none'; }
+  function readPhoto() {
+    return new Promise(res => {
+      const f = document.getElementById('ia-photo').files[0];
+      if (!f) return res(null);
+      if (f.size > 5 * 1024 * 1024) { alert('Photo trop lourde (5 Mo max).'); return res(null); }
+      const r = new FileReader(); r.onload = () => res(r.result); r.onerror = () => res(null); r.readAsDataURL(f);
+    });
+  }
+  async function runIA() {
+    const matieres = [...document.querySelectorAll('#ia-mat .row3')].map(r => ({
+      matiere: r.querySelector('.m-mat').value.trim(), heures: r.querySelector('.m-h').value,
+      prof: r.querySelector('.m-prof').value.trim(), salle: r.querySelector('.m-salle').value.trim() })).filter(m => m.matiere);
+    if (!matieres.length) { alert('Ajoute au moins une matière avec son nombre d\'heures.'); return; }
+    IA_JOURS = [...document.querySelectorAll('#ia-jours button.on')].map(b => +b.dataset.j);
+    if (!IA_JOURS.length) { alert('Choisis au moins un jour de cours.'); return; }
+    const du = document.getElementById('ia-du').value, au = document.getElementById('ia-au').value;
+    if (!du || !au || au < du) { alert('Vérifie la période (date de fin après la date de début).'); return; }
+    const btns = ['ia-go', 'ia-retry'].map(id => document.getElementById(id));
+    btns.forEach(b => { b.disabled = true; b.dataset.t = b.textContent; b.textContent = 'L\'assistant réfléchit…'; });
+    try {
+      const r = await apiJSON('POST', '/api/classes/' + CLASSE.id + '/emploi-du-temps/ia', {
+        semaine: mondayOf(parse(du)), matieres, jours: IA_JOURS,
+        debut: document.getElementById('ia-debut').value, fin: document.getElementById('ia-fin').value,
+        pause: document.getElementById('ia-pause').value, disponibilites: document.getElementById('ia-dispos').value,
+        photo: await readPhoto() });
+      IA_PROPO = r.creneaux;
+      const nbH = IA_PROPO.reduce((t, s) => t + (mins(s.heure_fin) - mins(s.heure_debut)) / 60, 0);
+      const nbSem = weeksUntil(addDays(mondayOf(parse(du)), -7), au).length;
+      document.getElementById('ia-remarques').innerHTML = `<b>Proposition : ${IA_PROPO.length} cours, ${nbH} h par semaine.</b> Elle sera appliquée sur ${nbSem} semaine(s) (du ${fmt(du)} au ${fmt(au)}) et remplacera ce qui y est déjà.` +
+        (r.remarques ? `<br><span style="color:var(--muted)">💬 ${esc(r.remarques)}</span>` : '');
+      const keep = LUNDI; LUNDI = mondayOf(parse(du));
+      renderGrid(document.getElementById('ia-grid'), IA_PROPO, false);
+      LUNDI = keep;
+      document.getElementById('ia-form').style.display = 'none';
+      document.getElementById('ia-result').style.display = '';
+    } catch (e) { alert(e.message); }
+    finally { btns.forEach(b => { b.disabled = false; if (b.dataset.t) b.textContent = b.dataset.t; }); }
+  }
+  async function applyIA() {
+    if (!IA_PROPO) return;
+    const du = document.getElementById('ia-du').value, au = document.getElementById('ia-au').value;
+    const first = mondayOf(parse(du));
+    const b = document.getElementById('ia-apply'); b.disabled = true;
+    try {
+      await apiJSON('POST', '/api/classes/' + CLASSE.id + '/emploi-du-temps/remplacer', { semaine: first, creneaux: IA_PROPO });
+      const vers = weeksUntil(first, au);
+      if (vers.length) await doCopy(first, vers);
+      closeModal('ov-ia');
+      LUNDI = first; load();
+      alert('✓ Emploi du temps appliqué sur ' + (vers.length + 1) + ' semaine(s).');
+    } catch (e) { alert(e.message); }
+    finally { b.disabled = false; }
+  }
+
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') document.querySelectorAll('.overlay.show').forEach(o => o.classList.remove('show')); });
+  init();
+</script>
+<script src="etab-menu.js"></script>
+</body>
+</html>

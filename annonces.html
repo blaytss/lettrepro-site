@@ -48,6 +48,9 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--orange)}
 .overlay.show{display:flex}
 .modal{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:1.6rem;max-width:560px;width:100%;max-height:90vh;overflow:auto}
 .modal h3{font-family:'Figtree';font-weight:800;margin-bottom:1rem}
+.pick{display:flex;flex-wrap:wrap;gap:.45rem;margin-bottom:.9rem}
+.pick button{border:1px solid var(--border);background:var(--card);color:var(--text);border-radius:999px;padding:.45rem .9rem;font:600 .84rem 'Figtree',sans-serif;cursor:pointer}
+.pick button.on{background:var(--orange);border-color:var(--orange);color:#fff}
 @media(max-width:700px){.wrap{padding:1.25rem}nav{padding:.8rem 1.1rem}}
 </style>
 <link rel="stylesheet" href="etab-ui.css"/>
@@ -68,11 +71,11 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--orange)}
 
 <div class="overlay" id="ov-new"><div class="modal">
   <h3>Nouvelle annonce</h3>
-  <label>Portée</label>
-  <select id="a-portee" onchange="onPortee()"></select>
+  <label>À qui ?</label>
+  <div id="a-portee" class="pick"></div>
   <div id="a-classe-wrap" style="display:none">
-    <label>Classe</label>
-    <select id="a-classe"></select>
+    <label>Quelles classes ? <span style="font-weight:400">(clique pour en choisir une ou plusieurs)</span></label>
+    <div id="a-classe" class="pick"></div>
   </div>
   <label>Titre</label><input type="text" id="a-titre" placeholder="Réunion parents-profs"/>
   <label>Contenu</label><textarea id="a-contenu" placeholder="Le 15 novembre à 18h en salle polyvalente."></textarea>
@@ -110,47 +113,58 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--orange)}
       return;
     }
     const canEtab = PERMS.includes('envoyer_annonce_etablissement');
-    const canClasse = PERMS.includes('envoyer_annonce_classe');
+    const canClasse = canEtab || PERMS.includes('envoyer_annonce_classe');
     if (canEtab || canClasse) {
       document.getElementById('new-btn').style.display = '';
-      const sel = document.getElementById('a-portee');
-      if (canEtab) sel.innerHTML += '<option value="etablissement">Tout l\'établissement</option>';
-      if (canClasse) sel.innerHTML += '<option value="classe">Une classe</option>';
-      // Charger les classes pour l'option "classe"
+      const opts = [];
+      if (canEtab) opts.push(['etablissement', "Tout l'établissement"]);
+      if (canClasse) opts.push(['classe', 'Une ou plusieurs classes']);
+      document.getElementById('a-portee').innerHTML = opts.map(o => `<button type="button" data-v="${o[0]}" onclick="setPortee('${o[0]}')">${o[1]}</button>`).join('');
       if (canClasse) {
         try {
-          MY_CLASSES = PERMS.includes('gerer_classes')
+          MY_CLASSES = (canEtab || PERMS.includes('gerer_classes'))
             ? await apiJSON('GET', '/api/etablissement/classes')
             : await apiJSON('GET', '/api/classes/mes-classes-prof');
         } catch (e) { MY_CLASSES = []; }
-        document.getElementById('a-classe').innerHTML = MY_CLASSES.map(c => `<option value="${c.id}">${esc(c.nom)}</option>`).join('');
+        document.getElementById('a-classe').innerHTML = MY_CLASSES.length
+          ? MY_CLASSES.map(c => `<button type="button" data-id="${c.id}" onclick="this.classList.toggle('on')">${esc(c.nom)}</button>`).join('')
+          : '<span style="color:var(--muted);font-size:.85rem">Aucune classe pour le moment.</span>';
       }
     }
     loadFeed();
   }
-  function onPortee() {
-    const p = document.getElementById('a-portee').value;
-    document.getElementById('a-classe-wrap').style.display = (p === 'classe') ? 'block' : 'none';
+  let PORTEE = '';
+  function setPortee(v) {
+    PORTEE = v;
+    document.querySelectorAll('#a-portee button').forEach(b => b.classList.toggle('on', b.dataset.v === v));
+    document.getElementById('a-classe-wrap').style.display = (v === 'classe') ? 'block' : 'none';
   }
   function openNew() {
     document.getElementById('a-titre').value = '';
     document.getElementById('a-contenu').value = '';
-    onPortee();
+    document.querySelectorAll('#a-classe button').forEach(b => b.classList.remove('on'));
+    const first = document.querySelector('#a-portee button');
+    setPortee(first ? first.dataset.v : '');
     document.getElementById('ov-new').classList.add('show');
   }
   async function publier() {
-    const portee = document.getElementById('a-portee').value;
     const titre = document.getElementById('a-titre').value.trim();
     const contenu = document.getElementById('a-contenu').value.trim();
-    if (!portee || !titre || !contenu) { alert('Portée, titre et contenu requis'); return; }
-    const body = { portee, titre, contenu };
-    if (portee === 'classe') {
-      const cid = document.getElementById('a-classe').value;
-      if (!cid) { alert('Choisis une classe (tu dois être prof d\'au moins une classe).'); return; }
-      body.classe_id = parseInt(cid, 10);
+    if (!PORTEE || !titre || !contenu) { alert('Choisis à qui, puis écris un titre et un message.'); return; }
+    if (PORTEE === 'etablissement') {
+      try { await apiJSON('POST', '/api/annonces', { portee: PORTEE, titre, contenu }); closeModal('ov-new'); loadFeed(); }
+      catch (e) { alert(e.message); }
+      return;
     }
-    try { await apiJSON('POST', '/api/annonces', body); closeModal('ov-new'); loadFeed(); }
-    catch (e) { alert(e.message); }
+    const ids = [...document.querySelectorAll('#a-classe button.on')].map(b => parseInt(b.dataset.id, 10));
+    if (!ids.length) { alert('Choisis au moins une classe.'); return; }
+    const erreurs = [];
+    for (const classe_id of ids) {
+      try { await apiJSON('POST', '/api/annonces', { portee: 'classe', classe_id, titre, contenu }); }
+      catch (e) { erreurs.push((MY_CLASSES.find(c => c.id === classe_id) || {}).nom + ' : ' + e.message); }
+    }
+    if (erreurs.length) alert('Pas envoyée à : ' + erreurs.join(' ; '));
+    closeModal('ov-new'); loadFeed();
   }
   async function loadFeed() {
     const el = document.getElementById('feed');

@@ -5541,7 +5541,7 @@ async function subscribePlan(plan) {
     var me = window.__etabMe;
     if (!me) { window.location.href = 'vie-scolaire.html'; return; }
     var perms = me.permissions || [];
-    var adminStaff = (me.role && me.role.est_proviseur) || ['gerer_roles','gerer_membres','gerer_classes'].some(function (p) { return perms.indexOf(p) >= 0; });
+    var adminStaff = (me.role && me.role.est_proviseur) || ['gerer_roles','gerer_membres','gerer_classes','gerer_emploi_du_temps','gerer_absences','envoyer_annonce_etablissement'].some(function (p) { return perms.indexOf(p) >= 0; });
     var isProf = ['creer_devoirs','corriger_devoirs'].some(function (p) { return perms.indexOf(p) >= 0; });
     if (adminStaff) { window.location.href = 'proviseur-dashboard.html'; return; }
     if (isProf) { window.location.href = 'prof-classes.html'; return; }
