@@ -85,7 +85,17 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--orange)}
 .slot.flash{animation:slot-flash .7s ease-in-out 4;z-index:3}
 @keyframes slot-flash{50%{box-shadow:0 0 0 3px var(--red),0 8px 22px rgba(0,0,0,.25);transform:scale(1.03)}}
 @keyframes cf-blink{0%,100%{opacity:1;box-shadow:0 0 0 0 color-mix(in srgb, var(--red) 60%, transparent)}50%{opacity:.45;box-shadow:0 0 0 5px transparent}}
-@media (prefers-reduced-motion: reduce){.warn .wi,.slot .cf{animation:none}}
+.propo{position:absolute;left:4px;right:4px;z-index:4;border:2px dashed var(--green);border-radius:8px;background:color-mix(in srgb, var(--green) 16%, var(--surface));color:var(--text);padding:.25rem .35rem .25rem .45rem;font-size:.72rem;line-height:1.2;display:flex;gap:.3rem;align-items:flex-start;cursor:default;animation:ghost-blink 1.2s ease-in-out infinite;overflow:hidden}
+.propo .gt{flex:1;min-width:0}
+.propo .gt b{display:block;color:var(--green)}
+.propo .gb{display:flex;gap:.25rem;flex-shrink:0}
+.propo button{width:24px;height:24px;border-radius:50%;border:none;color:#fff;font-weight:800;font-size:.8rem;cursor:pointer;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 6px rgba(0,0,0,.2)}
+.propo button:hover{transform:scale(1.12)}
+.propo .yes{background:var(--green)}
+.propo .no{background:var(--red)}
+.propo:hover{animation-play-state:paused}
+@keyframes ghost-blink{0%,100%{opacity:1}50%{opacity:.45}}
+@media (prefers-reduced-motion: reduce){.warn .wi,.slot .cf,.propo{animation:none}}
 /* Grille horaire */
 .grid-wrap{overflow-x:auto;background:var(--surface);border:1px solid var(--border);border-radius:14px}
 .tt{display:grid;min-width:720px}
@@ -268,7 +278,7 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--orange)}
   const JOURS = ['Lundi','Mardi','Mercredi','Jeudi','Vendredi','Samedi'];
   const H0 = 7, H1 = 19, PX = 46;   // grille de 7 h à 19 h, 46 px par heure
   const PALETTE = ['#FCD9C4','#D6E8F7','#D7F0DD','#F6E2A8','#E8DAF5','#F9D3DC','#D3EFEC','#EADFD2'];
-  let CLASSES = [], CLASSE = null, LUNDI = mondayOf(new Date()), SLOTS = [], PROFS = [], CAN_EDIT = false, editing = null, HILITE = null;
+  let CLASSES = [], CLASSE = null, LUNDI = mondayOf(new Date()), SLOTS = [], PROFS = [], CAN_EDIT = false, editing = null, HILITE = null, REFUS = new Set();
 
   // ── Dates (lundi de la semaine, en local) ──
   function iso(d){ return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0'); }
@@ -410,7 +420,7 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--orange)}
 
   // Grille horaire : colonnes Lun→Ven (+ Sam s'il y a cours le samedi)
   function renderGrid(el, slots, editable) {
-    const nbJours = slots.some(s => s.jour === 5) ? 6 : 5;
+    const nbJours = slots.some(s => s.jour === 5 || (s.proposition && s.proposition.jour === 5)) ? 6 : 5;
     const today = iso(new Date());
     const h = (H1 - H0) * PX;
     let html = `<div class="tt" style="grid-template-columns:52px repeat(${nbJours},1fr)"><div class="hd"></div>`;
@@ -431,6 +441,13 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--orange)}
         html += `<div class="slot" data-key="${key}" style="top:${top}px;height:${ht}px;background:${color(s.matiere)}" title="${cf ? esc(cf) : esc(s.matiere) + ' ' + esc(s.heure_debut) + '–' + esc(s.heure_fin)}">${cf ? '<span class="cf" role="button" tabindex="0" data-c="' + s.conflits[0].classe_id + '" data-s="' + s.conflits[0].id + '" aria-label="' + esc(cf) + ' : voir ce cours">!</span>' : ''}
           <b>${esc(s.matiere)}</b><span class="h">${esc(s.heure_debut)}–${esc(s.heure_fin)}</span>${s.prof_nom || s.salle ? '<br>' + esc([s.prof_nom, s.salle].filter(Boolean).join(' · ')) : ''}</div>`;
       });
+      if (editable && el.id === 'grid') slots.filter(s => s.proposition && s.proposition.jour === j && !REFUS.has(propKey(s))).forEach(s => {
+        const p = s.proposition, top = (mins(p.heure_debut) - H0*60) / 60 * PX, ht = Math.max(34, (mins(p.heure_fin) - mins(p.heure_debut)) / 60 * PX - 2);
+        html += `<div class="propo" style="top:${top}px;height:${ht}px" title="Créneau libre pour la classe et le prof">
+          <div class="gt"><b>✨ Proposition</b>${esc(s.matiere)} · ${esc(p.heure_debut)}–${esc(p.heure_fin)}<br><span style="color:var(--muted)">au lieu de ${JOURS[s.jour].toLowerCase()} ${esc(s.heure_debut)}</span></div>
+          <div class="gb"><button class="yes" title="Accepter : déplacer le cours ici" aria-label="Accepter la proposition" onclick="acceptProp(${s.id})">✓</button><button class="no" title="Refuser" aria-label="Refuser la proposition" onclick="refuseProp(${s.id})">✕</button></div>
+        </div>`;
+      });
       html += '</div>';
     }
     html += '</div>';
@@ -446,7 +463,7 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--orange)}
     }
     if (!editable) return;
     el.querySelectorAll('.day').forEach(d => d.addEventListener('click', ev => {
-      if (ev.target.closest('.slot')) return;
+      if (ev.target.closest('.slot') || ev.target.closest('.propo')) return;
       const y = ev.clientY - d.getBoundingClientRect().top;
       const start = Math.max(H0*60, Math.min((H1-1)*60, H0*60 + Math.floor(y / PX) * 60));
       openSlot(null, { jour: +d.dataset.jour, heure_debut: hhmm(start), heure_fin: hhmm(start + 60) });
@@ -460,6 +477,22 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--orange)}
   // ── Ajouter / modifier un cours ──
   let JOUR_SEL = 0;
   function setJour(j){ JOUR_SEL = j; document.querySelectorAll('#s-jour button').forEach(b => b.classList.toggle('on', +b.dataset.j === j)); checkConflit(); }
+  const propKey = s => s.id + ':' + s.proposition.jour + ':' + s.proposition.heure_debut;
+  async function acceptProp(id) {
+    const s = SLOTS.find(x => x.id === id), p = s && s.proposition;
+    if (!p) return;
+    try {
+      await apiJSON('PUT', '/api/emploi-du-temps/' + id, { jour: p.jour, heure_debut: p.heure_debut, heure_fin: p.heure_fin, matiere: s.matiere, salle: s.salle, prof_nom: s.prof_nom });
+      alert('✓ Cours déplacé : ' + s.matiere + ', ' + JOURS[p.jour].toLowerCase() + ' ' + p.heure_debut + '–' + p.heure_fin);
+      HILITE = id;
+      load();
+    } catch (e) { alert(e.message); }
+  }
+  function refuseProp(id) {
+    const s = SLOTS.find(x => x.id === id);
+    if (s && s.proposition) REFUS.add(propKey(s));
+    renderGrid(document.getElementById('grid'), SLOTS, CAN_EDIT);
+  }
   function gotoConflit(classeId, coursId) {
     if (!CLASSES.some(c => c.id === classeId)) return;
     document.querySelectorAll('.overlay.show').forEach(o => o.classList.remove('show'));
