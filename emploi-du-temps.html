@@ -2,6 +2,7 @@
 <html lang="fr">
 <head>
 <script src="config.js"></script>
+<script src="ui-dialog.js"></script>
 <meta charset="UTF-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
 <title>LettrePro — Emploi du temps</title>
@@ -353,7 +354,7 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--orange)}
     } catch (e) { alert(e.message); }
   }
   async function delSlot() {
-    if (!editing || !confirm('Supprimer ce cours ?')) return;
+    if (!editing || !(await uiConfirm('Supprimer ce cours ?'))) return;
     try { await apiJSON('DELETE', '/api/emploi-du-temps/' + editing.id); closeModal('ov-slot'); load(); }
     catch (e) { alert(e.message); }
   }
@@ -383,7 +384,7 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--orange)}
     const until = document.getElementById('copy-until').value;
     if (!until) { alert('Choisis une date.'); return; }
     const vers = weeksUntil(LUNDI, until);
-    if (vers.length && !confirm('Copier cette semaine sur ' + vers.length + ' semaine(s), jusqu\'au ' + fmt(until, { day:'numeric', month:'long' }) + ' ?')) return;
+    if (vers.length && !(await uiConfirm('Copier cette semaine sur ' + vers.length + ' semaine(s), jusqu\'au ' + fmt(until, { day:'numeric', month:'long' }) + ' ?', 'Copier'))) return;
     try { if (await doCopy(LUNDI, vers)) { closeModal('ov-copy'); alert('✓ Copiée sur ' + vers.length + ' semaine(s).'); } }
     catch (e) { alert(e.message); }
   }

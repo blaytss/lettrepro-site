@@ -2,6 +2,7 @@
 <html lang="fr">
 <head>
 <script src="config.js"></script>
+<script src="ui-dialog.js"></script>
 <meta charset="UTF-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
 <title>LettrePro — Mes fichiers</title>
@@ -183,7 +184,7 @@ input:focus,textarea:focus{outline:none;border-color:var(--orange)}
     } catch (e) { alert(e.message); }
   }
   async function delFile(id, nom) {
-    if (!confirm('Supprimer « ' + nom + ' » ?')) return;
+    if (!(await uiConfirm('Supprimer « ' + nom + ' » ?'))) return;
     try { await apiJSON('DELETE', '/api/files/' + id); load(); } catch (e) { alert(e.message); }
   }
   load();

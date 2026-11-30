@@ -2,6 +2,7 @@
 <html lang="fr">
 <head>
 <script src="config.js"></script>
+<script src="ui-dialog.js"></script>
 <meta charset="UTF-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
 <title>LettrePro — Rôles & membres</title>
@@ -239,7 +240,7 @@ select.role-select{width:auto;margin:0}
     } catch (e) { alert(e.message); }
   }
   async function delRole(id, nom) {
-    if (!confirm('Supprimer le rôle « ' + nom + ' » ? Les membres concernés repasseront au rôle Élève.')) return;
+    if (!(await uiConfirm('Supprimer le rôle « ' + nom + ' » ? Les membres concernés repasseront au rôle Élève.'))) return;
     try { await apiJSON('DELETE', '/api/etablissement/roles/' + id); loadRoles(); loadMembres(); }
     catch (e) { alert(e.message); }
   }
@@ -248,7 +249,7 @@ select.role-select{width:auto;margin:0}
     catch (e) { alert(e.message); loadMembres(); }
   }
   async function delMembre(id, nom) {
-    if (!confirm('Retirer ' + nom + ' de l\'établissement ?')) return;
+    if (!(await uiConfirm('Retirer ' + nom + ' de l\'établissement ?'))) return;
     try { await apiJSON('DELETE', '/api/etablissement/membres/' + id); loadMembres(); loadRoles(); }
     catch (e) { alert(e.message); }
   }

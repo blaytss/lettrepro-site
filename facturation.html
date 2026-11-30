@@ -2,6 +2,7 @@
 <html lang="fr">
 <head>
 <script src="config.js"></script>
+<script src="ui-dialog.js"></script>
 <meta charset="UTF-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
 <title>LettrePro — Facturation établissement</title>
@@ -142,7 +143,7 @@ nav{display:flex;align-items:center;justify-content:space-between;padding:1rem 2
     catch (e) { alert(e.message); }
   }
   async function annuler() {
-    if (!confirm("Annuler l'abonnement ? Les élèves repasseront en Gratuit.")) return;
+    if (!(await uiConfirm("Annuler l'abonnement ? Les élèves repasseront en Gratuit.", 'Résilier'))) return;
     try { await apiJSON('POST', '/api/etablissement/facturation/annuler'); load(); }
     catch (e) { alert(e.message); }
   }
