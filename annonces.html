@@ -10,12 +10,12 @@
 <script src="theme.js"></script>
 <style>
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
-:root{--bg:#0F0D0A;--surface:#1A1612;--card:#231E17;--border:#3A2F22;--orange: #C2501A;--orange-glow:rgba(232,105,42,0.15);--text:#F5F0E8;--muted:#9A8A78;--green:#5CDB95;--red:#FF6B6B;--gold:#FFB400;--blue:#5B9BD5}
+:root{--bg:#0F0D0A;--surface:#1A1612;--card:#231E17;--border:#3A2F22;--orange: #C2501A;--orange-glow:color-mix(in srgb, var(--orange) 15%, transparent);--text:#F5F0E8;--muted:#9A8A78;--green:#5CDB95;--red:#FF6B6B;--gold:#FFB400;--blue:#5B9BD5}
 body{background:var(--bg);color:var(--text);font-family:'Figtree',sans-serif;min-height:100vh}
 nav{display:flex;align-items:center;justify-content:space-between;padding:1rem 2rem;border-bottom:1px solid var(--border);background:var(--surface);position:sticky;top:0;z-index:100;flex-wrap:wrap;gap:.75rem}
 .nav-logo{font-family:'Figtree',sans-serif;font-weight:800;font-size:1.2rem;color:var(--text);text-decoration:none}
 .nav-logo span { color: #E8692A; }
-.nav-tag{font-size:.7rem;font-weight:700;text-transform:uppercase;letter-spacing:.06em;background:var(--orange-glow);border:1px solid rgba(232,105,42,.4);color:var(--orange);padding:.2rem .6rem;border-radius:999px;margin-left:.5rem}
+.nav-tag{font-size:.7rem;font-weight:700;text-transform:uppercase;letter-spacing:.06em;background:var(--orange-glow);border:1px solid color-mix(in srgb, var(--orange) 40%, transparent);color:var(--orange);padding:.2rem .6rem;border-radius:999px;margin-left:.5rem}
 .nav-right{display:flex;align-items:center;gap:1rem;flex-wrap:wrap}
 .back-link{color:var(--muted);text-decoration:none;font-size:.82rem}
 .back-link:hover{color:var(--orange)}
@@ -34,7 +34,7 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--orange)}
 .btn.ghost{background:transparent;border:1px solid var(--border);color:var(--muted)}
 .btn.small{padding:.45rem 1rem;font-size:.82rem}
 .badge{font-size:.66rem;font-weight:700;padding:.2rem .55rem;border-radius:999px;display:inline-block;text-transform:uppercase;letter-spacing:.04em}
-.badge.etab{background:var(--orange-glow);border:1px solid rgba(232,105,42,.4);color:var(--orange)}
+.badge.etab{background:var(--orange-glow);border:1px solid color-mix(in srgb, var(--orange) 40%, transparent);color:var(--orange)}
 .badge.classe{background:rgba(91,155,213,.12);border:1px solid rgba(91,155,213,.35);color:var(--blue)}
 .loader{display:inline-block;width:16px;height:16px;border:2px solid var(--border);border-top-color:var(--orange);border-radius:50%;animation:spin .7s linear infinite;vertical-align:middle}
 @keyframes spin{to{transform:rotate(360deg)}}

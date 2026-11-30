@@ -10,12 +10,12 @@
 <script src="theme.js"></script>
 <style>
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
-:root{--bg:#0F0D0A;--surface:#1A1612;--card:#231E17;--border:#3A2F22;--orange: #C2501A;--orange-light:#F5A462;--orange-glow:rgba(232,105,42,0.15);--text:#F5F0E8;--muted:#9A8A78;--green:#5CDB95;--red:#FF6B6B;--gold:#FFB400;--blue:#5B9BD5}
+:root{--bg:#0F0D0A;--surface:#1A1612;--card:#231E17;--border:#3A2F22;--orange: #C2501A;--orange-light:#F5A462;--orange-glow:color-mix(in srgb, var(--orange) 15%, transparent);--text:#F5F0E8;--muted:#9A8A78;--green:#5CDB95;--red:#FF6B6B;--gold:#FFB400;--blue:#5B9BD5}
 body{background:var(--bg);color:var(--text);font-family:'Figtree',sans-serif;min-height:100vh}
 nav{display:flex;align-items:center;justify-content:space-between;padding:1rem 2rem;border-bottom:1px solid var(--border);background:var(--surface);position:sticky;top:0;z-index:100;flex-wrap:wrap;gap:.75rem}
 .nav-logo{font-family:'Figtree',sans-serif;font-weight:800;font-size:1.2rem;color:var(--text);text-decoration:none}
 .nav-logo span { color: #E8692A; }
-.nav-tag{font-size:.7rem;font-weight:700;text-transform:uppercase;letter-spacing:.06em;background:var(--orange-glow);border:1px solid rgba(232,105,42,.4);color:var(--orange);padding:.2rem .6rem;border-radius:999px;margin-left:.5rem}
+.nav-tag{font-size:.7rem;font-weight:700;text-transform:uppercase;letter-spacing:.06em;background:var(--orange-glow);border:1px solid color-mix(in srgb, var(--orange) 40%, transparent);color:var(--orange);padding:.2rem .6rem;border-radius:999px;margin-left:.5rem}
 .nav-right{display:flex;align-items:center;gap:1.1rem;flex-wrap:wrap}
 .nav-link{color:var(--muted);text-decoration:none;font-size:.82rem}
 .nav-link:hover{color:var(--orange)}
@@ -24,7 +24,7 @@ nav{display:flex;align-items:center;justify-content:space-between;padding:1rem 2
 .hero .eyebrow{font-size:.74rem;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--orange-light)}
 .hero h1{font-family:'Figtree',sans-serif;font-weight:800;font-size:2rem;line-height:1.1;margin:.3rem 0}
 .role-badge{display:inline-flex;align-items:center;gap:.4rem;font-size:.78rem;font-weight:700;padding:.35rem .8rem;border-radius:999px;background:var(--card);border:1px solid var(--border);color:var(--text)}
-.role-badge.prov{border-color:rgba(232,105,42,.5);color:var(--orange-light)}
+.role-badge.prov{border-color:color-mix(in srgb, var(--orange) 50%, transparent);color:var(--orange-light)}
 .msg{padding:1rem 1.25rem;border-radius:10px;font-size:.9rem;margin-bottom:1.5rem;display:none}
 .msg.error{background:rgba(220,50,50,.1);border:1px solid rgba(220,50,50,.3);color:var(--red);display:block}
 .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:1rem;margin-bottom:1.75rem}
