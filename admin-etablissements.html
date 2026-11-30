@@ -39,6 +39,16 @@ input:focus{outline:none;border-color:var(--orange)}
 .chip{font-size:.7rem;font-weight:700;padding:.2rem .6rem;border-radius:999px;background:var(--card);border:1px solid var(--border);color:var(--muted);display:inline-block}
 .loader{display:inline-block;width:16px;height:16px;border:2px solid var(--border);border-top-color:var(--orange);border-radius:50%;animation:spin .7s linear infinite;vertical-align:middle}
 @keyframes spin{to{transform:rotate(360deg)}}
+.etab-card{cursor:pointer}
+.etab-card:hover{border-color:var(--orange)}
+.etab-det{cursor:default;margin-top:1rem;padding-top:1rem;border-top:1px solid var(--border)}
+.etab-det h4{font-size:.78rem;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);margin:1rem 0 .5rem}
+.role-b{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:.6rem .8rem;margin-bottom:.5rem}
+.role-b b{font-size:.9rem}
+.role-b .ms{color:var(--muted);font-size:.82rem;margin-top:.25rem;line-height:1.5}
+.cap{display:flex;gap:.5rem;align-items:center;flex-wrap:wrap}
+.cap input{width:120px;background:var(--card);border:1px solid var(--border);border-radius:9px;padding:.5rem .7rem;color:var(--text);font:inherit}
+.paie{font-weight:800;font-size:1rem}
 .dv-form{display:grid;grid-template-columns:2fr 1fr 1fr 1fr;gap:.6rem;margin-top:.8rem}
 .dv-form input,.dv-form select,.dv-form textarea{width:100%;background:var(--card);border:1px solid var(--border);border-radius:9px;padding:.55rem .7rem;color:var(--text);font-family:'Figtree',sans-serif;font-size:.88rem}
 .dv-form textarea{grid-column:1/-1;min-height:70px;resize:vertical}
@@ -58,11 +68,15 @@ input:focus{outline:none;border-color:var(--orange)}
 <div class="wrap">
   <div class="page-header">
     <h1>Établissements</h1>
-    <p>Créer un établissement et désigner son proviseur. Le proviseur doit déjà avoir un compte LettrePro (il se connecte avec cet email).</p>
+    <p>Tous les établissements, ce qu'ils paient. Clique sur un établissement pour voir sa hiérarchie et régler son nombre maximum d'élèves. Pour en créer un, désigne son proviseur. Le proviseur doit déjà avoir un compte LettrePro (il se connecte avec cet email).</p>
   </div>
   <div class="msg" id="msg"></div>
+  <div class="section-title" style="margin-top:0">Tous les établissements</div>
+  <div id="list"><p style="color:var(--muted)"><span class="loader"></span> Chargement…</p></div>
+  <div class="section-title">Comptes à activer</div>
+  <div id="lots"><p style="color:var(--muted)"><span class="loader"></span> Chargement…</p></div>
+  <div class="section-title">Nouvel établissement</div>
   <div class="card">
-    <div class="section-title" style="margin-top:0">Nouvel établissement</div>
     <div class="grid2">
       <div><label>Nom de l'établissement</label><input type="text" id="f-nom" placeholder="Lycée Victor Hugo"/></div>
       <div><label>Email du proviseur</label><input type="email" id="f-email" placeholder="proviseur@exemple.fr"/></div>
@@ -71,12 +85,6 @@ input:focus{outline:none;border-color:var(--orange)}
     </div>
     <button class="btn" onclick="createEtab()">Créer l'établissement</button>
   </div>
-  <div class="section-title">Demandes de devis</div>
-  <div id="devis"><p style="color:var(--muted)"><span class="loader"></span> Chargement…</p></div>
-  <div class="section-title">Comptes à activer</div>
-  <div id="lots"><p style="color:var(--muted)"><span class="loader"></span> Chargement…</p></div>
-  <div class="section-title">Établissements existants</div>
-  <div id="list"><p style="color:var(--muted)"><span class="loader"></span> Chargement…</p></div>
 </div>
 <script>
   const API_BASE = window.API_BASE;
@@ -95,20 +103,58 @@ input:focus{outline:none;border-color:var(--orange)}
   }
   function esc(s){return String(s??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');}
 
+  const PAIE = { actif: 'Actif', impaye: 'Impayé', annule: 'Annulé' };
+  let ETABS = [];
+  function eur(c) { return (c / 100).toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €'; }
   async function loadList() {
     const el = document.getElementById('list');
     try {
-      const data = await apiJSON('GET', '/api/admin/etablissements');
-      if (!data.length) { el.innerHTML = '<div class="empty"><div class="e-ic">🏛️</div><div class="e-t">Aucun établissement</div><div class="e-d">Crée ton premier établissement avec le formulaire ci-dessus. Mets l\'email d\'un compte LettrePro existant : ce compte deviendra le proviseur.</div></div>'; return; }
-      el.innerHTML = data.map(e => `<div class="card"><div style="display:flex;justify-content:space-between;gap:1rem;flex-wrap:wrap;align-items:flex-start">
-        <div><div style="font-family:'Figtree';font-weight:700;font-size:1.05rem">${esc(e.nom)}</div>
-          <div style="color:var(--muted);font-size:.85rem;margin-top:.2rem">${esc(e.ville || '')} ${esc(e.code_postal || '')}</div>
-          <div style="color:var(--muted);font-size:.85rem;margin-top:.3rem">Proviseur : <strong style="color:var(--text)">${esc(((e.proviseur_prenom||'') + ' ' + (e.proviseur_nom||'')).trim())}</strong> (${esc(e.proviseur_email || '')})</div></div>
-        <div style="text-align:right"><span class="chip">${e.nb_membres} membre(s)</span><div style="color:var(--muted);font-size:.75rem;margin-top:.4rem">${esc(e.statut || '')}</div></div>
-      </div></div>`).join('');
+      ETABS = await apiJSON('GET', '/api/admin/etablissements');
+      if (!ETABS.length) { el.innerHTML = '<div class="empty"><div class="e-ic">🏛️</div><div class="e-t">Aucun établissement</div><div class="e-d">Crée ton premier établissement avec le formulaire ci-dessus. Mets l\'email d\'un compte LettrePro existant : ce compte deviendra le proviseur.</div></div>'; return; }
+      el.innerHTML = ETABS.map(e => {
+        const actif = e.abo_statut === 'actif' || e.abo_statut === 'impaye';
+        const paie = actif && e.abo_montant_cents ? `${eur(e.abo_montant_cents)} <span style="color:var(--muted);font-weight:600;font-size:.8rem">${e.abo_frequence === 'annuel' ? '/ an' : '/ mois'}</span>` : '<span style="color:var(--muted);font-weight:600">Ne paie pas</span>';
+        return `<div class="card etab-card" id="etab-${e.id}" onclick="ouvrir(${e.id}, event)"><div style="display:flex;justify-content:space-between;gap:1rem;flex-wrap:wrap;align-items:flex-start">
+          <div><div style="font-weight:700;font-size:1.05rem">${esc(e.nom)}</div>
+            <div style="color:var(--muted);font-size:.85rem;margin-top:.2rem">${esc(e.ville || '')} ${esc(e.code_postal || '')}</div>
+            <div style="color:var(--muted);font-size:.85rem;margin-top:.3rem">Chef : <strong style="color:var(--text)">${esc(((e.proviseur_prenom||'') + ' ' + (e.proviseur_nom||'')).trim())}</strong> (${esc(e.proviseur_email || '')})</div></div>
+          <div style="text-align:right"><div class="paie">${paie}</div>
+            ${e.abo_statut ? `<div style="font-size:.75rem;margin-top:.2rem;color:${e.abo_statut === 'actif' ? 'var(--green)' : 'var(--muted)'}">${PAIE[e.abo_statut] || ''}</div>` : ''}
+            <div style="margin-top:.4rem"><span class="chip">👥 ${e.nb_eleves}${e.plafond_eleves ? ' / ' + e.plafond_eleves : ''} élèves</span> <span class="chip">${e.nb_membres} membre(s)</span></div></div>
+        </div><div class="etab-det" id="det-${e.id}" hidden></div></div>`;
+      }).join('');
     } catch (err) {
       el.innerHTML = '<p style="color:var(--red)">' + esc(err.message) + '</p>';
     }
+  }
+  async function ouvrir(id, ev) {
+    if (ev && ev.target.closest('.etab-det')) return;   // clic à l'intérieur du détail : on ne referme pas
+    const det = document.getElementById('det-' + id);
+    if (!det.hidden) { det.hidden = true; return; }
+    det.hidden = false; det.innerHTML = '<span class="loader"></span>';
+    const e = ETABS.find(x => x.id === id);
+    try {
+      const d = await apiJSON('GET', '/api/admin/etablissements/' + id);
+      det.innerHTML = `<h4>Élèves</h4>
+        <div class="cap"><span><b>${e.nb_eleves}</b> élève(s) dans les classes · maximum :</span>
+          <input type="number" min="1" id="cap-${id}" value="${e.plafond_eleves || ''}" placeholder="sans limite"/>
+          <button class="btn" onclick="savePlafond(${id})">Enregistrer</button></div>
+        <div style="color:var(--muted);font-size:.78rem;margin-top:.3rem">Au-delà, l'établissement ne peut plus ajouter d'élèves dans ses classes. Vide = pas de limite.</div>
+        <h4>Hiérarchie</h4>
+        ${d.roles.map(r => `<div class="role-b"><b>${r.est_proviseur ? '👑 ' : ''}${esc(r.est_proviseur ? "Chef d'établissement" : r.nom)}</b> <span style="color:var(--muted);font-size:.8rem">· ${r.membres.length}</span>
+          <div class="ms">${r.membres.length ? r.membres.map(m => esc(m.prenom + ' ' + m.nom) + ' <span style="opacity:.7">(' + esc(m.email) + ')</span>').join('<br>') : 'Personne'}</div></div>`).join('')}
+        <h4>Classes (${d.classes.length})</h4>
+        ${d.classes.length ? d.classes.map(c => `<span class="chip" style="margin:0 .3rem .3rem 0">${esc(c.nom)}${c.niveau ? ' · ' + esc(c.niveau) : ''} — ${c.nb_eleves} élève(s), ${c.nb_profs} prof(s)</span>`).join('') : '<span style="color:var(--muted);font-size:.85rem">Aucune classe</span>'}`;
+    } catch (err) { det.innerHTML = '<p style="color:var(--red)">' + esc(err.message) + '</p>'; }
+  }
+  async function savePlafond(id) {
+    const v = document.getElementById('cap-' + id).value.trim();
+    try {
+      await apiJSON('POST', '/api/admin/etablissements/' + id + '/plafond', { plafond: v === '' ? null : +v });
+      alert('✓ Maximum d\'élèves enregistré');
+      const e = ETABS.find(x => x.id === id); e.plafond_eleves = v === '' ? null : +v;
+      await loadList(); ouvrir(id);
+    } catch (err) { alert(err.message); }
   }
   async function createEtab() {
     const msg = document.getElementById('msg'); msg.className = 'msg';
@@ -162,56 +208,9 @@ input:focus{outline:none;border-color:var(--orange)}
     catch (e) { alert((ok ? ok + ' groupe(s) activé(s), puis : ' : '') + e.message); }
     loadLots();
   }
-  // Abonnements sur devis : le chef demande, tu crées l'offre (produit + prix créés dans Stripe)
-  const ST_DV = { en_attente: 'À traiter', offre: 'Offre envoyée', souscrit: 'Souscrit', refuse: 'Refusé' };
-  async function loadDevis() {
-    const el = document.getElementById('devis');
-    try {
-      const r = await apiJSON('GET', '/api/admin/devis');
-      if (!r.devis.length) { el.innerHTML = '<p style="color:var(--muted)">Aucune demande de devis.</p>'; return; }
-      el.innerHTML = (r.stripe ? '' : '<p style="color:var(--muted);font-size:.84rem;margin-bottom:.8rem">🧪 Stripe n\'est pas configuré sur ce serveur : les offres sont créées en paiement simulé.</p>')
-        + r.devis.map(d => {
-          const fige = d.statut === 'souscrit' || d.statut === 'refuse';
-          const prix = d.prix_cents ? (d.prix_cents / 100).toFixed(2).replace('.', ',') : '';
-          return `<div class="card">
-            <div style="display:flex;justify-content:space-between;gap:1rem;flex-wrap:wrap;align-items:center">
-              <div style="font-weight:800;font-size:1.05rem">🏫 ${esc(d.etab_nom)} <span class="dv-st ${d.statut}">${ST_DV[d.statut] || d.statut}</span>
-                ${d.stripe_price_id ? '<span class="dv-st souscrit">Relié à Stripe</span>' : ''}</div>
-              <div style="color:var(--muted);font-size:.82rem">${esc((d.created_at || '').slice(0, 10))}</div></div>
-            <div style="margin-top:.4rem;font-size:.9rem">Souhaite accueillir <b>${d.eleves_min} à ${d.eleves_max} élèves</b>
-              <span style="color:var(--muted)">(${d.nb_eleves_actuel} déjà dans les classes)</span></div>
-            <div style="color:var(--muted);font-size:.82rem;margin-top:.15rem">Demandé par ${esc(((d.prenom || '') + ' ' + (d.nom || '')).trim())} · ${esc(d.email || '')}</div>
-            ${d.message ? `<div style="white-space:pre-wrap;background:var(--card);border:1px solid var(--border);border-radius:9px;padding:.6rem .8rem;margin-top:.6rem;font-size:.86rem">${esc(d.message)}</div>` : ''}
-            ${fige ? (d.statut === 'souscrit' ? `<div style="margin-top:.6rem;font-size:.88rem">✓ ${esc(d.offre_titre)} · ${prix} € ${d.frequence === 'annuel' ? '/ an' : '/ mois'} · jusqu'à ${d.eleves_inclus} élèves</div>` : '') : `
-            <div class="dv-form" id="dvf-${d.id}">
-              <div><label>Nom de l'offre</label><input data-k="titre" value="${esc(d.offre_titre || 'LettrePro Établissement — ' + d.etab_nom)}"/></div>
-              <div><label>Prix (€)</label><input data-k="prix" inputmode="decimal" placeholder="ex. 450" value="${prix}"/></div>
-              <div><label>Facturation</label><select data-k="frequence"><option value="mensuel">Par mois</option><option value="annuel" ${d.frequence === 'annuel' ? 'selected' : ''}>Par an</option></select></div>
-              <div><label>Élèves inclus</label><input data-k="eleves_inclus" type="number" min="1" value="${d.eleves_inclus || d.eleves_max}"/></div>
-              <textarea data-k="details" placeholder="Ce qui est inclus, conditions, remise… (visible par l'établissement)">${esc(d.offre_details || '')}</textarea>
-            </div>
-            <div style="display:flex;gap:.5rem;margin-top:.7rem;flex-wrap:wrap">
-              <button class="btn" onclick="creerOffre(${d.id})">${d.statut === 'offre' ? 'Mettre à jour l\'offre' : 'Créer l\'offre'}${r.stripe ? ' dans Stripe' : ''}</button>
-              <button class="btn ghost" onclick="refuserDevis(${d.id})">Refuser</button></div>`}
-          </div>`;
-        }).join('');
-    } catch (err) { el.innerHTML = '<p style="color:var(--red)">' + esc(err.message) + '</p>'; }
-  }
-  async function creerOffre(id) {
-    const body = {};
-    document.querySelectorAll('#dvf-' + id + ' [data-k]').forEach(x => body[x.dataset.k] = x.value);
-    if (!body.prix) return alert('Indique le prix de l\'offre.');
-    try { await apiJSON('POST', '/api/admin/devis/' + id + '/offre', body); alert('✓ Offre envoyée à l\'établissement'); loadDevis(); }
-    catch (e) { alert(e.message); }
-  }
-  async function refuserDevis(id) {
-    if (!(await uiConfirm('Refuser cette demande de devis ? L\'établissement pourra en faire une nouvelle.', 'Refuser'))) return;
-    try { await apiJSON('POST', '/api/admin/devis/' + id + '/refuser'); loadDevis(); }
-    catch (e) { alert(e.message); }
-  }
-  loadDevis();
   loadLots();
   loadList();
 </script>
+<script src="admin-tabs.js?v=202611303"></script>
 </body>
 </html>
