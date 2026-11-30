@@ -39,6 +39,13 @@ input:focus{outline:none;border-color:var(--orange)}
 .chip{font-size:.7rem;font-weight:700;padding:.2rem .6rem;border-radius:999px;background:var(--card);border:1px solid var(--border);color:var(--muted);display:inline-block}
 .loader{display:inline-block;width:16px;height:16px;border:2px solid var(--border);border-top-color:var(--orange);border-radius:50%;animation:spin .7s linear infinite;vertical-align:middle}
 @keyframes spin{to{transform:rotate(360deg)}}
+.dv-form{display:grid;grid-template-columns:2fr 1fr 1fr 1fr;gap:.6rem;margin-top:.8rem}
+.dv-form input,.dv-form select,.dv-form textarea{width:100%;background:var(--card);border:1px solid var(--border);border-radius:9px;padding:.55rem .7rem;color:var(--text);font-family:'Figtree',sans-serif;font-size:.88rem}
+.dv-form textarea{grid-column:1/-1;min-height:70px;resize:vertical}
+.dv-st{font-size:.68rem;font-weight:800;padding:.15rem .55rem;border-radius:999px;text-transform:uppercase;letter-spacing:.04em;background:var(--card);border:1px solid var(--border);color:var(--muted)}
+.dv-st.en_attente{color:var(--orange);border-color:var(--orange)}
+.dv-st.souscrit{color:var(--green);border-color:var(--green)}
+@media(max-width:700px){.dv-form{grid-template-columns:1fr 1fr}}
 @media(max-width:700px){.grid2{grid-template-columns:1fr}.wrap{padding:1.25rem}nav{padding:.8rem 1.1rem}}
 </style>
 <link rel="stylesheet" href="etab-ui.css?v=202611303"/>
@@ -64,6 +71,8 @@ input:focus{outline:none;border-color:var(--orange)}
     </div>
     <button class="btn" onclick="createEtab()">Créer l'établissement</button>
   </div>
+  <div class="section-title">Demandes de devis</div>
+  <div id="devis"><p style="color:var(--muted)"><span class="loader"></span> Chargement…</p></div>
   <div class="section-title">Comptes à activer</div>
   <div id="lots"><p style="color:var(--muted)"><span class="loader"></span> Chargement…</p></div>
   <div class="section-title">Établissements existants</div>
@@ -153,6 +162,54 @@ input:focus{outline:none;border-color:var(--orange)}
     catch (e) { alert((ok ? ok + ' groupe(s) activé(s), puis : ' : '') + e.message); }
     loadLots();
   }
+  // Abonnements sur devis : le chef demande, tu crées l'offre (produit + prix créés dans Stripe)
+  const ST_DV = { en_attente: 'À traiter', offre: 'Offre envoyée', souscrit: 'Souscrit', refuse: 'Refusé' };
+  async function loadDevis() {
+    const el = document.getElementById('devis');
+    try {
+      const r = await apiJSON('GET', '/api/admin/devis');
+      if (!r.devis.length) { el.innerHTML = '<p style="color:var(--muted)">Aucune demande de devis.</p>'; return; }
+      el.innerHTML = (r.stripe ? '' : '<p style="color:var(--muted);font-size:.84rem;margin-bottom:.8rem">🧪 Stripe n\'est pas configuré sur ce serveur : les offres sont créées en paiement simulé.</p>')
+        + r.devis.map(d => {
+          const fige = d.statut === 'souscrit' || d.statut === 'refuse';
+          const prix = d.prix_cents ? (d.prix_cents / 100).toFixed(2).replace('.', ',') : '';
+          return `<div class="card">
+            <div style="display:flex;justify-content:space-between;gap:1rem;flex-wrap:wrap;align-items:center">
+              <div style="font-weight:800;font-size:1.05rem">🏫 ${esc(d.etab_nom)} <span class="dv-st ${d.statut}">${ST_DV[d.statut] || d.statut}</span>
+                ${d.stripe_price_id ? '<span class="dv-st souscrit">Relié à Stripe</span>' : ''}</div>
+              <div style="color:var(--muted);font-size:.82rem">${esc((d.created_at || '').slice(0, 10))}</div></div>
+            <div style="margin-top:.4rem;font-size:.9rem">Souhaite accueillir <b>${d.eleves_min} à ${d.eleves_max} élèves</b>
+              <span style="color:var(--muted)">(${d.nb_eleves_actuel} déjà dans les classes)</span></div>
+            <div style="color:var(--muted);font-size:.82rem;margin-top:.15rem">Demandé par ${esc(((d.prenom || '') + ' ' + (d.nom || '')).trim())} · ${esc(d.email || '')}</div>
+            ${d.message ? `<div style="white-space:pre-wrap;background:var(--card);border:1px solid var(--border);border-radius:9px;padding:.6rem .8rem;margin-top:.6rem;font-size:.86rem">${esc(d.message)}</div>` : ''}
+            ${fige ? (d.statut === 'souscrit' ? `<div style="margin-top:.6rem;font-size:.88rem">✓ ${esc(d.offre_titre)} · ${prix} € ${d.frequence === 'annuel' ? '/ an' : '/ mois'} · jusqu'à ${d.eleves_inclus} élèves</div>` : '') : `
+            <div class="dv-form" id="dvf-${d.id}">
+              <div><label>Nom de l'offre</label><input data-k="titre" value="${esc(d.offre_titre || 'LettrePro Établissement — ' + d.etab_nom)}"/></div>
+              <div><label>Prix (€)</label><input data-k="prix" inputmode="decimal" placeholder="ex. 450" value="${prix}"/></div>
+              <div><label>Facturation</label><select data-k="frequence"><option value="mensuel">Par mois</option><option value="annuel" ${d.frequence === 'annuel' ? 'selected' : ''}>Par an</option></select></div>
+              <div><label>Élèves inclus</label><input data-k="eleves_inclus" type="number" min="1" value="${d.eleves_inclus || d.eleves_max}"/></div>
+              <textarea data-k="details" placeholder="Ce qui est inclus, conditions, remise… (visible par l'établissement)">${esc(d.offre_details || '')}</textarea>
+            </div>
+            <div style="display:flex;gap:.5rem;margin-top:.7rem;flex-wrap:wrap">
+              <button class="btn" onclick="creerOffre(${d.id})">${d.statut === 'offre' ? 'Mettre à jour l\'offre' : 'Créer l\'offre'}${r.stripe ? ' dans Stripe' : ''}</button>
+              <button class="btn ghost" onclick="refuserDevis(${d.id})">Refuser</button></div>`}
+          </div>`;
+        }).join('');
+    } catch (err) { el.innerHTML = '<p style="color:var(--red)">' + esc(err.message) + '</p>'; }
+  }
+  async function creerOffre(id) {
+    const body = {};
+    document.querySelectorAll('#dvf-' + id + ' [data-k]').forEach(x => body[x.dataset.k] = x.value);
+    if (!body.prix) return alert('Indique le prix de l\'offre.');
+    try { await apiJSON('POST', '/api/admin/devis/' + id + '/offre', body); alert('✓ Offre envoyée à l\'établissement'); loadDevis(); }
+    catch (e) { alert(e.message); }
+  }
+  async function refuserDevis(id) {
+    if (!(await uiConfirm('Refuser cette demande de devis ? L\'établissement pourra en faire une nouvelle.', 'Refuser'))) return;
+    try { await apiJSON('POST', '/api/admin/devis/' + id + '/refuser'); loadDevis(); }
+    catch (e) { alert(e.message); }
+  }
+  loadDevis();
   loadLots();
   loadList();
 </script>

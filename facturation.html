@@ -46,6 +46,14 @@ nav{display:flex;align-items:center;justify-content:space-between;padding:1rem 2
 .btn.small{padding:.45rem .9rem;font-size:.8rem}
 .loader{display:inline-block;width:16px;height:16px;border:2px solid var(--border);border-top-color:var(--orange);border-radius:50%;animation:spin .7s linear infinite;vertical-align:middle}
 @keyframes spin{to{transform:rotate(360deg)}}
+.form{display:grid;grid-template-columns:1fr 1fr;gap:.8rem;margin:1rem 0}
+.form label{display:block;font-size:.78rem;font-weight:700;color:var(--muted);margin-bottom:.3rem}
+.form input,.form textarea{width:100%;background:var(--card);border:1px solid var(--border);border-radius:10px;padding:.65rem .8rem;color:var(--text);font:inherit;font-size:.92rem}
+.form textarea{min-height:90px;resize:vertical}
+.form .full{grid-column:1/-1}
+.offre-prix{font-weight:800;font-size:2rem;margin:.4rem 0 .2rem}
+.offre-prix span{font-size:.95rem;color:var(--muted);font-weight:600}
+.details{white-space:pre-wrap;color:var(--text);font-size:.9rem;line-height:1.5;background:var(--card);border:1px solid var(--border);border-radius:10px;padding:.8rem 1rem;margin:.8rem 0}
 .dev{border:1px dashed var(--border);border-radius:12px;padding:.9rem 1.1rem;margin-top:1.5rem;color:var(--muted);font-size:.82rem}
 @media(max-width:640px){.rows{grid-template-columns:1fr}.wrap{padding:1.25rem}nav{padding:.8rem 1.1rem}}
 </style>
@@ -57,8 +65,7 @@ nav{display:flex;align-items:center;justify-content:space-between;padding:1rem 2
   <div><a href="proviseur-dashboard.html" class="back-link">← Établissement</a></div>
 </nav>
 <div class="wrap">
-  <div class="page-header"><h1>Facturation</h1><p>Abonne ton établissement : chaque élève reçoit automatiquement un compte élève enrichi (15 crédits IA/mois inclus), sans rien payer lui-même. La visio et les cahiers de vacances restent des options payantes à part.</p></div>
-  <div class="hint"><span class="h-ic">🧪</span><div><b>Mode test local :</b> le paiement est <b>simulé</b> (aucune vraie transaction). Le vrai paiement Stripe sera branché lors de la mise en production.</div></div>
+  <div class="page-header"><h1>Facturation</h1><p>Abonnement sur devis, adapté à ton établissement : chaque élève reçoit automatiquement un compte élève enrichi (15 crédits IA/mois inclus), sans rien payer lui-même. La visio et les cahiers de vacances restent des options payantes à part.</p></div>
   <div class="msg" id="msg"></div>
   <div id="content" style="display:none"></div>
   <div id="loading" style="color:var(--muted)"><span class="loader"></span> Chargement…</div>
@@ -78,7 +85,8 @@ nav{display:flex;align-items:center;justify-content:space-between;padding:1rem 2
   function eur(cents){ return (cents/100).toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €'; }
   function fmtDate(s){ if(!s) return ''; try{ return new Date(s.replace(' ','T')+'Z').toLocaleDateString('fr-FR',{day:'numeric',month:'long',year:'numeric'});}catch(e){return s;} }
 
-  let FREQ = 'mensuel', ETAB_ID = null;
+  let ETAB_ID = null;
+  const PAR = { mensuel: '/ mois', annuel: '/ an' };
 
   async function load() {
     try {
@@ -94,59 +102,80 @@ nav{display:flex;align-items:center;justify-content:space-between;padding:1rem 2
     }
   }
 
+  function esc(s){return String(s??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+  function offreHTML(dv) {
+    return `<div style="font-weight:800;font-size:1.15rem">${esc(dv.offre_titre)}</div>
+      <div class="offre-prix">${eur(dv.prix_cents)} <span>${PAR[dv.frequence] || ''}</span></div>
+      <div style="color:var(--muted);font-size:.88rem">Jusqu'à <b>${dv.eleves_inclus}</b> élèves · facturation ${dv.frequence === 'annuel' ? 'annuelle' : 'mensuelle'}</div>
+      ${dv.offre_details ? `<div class="details">${esc(dv.offre_details)}</div>` : ''}`;
+  }
+  function formDevis(note) {
+    return `${note || ''}<h2 style="font-size:1.15rem;font-weight:800;margin-bottom:.3rem">📄 Demander un devis</h2>
+      <p style="color:var(--muted);font-size:.88rem">Chaque abonnement est fait sur mesure. Indique combien d'élèves tu souhaites accueillir : LettrePro te prépare une offre, qui s'affichera ici.</p>
+      <div class="form">
+        <div><label for="d-min">Élèves au minimum</label><input type="number" id="d-min" min="1" placeholder="ex. 200"/></div>
+        <div><label for="d-max">Élèves au maximum</label><input type="number" id="d-max" min="1" placeholder="ex. 350"/></div>
+        <div class="full"><label for="d-msg">Précisions (facultatif)</label><textarea id="d-msg" maxlength="1500" placeholder="Niveaux concernés, date de démarrage souhaitée, questions…"></textarea></div>
+      </div>
+      <button class="btn" onclick="demanderDevis()">Envoyer ma demande</button>`;
+  }
+
   function render(d) {
     const ab = d.abonnement || { statut: 'aucun' };
     const st = ab.statut || 'aucun';
+    const dv = d.devis;
     const stLabel = { aucun:'Aucun abonnement', actif:'Abonnement actif', impaye:'Paiement en attente', annule:'Annulé' }[st] || st;
-    const annuel = d.prix_annuel_cents, mensuel = d.prix_mensuel_cents;
-    const totalAnnuelSiMensuel = mensuel * 12;
-
-    let action = '';
-    if (st === 'actif') {
-      action = `<p style="color:var(--muted);font-size:.88rem;margin:.5rem 0 1rem">Facturation <b>${ab.frequence === 'annuel' ? 'annuelle' : 'mensuelle'}</b> · dernier montant payé : <b>${eur(ab.montant_paye_cents||0)}</b></p>
-        <button class="btn danger" onclick="annuler()">Annuler l'abonnement</button>`;
+    let corps = '';
+    if (st === 'actif' || st === 'impaye') {
+      corps = (st === 'impaye' ? `<div class="msg" style="display:block;background:rgba(255,180,0,.12);border:1px solid rgba(255,180,0,.4);color:var(--gold)">⚠️ Le dernier paiement a échoué. Sans régularisation avant le <b>${fmtDate(ab.grace_until)}</b>, les comptes élèves repasseront en Gratuit. Mets à jour ton moyen de paiement depuis l'email de Stripe.</div>` : '')
+        + (dv && dv.statut === 'souscrit' ? offreHTML(dv) : '')
+        + `<p style="margin-top:1rem"><button class="btn danger" onclick="annuler()">Résilier l'abonnement</button></p>`;
+    } else if (dv && dv.statut === 'offre') {
+      corps = `<p style="color:var(--green);font-weight:700;margin-bottom:.6rem">✓ Ton offre sur mesure est prête</p>${offreHTML(dv)}
+        <button class="btn" style="margin-top:.6rem" onclick="souscrire()">💳 Souscrire${d.stripe ? '' : ' (paiement simulé)'}</button>
+        <p style="color:var(--muted);font-size:.8rem;margin-top:.6rem">${d.stripe ? 'Paiement sécurisé par Stripe. ' : ''}Une question sur l'offre ? Réponds à l'email reçu.</p>`;
+    } else if (dv && dv.statut === 'en_attente') {
+      corps = `<h2 style="font-size:1.15rem;font-weight:800;margin-bottom:.4rem">⏳ Demande de devis envoyée</h2>
+        <p style="color:var(--muted);font-size:.9rem">Envoyée le ${fmtDate(dv.created_at)} pour <b>${dv.eleves_min} à ${dv.eleves_max} élèves</b>. LettrePro prépare ton offre : elle s'affichera ici dès qu'elle sera prête.</p>
+        ${dv.message ? `<div class="details">${esc(dv.message)}</div>` : ''}`;
     } else {
-      const impaye = st === 'impaye';
-      action = `
-        ${impaye ? `<div class="msg" style="display:block;background:rgba(255,180,0,.12);border:1px solid rgba(255,180,0,.4);color:var(--gold)">⚠️ Paiement en attente. Sans régularisation avant le <b>${fmtDate(ab.grace_until)}</b>, les comptes élèves repasseront en Gratuit.</div>` : ''}
-        <div class="freq">
-          <button id="f-m" class="${FREQ==='mensuel'?'on':''}" onclick="setFreq('mensuel')">Mensuel</button>
-          <button id="f-a" class="${FREQ==='annuel'?'on':''}" onclick="setFreq('annuel')">Annuel · ${d.mois_offerts} mois offerts</button>
-        </div>
-        <div style="font-family:'Figtree';font-weight:800;font-size:1.6rem;margin-bottom:.2rem" id="pay-amount">${FREQ==='annuel' ? eur(annuel)+' <span style=\"font-size:.9rem;color:var(--muted);font-weight:600\">/ an</span>' : eur(mensuel)+' <span style=\"font-size:.9rem;color:var(--muted);font-weight:600\">/ mois</span>'}</div>
-        <div style="color:var(--muted);font-size:.82rem;margin-bottom:1rem" id="pay-sub">${FREQ==='annuel' ? ('soit '+eur(totalAnnuelSiMensuel)+' en mensuel — tu économises '+eur(totalAnnuelSiMensuel-annuel)) : ''}</div>
-        <button class="btn" onclick="souscrire()">💳 ${impaye ? 'Régulariser' : "S'abonner"} (paiement simulé)</button>`;
+      corps = formDevis(dv && dv.statut === 'refuse' ? '<div class="msg" style="display:block;background:var(--card);border:1px solid var(--border);color:var(--muted)">Ta précédente demande n\'a pas abouti. Tu peux en faire une nouvelle.</div>' : '');
     }
-
     document.getElementById('content').innerHTML = `
       <div class="card">
         <div class="status"><span class="pill ${st}">${stLabel}</span>
-          <span style="color:var(--muted);font-size:.88rem">${d.nb_comptes_upgrades} compte(s) élève activé(s)</span></div>
-        <div class="rows">
-          <div class="kv"><div class="k">👥 Élèves facturés</div><div class="v">${d.nb_eleves}</div></div>
-          <div class="kv"><div class="k">Tarif par élève</div><div class="v">${eur(d.prix_eleve_cents)}<span style="font-size:.8rem;color:var(--muted);font-weight:600"> /mois</span></div></div>
-          <div class="kv"><div class="k">Coût mensuel</div><div class="v">${eur(mensuel)}</div></div>
-          <div class="kv"><div class="k">Coût annuel (${d.mois_offerts} mois offerts)</div><div class="v">${eur(annuel)}</div></div>
-        </div>
-        ${action}
+          <span style="color:var(--muted);font-size:.88rem">${d.nb_eleves} élève(s) dans tes classes · ${d.nb_comptes_upgrades} compte(s) élève activé(s)</span></div>
       </div>
-      <div class="dev">🧪 Outils de test :
+      <div class="card">${corps}</div>
+      ${d.stripe ? '' : `<div class="dev">🧪 Outils de test :
         <button class="btn ghost small" onclick="simImpaye(false)">Simuler un impayé</button>
-        <button class="btn ghost small" onclick="simImpaye(true)">Simuler impayé expiré</button>
-        <span style="opacity:.8"> (pour voir la rétrogradation automatique des élèves)</span>
-      </div>`;
+        <button class="btn ghost small" onclick="simImpaye(true)">Simuler impayé expiré</button></div>`}`;
   }
 
-  function setFreq(f){ FREQ = f; load(); }
+  async function demanderDevis() {
+    const min = +document.getElementById('d-min').value, max = +document.getElementById('d-max').value;
+    if (!min || !max) return alert('Indique un nombre minimum et maximum d\'élèves.');
+    if (min > max) return alert('Le minimum doit être inférieur ou égal au maximum.');
+    try {
+      await apiJSON('POST', '/api/etablissement/devis', { eleves_min: min, eleves_max: max, message: document.getElementById('d-msg').value });
+      alert('✓ Demande envoyée'); load();
+    } catch (e) { alert(e.message); }
+  }
   async function souscrire() {
-    try { await apiJSON('POST', '/api/etablissement/facturation/souscrire', { frequence: FREQ }); load(); }
-    catch (e) { alert(e.message); }
+    try {
+      const r = await apiJSON('POST', '/api/etablissement/facturation/souscrire');
+      if (r.url) { location.href = r.url; return; }   // page de paiement Stripe
+      alert('✓ Abonnement activé'); load();
+    } catch (e) { alert(e.message); }
   }
   async function annuler() {
-    if (!(await uiConfirm("Annuler l'abonnement ? Les élèves repasseront en Gratuit.", 'Résilier'))) return;
+    if (!(await uiConfirm("Résilier l'abonnement ? Les élèves repasseront en Gratuit.", 'Résilier'))) return;
     try { await apiJSON('POST', '/api/etablissement/facturation/annuler'); load(); }
     catch (e) { alert(e.message); }
   }
+  const retour = new URLSearchParams(location.search).get('paiement');
+  if (retour === 'ok') alert('✓ Paiement reçu : ton abonnement s\'active dans quelques secondes.');
+  if (retour) history.replaceState(null, '', location.pathname);
   async function simImpaye(expire) {
     try {
       await fetch(API_BASE + '/api/debug/facturation/impaye', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ etablissement_id: ETAB_ID, expire }) });
