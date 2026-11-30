@@ -28,7 +28,8 @@ nav{display:flex;align-items:center;justify-content:space-between;padding:1rem 2
 .m{max-width:80%;background:var(--surface);border:1px solid var(--border);border-radius:14px 14px 14px 4px;padding:.7rem .9rem}
 .m.moi{align-self:flex-end;background:var(--orange-glow);border-color:color-mix(in srgb, var(--orange) 40%, transparent);border-radius:14px 14px 4px 14px}
 .m.sys{align-self:center;max-width:92%;text-align:center;background:var(--card);border-style:dashed;border-radius:12px;font-size:.86rem}
-.m .who{font-size:.74rem;font-weight:700;color:var(--muted);margin-bottom:.2rem}
+.m .who{font-size:.74rem;font-weight:700;color:var(--muted);margin-bottom:.2rem;display:flex;align-items:center;gap:.35rem;flex-wrap:wrap}
+.m .role{font-size:.66rem;font-weight:800;text-transform:uppercase;letter-spacing:.04em;padding:.1rem .45rem;border-radius:999px;background:color-mix(in srgb, var(--orange) 15%, transparent);color:var(--orange)}
 .m .txt{font-size:.92rem;line-height:1.45;white-space:pre-wrap;word-break:break-word}
 .pj{display:flex;align-items:center;gap:.7rem;flex-wrap:wrap;margin-top:.6rem;padding:.6rem .75rem;border:1px solid var(--border);border-radius:10px;background:var(--surface);text-align:left}
 .pj .ic{font-size:1.4rem}
@@ -104,7 +105,7 @@ nav{display:flex;align-items:center;justify-content:space-between;padding:1rem 2
              : x.lot_fichier ? '<span class="lock">🔒 Réservé au chef d\'établissement et à qui gère les membres</span>'
              : '<span class="lock">Fichier supprimé</span>') + '</div>';
       }
-      return `<div class="m ${cls}">${sys ? '' : `<div class="who">${esc(x.moi ? 'Moi' : [x.prenom, x.nom].join(' '))} · ${quand(x.created_at)}</div>`}
+      return `<div class="m ${cls}">${sys ? '' : `<div class="who">${esc(x.moi ? 'Moi' : [x.prenom, x.nom].join(' '))}${x.role_nom ? ` <span class="role">${esc(x.role_nom)}</span>` : ''} · ${quand(x.created_at)}</div>`}
         <div class="txt">${esc(x.message)}</div>${pj}</div>`;
     }).join('') : '<div class="vide">Aucun message pour l\'instant. Lance la discussion !</div>';
     if (defiler) window.scrollTo(0, document.body.scrollHeight);
