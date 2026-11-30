@@ -70,8 +70,9 @@
       ov.querySelector('.uid-yes').textContent = okLabel || (danger ? msg.split(' ')[0] : 'Confirmer');
       function done(v) { document.removeEventListener('keydown', key, true); ov.remove(); resolve(v); }
       function key(e) {
-        if (e.key === 'Escape') { e.preventDefault(); done(false); }
-        else if (e.key === 'Enter') { e.preventDefault(); done(true); }
+        if (e.key !== 'Escape' && e.key !== 'Enter') return;
+        e.preventDefault(); e.stopImmediatePropagation();   // la touche ne ferme que cette fenêtre, pas celle de la page derrière
+        done(e.key === 'Enter');
       }
       ov.querySelector('.uid-no').onclick = function () { done(false); };
       ov.querySelector('.uid-yes').onclick = function () { done(true); };

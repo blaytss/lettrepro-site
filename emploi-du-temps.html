@@ -19,7 +19,7 @@ nav{display:flex;align-items:center;justify-content:space-between;padding:1rem 2
 .nav-tag{font-size:.7rem;font-weight:700;text-transform:uppercase;letter-spacing:.06em;background:var(--orange-glow);border:1px solid color-mix(in srgb, var(--orange) 40%, transparent);color:var(--orange);padding:.2rem .6rem;border-radius:999px;margin-left:.5rem}
 .back-link{color:var(--muted);text-decoration:none;font-size:.82rem}
 .back-link:hover{color:var(--orange)}
-.wrap{max-width:1150px;margin:0 auto;padding:2rem}
+.wrap{max-width:1340px;margin:0 auto;padding:2rem}
 .page-header{margin-bottom:1.2rem}
 .page-header h1{font-weight:800;font-size:1.6rem;margin-bottom:.25rem;display:flex;align-items:center;gap:.5rem}
 .page-header h1 img{width:30px;height:30px}
@@ -48,6 +48,39 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--orange)}
 .btn.small{padding:.4rem .8rem;font-size:.8rem}
 .btn.icon{padding:.4rem .7rem}
 .btn:disabled{opacity:.5;cursor:wait}
+/* Grille + panneau des profs */
+.edt-layout{display:grid;grid-template-columns:minmax(0,1fr) 260px;gap:1rem;align-items:start}
+.side{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:1rem 1rem .6rem;position:sticky;top:calc(var(--etab-nav-h,67px) + 1rem)}
+.side h4{font-size:.95rem;font-weight:800;margin-bottom:.15rem}
+.side .sub2{color:var(--muted);font-size:.78rem;margin-bottom:.6rem}
+.pf{padding:.7rem 0;border-top:1px solid var(--border)}
+.pf .top{display:flex;justify-content:space-between;align-items:baseline;gap:.5rem}
+.pf .n{font-weight:700;font-size:.9rem}
+.pf .m{color:var(--muted);font-size:.78rem}
+.pf .h{font-weight:800;font-size:.85rem;white-space:nowrap;font-variant-numeric:tabular-nums}
+.bar{height:7px;background:var(--card);border-radius:99px;overflow:hidden;margin:.4rem 0 .3rem}
+.bar i{display:block;height:100%;border-radius:99px;background:var(--orange)}
+.bar i.ok{background:var(--green)}
+.bar i.over{background:var(--red)}
+.pf .st{font-size:.76rem;color:var(--muted)}
+.pf .st.ok{color:var(--green)} .pf .st.over{color:var(--red)} .pf .st.todo{color:var(--orange)}
+.pf .acts{display:flex;gap:.8rem;margin-top:.35rem}
+.pf .lnk{background:none;border:none;padding:0;color:var(--orange);font:700 .76rem 'Figtree',sans-serif;cursor:pointer}
+.pf .lnk:hover{text-decoration:underline}
+.pf form{display:grid;grid-template-columns:1fr 70px;gap:.4rem;margin-top:.5rem}
+.pf form input{margin:0;padding:.4rem .55rem;font-size:.82rem}
+.pf form .fa{grid-column:1/-1;display:flex;gap:.4rem;justify-content:flex-end}
+.side .tot{border-top:1px solid var(--border);padding:.7rem 0 .4rem;font-size:.82rem;display:flex;justify-content:space-between;font-weight:700}
+.side .orph{font-size:.76rem;color:var(--muted);padding-bottom:.4rem}
+@media(max-width:1100px){.edt-layout{grid-template-columns:1fr}.side{position:static}}
+/* Prof déjà pris ailleurs */
+.warn{display:none;gap:.55rem;align-items:flex-start;background:color-mix(in srgb, var(--red) 12%, transparent);border:1px solid color-mix(in srgb, var(--red) 45%, transparent);color:var(--text);border-radius:10px;padding:.6rem .75rem;font-size:.84rem;line-height:1.4;margin:-.2rem 0 .8rem}
+.warn.show{display:flex}
+.warn .wi{flex-shrink:0;width:22px;height:22px;border-radius:50%;background:var(--red);color:#fff;font-weight:800;display:flex;align-items:center;justify-content:center;font-size:.8rem}
+.slot .cf{position:absolute;top:3px;right:3px;width:18px;height:18px;border-radius:50%;background:var(--red);color:#fff;font-weight:800;font-size:.7rem;display:flex;align-items:center;justify-content:center}
+.warn .wi,.slot .cf{animation:cf-blink 1.1s ease-in-out infinite}
+@keyframes cf-blink{0%,100%{opacity:1;box-shadow:0 0 0 0 color-mix(in srgb, var(--red) 60%, transparent)}50%{opacity:.45;box-shadow:0 0 0 5px transparent}}
+@media (prefers-reduced-motion: reduce){.warn .wi,.slot .cf{animation:none}}
 /* Grille horaire */
 .grid-wrap{overflow-x:auto;background:var(--surface);border:1px solid var(--border);border-radius:14px}
 .tt{display:grid;min-width:720px}
@@ -118,7 +151,10 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--orange)}
         <button class="btn small" onclick="openIA()">✨ Assistant IA</button>
       </div>
     </div>
-    <div class="grid-wrap"><div id="grid"></div></div>
+    <div class="edt-layout">
+      <div class="grid-wrap"><div id="grid"></div></div>
+      <aside class="side" id="side"></aside>
+    </div>
     <p class="hint edit-only">Astuce : clique sur une case vide pour ajouter un cours à cette heure, ou sur un cours pour le modifier.</p>
   </div>
 </div>
@@ -139,6 +175,7 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--orange)}
     <div><label>Enseignant</label><input type="text" id="s-prof" list="dl-profs" placeholder="M. Martin"/></div>
     <div><label>Salle</label><input type="text" id="s-salle" placeholder="B12"/></div>
   </div>
+  <div class="warn" id="s-warn" role="alert"><span class="wi">!</span><span id="s-warn-txt"></span></div>
   <div class="foot">
     <button class="btn danger left" id="s-del" onclick="delSlot()">Supprimer</button>
     <button class="btn ghost" onclick="closeModal('ov-slot')">Annuler</button>
@@ -226,7 +263,7 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--orange)}
   const JOURS = ['Lundi','Mardi','Mercredi','Jeudi','Vendredi','Samedi'];
   const H0 = 7, H1 = 19, PX = 46;   // grille de 7 h à 19 h, 46 px par heure
   const PALETTE = ['#FCD9C4','#D6E8F7','#D7F0DD','#F6E2A8','#E8DAF5','#F9D3DC','#D3EFEC','#EADFD2'];
-  let CLASSES = [], CLASSE = null, LUNDI = mondayOf(new Date()), SLOTS = [], CAN_EDIT = false, editing = null;
+  let CLASSES = [], CLASSE = null, LUNDI = mondayOf(new Date()), SLOTS = [], PROFS = [], CAN_EDIT = false, editing = null;
 
   // ── Dates (lundi de la semaine, en local) ──
   function iso(d){ return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0'); }
@@ -258,7 +295,85 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--orange)}
     document.querySelectorAll('.cls').forEach(b => b.classList.toggle('on', +b.dataset.id === id));
     history.replaceState(null, '', '?classe=' + id);
     document.getElementById('edt-zone').style.display = '';
+    PROFS = [];
     load();
+    loadProfs(id);
+  }
+
+  // ── Profs de la classe : heures prévues / heures placées cette semaine ──
+  async function loadProfs(id) {
+    document.getElementById('side').innerHTML = '<span class="loader"></span>';
+    try {
+      const c = await apiJSON('GET', '/api/classes/' + id);
+      if (!CLASSE || CLASSE.id !== id) return;   // on a changé de classe entre-temps
+      PROFS = (c.membres || []).filter(m => m.role === 'prof');
+    } catch (e) { PROFS = []; }
+    renderSide(); fillDatalists();
+  }
+  const norm = v => (v || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+  const dur = sl => (mins(sl.heure_fin) - mins(sl.heure_debut)) / 60;
+  const pname = pr => [pr.prenom, pr.nom].filter(Boolean).join(' ');
+  function fh(h) { const m = Math.round(h * 60), H = Math.floor(m / 60), M = m % 60; return M ? H + ' h ' + String(M).padStart(2, '0') : H + ' h'; }
+  // Un cours est au prof dont le nom apparaît dans « Enseignant » ; sinon, sans enseignant, à celui qui a cette matière
+  function profOf(sl) {
+    const pn = norm(sl.prof_nom);
+    if (pn) return PROFS.find(pr => pr.nom && pn.includes(norm(pr.nom))) || null;
+    return PROFS.find(pr => pr.matiere && norm(pr.matiere) === norm(sl.matiere)) || null;
+  }
+  function renderSide() {
+    const el = document.getElementById('side');
+    if (!CLASSE) return;
+    const placed = {}; let orphan = 0, total = 0;
+    SLOTS.forEach(sl => { const pr = profOf(sl), d = dur(sl); total += d; if (pr) placed[pr.id] = (placed[pr.id] || 0) + d; else orphan += d; });
+    let html = '<h4>Profs de la classe</h4><div class="sub2">Heures placées cette semaine / heures prévues</div>';
+    if (!PROFS.length) {
+      html += '<div class="pf"><div class="st">Aucun prof dans cette classe.' + (CAN_EDIT ? ' Ajoute-les depuis la page <a href="proviseur-classes.html" style="color:var(--orange)">Classes</a>.' : '') + '</div></div>';
+    }
+    let prevu = 0;
+    PROFS.forEach(pr => {
+      const h = placed[pr.id] || 0, t = pr.heures_semaine;
+      if (t) prevu += t;
+      let cls = '', st = 'Heures prévues non renseignées', w = h ? 100 : 0;
+      if (t) {
+        w = Math.min(100, h / t * 100);
+        if (Math.abs(h - t) < 0.01) { cls = 'ok'; st = '✓ Complet'; }
+        else if (h > t) { cls = 'over'; st = fh(h - t) + ' de trop'; }
+        else { cls = 'todo'; st = 'Encore ' + fh(t - h) + ' à placer'; }
+      }
+      html += `<div class="pf" data-id="${pr.id}">
+        <div class="top"><span class="n">${esc(pname(pr) || pr.email)}</span><span class="h">${fh(h)}${t ? ' / ' + fh(t) : ''}</span></div>
+        <div class="m">${esc(pr.matiere || 'Matière non renseignée')}</div>
+        <div class="bar"><i class="${cls}" style="width:${w}%"></i></div>
+        <div class="st ${cls}">${st}</div>
+        ${CAN_EDIT ? `<div class="acts"><button class="lnk" onclick="placeFor(${pr.id})">＋ Placer un cours</button><button class="lnk" onclick="editProf(${pr.id})">Modifier</button></div>` : ''}
+      </div>`;
+    });
+    if (PROFS.length) html += `<div class="tot"><span>Total de la semaine</span><span>${fh(total)}${prevu ? ' / ' + fh(prevu) : ''}</span></div>`;
+    if (orphan) html += `<div class="orph">${fh(orphan)} de cours sans prof de la classe : écris le nom du prof dans « Enseignant ».</div>`;
+    el.innerHTML = html;
+  }
+  function placeFor(id) {
+    const pr = PROFS.find(x => x.id === id);
+    openSlot(null, { jour: 0, heure_debut: '08:00', heure_fin: '09:00', matiere: pr.matiere || '', prof_nom: pname(pr) });
+  }
+  function editProf(id) {
+    const pr = PROFS.find(x => x.id === id), box = document.querySelector('.pf[data-id="' + id + '"]');
+    if (box.querySelector('form')) return;
+    box.insertAdjacentHTML('beforeend', `<form onsubmit="saveProf(event, ${id})">
+      <input name="m" placeholder="Matière" value="${esc(pr.matiere || '')}" aria-label="Matière"/>
+      <input name="h" type="number" min="0" max="60" step="0.5" placeholder="h/sem." value="${pr.heures_semaine ?? ''}" aria-label="Heures par semaine"/>
+      <div class="fa"><button type="button" class="btn ghost small" onclick="renderSide()">Annuler</button><button class="btn small">Enregistrer</button></div>
+    </form>`);
+    box.querySelector('input[name=m]').focus();
+  }
+  async function saveProf(ev, id) {
+    ev.preventDefault();
+    const f = ev.target, pr = PROFS.find(x => x.id === id);
+    try {
+      const r = await apiJSON('PUT', '/api/classes/' + CLASSE.id + '/membres/' + id, { matiere: f.m.value, heures_semaine: f.h.value });
+      pr.matiere = r.matiere; pr.heures_semaine = r.heures_semaine;
+      renderSide(); fillDatalists();
+    } catch (e) { alert(e.message); }
   }
   function moveWeek(n){ LUNDI = addDays(LUNDI, 7*n); load(); }
   function goToday(){ LUNDI = mondayOf(new Date()); load(); }
@@ -270,14 +385,14 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--orange)}
       const d = await apiJSON('GET', '/api/classes/' + CLASSE.id + '/emploi-du-temps?semaine=' + LUNDI);
       SLOTS = d.creneaux || [];
       renderGrid(document.getElementById('grid'), SLOTS, CAN_EDIT);
-      fillDatalists();
+      fillDatalists(); renderSide();
     } catch (e) { document.getElementById('grid').innerHTML = '<div class="empty-state" style="color:var(--red)">' + esc(e.message) + '</div>'; }
   }
 
   function fillDatalists() {
-    const u = k => [...new Set(SLOTS.map(s => s[k]).filter(Boolean))].map(v => `<option value="${esc(v)}">`).join('');
-    document.getElementById('dl-matieres').innerHTML = u('matiere');
-    document.getElementById('dl-profs').innerHTML = u('prof_nom');
+    const u = list => [...new Set(list.filter(Boolean))].map(v => `<option value="${esc(v)}">`).join('');
+    document.getElementById('dl-matieres').innerHTML = u(PROFS.map(p => p.matiere).concat(SLOTS.map(s => s.matiere)));
+    document.getElementById('dl-profs').innerHTML = u(PROFS.map(pname).concat(SLOTS.map(s => s.prof_nom)));
   }
 
   // Grille horaire : colonnes Lun→Ven (+ Sam s'il y a cours le samedi)
@@ -299,7 +414,8 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--orange)}
       slots.filter(s => s.jour === j).forEach((s, i) => {
         const top = (mins(s.heure_debut) - H0*60) / 60 * PX, ht = Math.max(18, (mins(s.heure_fin) - mins(s.heure_debut)) / 60 * PX - 2);
         const key = s.id != null ? s.id : 'p' + slots.indexOf(s);
-        html += `<div class="slot" data-key="${key}" style="top:${top}px;height:${ht}px;background:${color(s.matiere)}" title="${esc(s.matiere)} ${esc(s.heure_debut)}–${esc(s.heure_fin)}">
+        const cf = (s.conflits || []).length ? 'Prof déjà pris avec la classe : ' + s.conflits.map(c => c.classe).join(', ') : '';
+        html += `<div class="slot" data-key="${key}" style="top:${top}px;height:${ht}px;background:${color(s.matiere)}" title="${cf ? esc(cf) : esc(s.matiere) + ' ' + esc(s.heure_debut) + '–' + esc(s.heure_fin)}">${cf ? '<span class="cf" aria-label="' + esc(cf) + '">!</span>' : ''}
           <b>${esc(s.matiere)}</b><span class="h">${esc(s.heure_debut)}–${esc(s.heure_fin)}</span>${s.prof_nom || s.salle ? '<br>' + esc([s.prof_nom, s.salle].filter(Boolean).join(' · ')) : ''}</div>`;
       });
       html += '</div>';
@@ -324,7 +440,31 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--orange)}
 
   // ── Ajouter / modifier un cours ──
   let JOUR_SEL = 0;
-  function setJour(j){ JOUR_SEL = j; document.querySelectorAll('#s-jour button').forEach(b => b.classList.toggle('on', +b.dataset.j === j)); }
+  function setJour(j){ JOUR_SEL = j; document.querySelectorAll('#s-jour button').forEach(b => b.classList.toggle('on', +b.dataset.j === j)); checkConflit(); }
+  // Le prof a-t-il déjà cours dans une autre classe sur ce créneau ?
+  let CONFLITS = [], cfTimer = null, cfSeq = 0;
+  function showConflit(list) {
+    CONFLITS = list;
+    const prof = document.getElementById('s-prof').value.trim();
+    document.getElementById('s-warn-txt').innerHTML = list.length
+      ? '<b>Prof déjà pris</b> avec la classe : ' + list.map(c => '<b>' + esc(c.classe) + '</b> (' + esc(c.heure_debut) + '–' + esc(c.heure_fin) + ')').join(', ')
+        + (prof ? '<br><span style="color:var(--muted)">' + esc(prof) + ' ne peut pas être dans deux classes en même temps.</span>' : '')
+      : '';
+    document.getElementById('s-warn').classList.toggle('show', list.length > 0);
+  }
+  function checkConflit() {
+    clearTimeout(cfTimer);
+    cfTimer = setTimeout(async () => {
+      const prof = document.getElementById('s-prof').value.trim(), hd = document.getElementById('s-debut').value, hf = document.getElementById('s-fin').value;
+      if (!CLASSE || !prof || !hd || !hf || hf <= hd) return showConflit([]);
+      const seq = ++cfSeq;
+      try {
+        const q = new URLSearchParams({ semaine: LUNDI, jour: JOUR_SEL, debut: hd, fin: hf, prof });
+        const r = await apiJSON('GET', '/api/classes/' + CLASSE.id + '/emploi-du-temps/conflits?' + q);
+        if (seq === cfSeq) showConflit(r.conflits || []);
+      } catch (e) { /* vérification indicative : on ne bloque pas la saisie */ }
+    }, 250);
+  }
   function openSlot(slot, preset) {
     editing = slot || null;
     const s = slot || preset || { jour: 0, heure_debut: '08:00', heure_fin: '09:00' };
@@ -340,8 +480,17 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--orange)}
     document.getElementById('s-del').style.display = slot ? '' : 'none';
     document.getElementById('ov-slot').classList.add('show');
     document.getElementById('s-matiere').focus();
+    showConflit([]);
+    ['s-prof', 's-debut', 's-fin'].forEach(id => document.getElementById(id).oninput = checkConflit);
+    checkConflit();
+    document.getElementById('s-prof').onchange = function () {
+      const pr = PROFS.find(x => norm(pname(x)) === norm(this.value));
+      const m = document.getElementById('s-matiere');
+      if (pr && pr.matiere && !m.value.trim()) m.value = pr.matiere;
+    };
   }
   async function saveSlot() {
+    if (CONFLITS.length && !(await uiConfirm('Ce prof a déjà cours avec ' + CONFLITS.map(c => c.classe).join(', ') + ' à ce moment-là. Enregistrer quand même ?', 'Enregistrer quand même'))) return;
     const body = { jour: JOUR_SEL, semaine: LUNDI,
       matiere: document.getElementById('s-matiere').value.trim(),
       heure_debut: document.getElementById('s-debut').value, heure_fin: document.getElementById('s-fin').value,
@@ -411,7 +560,8 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--orange)}
     const box = document.getElementById('ia-mat'); box.innerHTML = '';
     const agg = {};
     SLOTS.forEach(s => { const a = agg[s.matiere] = agg[s.matiere] || { matiere: s.matiere, heures: 0, prof: s.prof_nom || '', salle: s.salle || '' }; a.heures += (mins(s.heure_fin) - mins(s.heure_debut)) / 60; });
-    const list = Object.values(agg);
+    const prevus = PROFS.filter(p => p.matiere && p.heures_semaine).map(p => ({ matiere: p.matiere, heures: p.heures_semaine, prof: pname(p), salle: (agg[p.matiere] || {}).salle || '' }));
+    const list = prevus.concat(Object.values(agg).filter(a => !prevus.some(p => norm(p.matiere) === norm(a.matiere))));   // heures prévues d'abord, puis les autres matières de la semaine
     (list.length ? list : [{}, {}, {}]).forEach(addMat);
     backIA();
     document.getElementById('ov-ia').classList.add('show');
