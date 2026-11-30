@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<script src="config.js"></script>
+<script src="ui-dialog.js?v=202611303"></script>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>LettrePro — Créer des comptes</title>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap" rel="stylesheet"/>
+<link rel="stylesheet" href="theme.css?v=202611303"/>
+<script src="theme.js?v=202611303"></script>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{--bg:#0F0D0A;--surface:#1A1612;--card:#231E17;--border:#3A2F22;--orange:#C2501A;--orange-glow:color-mix(in srgb, var(--orange) 15%, transparent);--text:#F5F0E8;--muted:#9A8A78;--green:#5CDB95;--red:#FF6B6B;--blue:#5B9BD5}
+body{background:var(--bg);color:var(--text);font-family:'Figtree',sans-serif;min-height:100vh}
+nav{display:flex;align-items:center;justify-content:space-between;padding:1rem 2rem;border-bottom:1px solid var(--border);background:var(--surface);position:sticky;top:0;z-index:100;flex-wrap:wrap;gap:.75rem}
+.nav-logo{font-weight:800;font-size:1.2rem;color:var(--text);text-decoration:none}
+.nav-logo span{color:#E8692A}
+.nav-tag{font-size:.7rem;font-weight:700;text-transform:uppercase;letter-spacing:.06em;background:var(--orange-glow);border:1px solid color-mix(in srgb, var(--orange) 40%, transparent);color:var(--orange);padding:.2rem .6rem;border-radius:999px;margin-left:.5rem}
+.back-link{color:var(--muted);text-decoration:none;font-size:.82rem}
+.wrap{max-width:1040px;margin:0 auto;padding:2rem}
+.page-header h1{font-weight:800;font-size:1.6rem;margin-bottom:.25rem;display:flex;align-items:center;gap:.5rem}
+.page-header h1 img{width:30px;height:30px}
+.page-header p{color:var(--muted);font-size:.9rem;max-width:700px;line-height:1.5}
+.msg{padding:1rem 1.25rem;border-radius:10px;font-size:.9rem;margin:1rem 0;display:none}
+.msg.error{background:rgba(220,50,50,.1);border:1px solid rgba(220,50,50,.3);color:var(--red);display:block}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:1.3rem 1.4rem;margin-top:1.1rem}
+.card h2{font-size:1.05rem;font-weight:800;display:flex;align-items:center;gap:.55rem;margin-bottom:.3rem}
+.card h2 i{font-style:normal;width:26px;height:26px;border-radius:50%;background:var(--orange);color:#fff;font-size:.8rem;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.card .sub{color:var(--muted);font-size:.85rem;margin-bottom:1rem;line-height:1.45}
+.card.off{opacity:.45;pointer-events:none}
+label{display:block;font-size:.78rem;font-weight:600;color:var(--muted);margin:0 0 .35rem}
+input,select,textarea{width:100%;background:var(--card);border:1px solid var(--border);border-radius:9px;padding:.6rem .8rem;color:var(--text);font-family:'Figtree',sans-serif;font-size:.9rem;margin-bottom:.9rem}
+textarea{min-height:150px;resize:vertical;font-family:ui-monospace,Consolas,monospace;font-size:.84rem}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--orange)}
+.btn{border:none;border-radius:9px;padding:.6rem 1.2rem;font-size:.88rem;font-weight:700;cursor:pointer;font-family:'Figtree',sans-serif;background:var(--orange);color:#fff}
+.btn:disabled{opacity:.5;cursor:wait}
+.btn.ghost{background:transparent;border:1px solid var(--border);color:var(--text)}
+.btn.small{padding:.4rem .8rem;font-size:.8rem}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:.8rem}
+.loader{display:inline-block;width:16px;height:16px;border:2px solid var(--border);border-top-color:var(--orange);border-radius:50%;animation:spin .7s linear infinite;vertical-align:middle}
+@keyframes spin{to{transform:rotate(360deg)}}
+.formats{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:.6rem;margin-bottom:.9rem}
+.fmt{border:2px solid var(--border);background:var(--card);border-radius:12px;padding:.75rem .85rem;cursor:pointer;text-align:left;color:var(--text);font-family:inherit}
+.fmt b{display:block;font-size:.82rem;margin-bottom:.25rem}
+.fmt code{font-size:.84rem;color:var(--orange);word-break:break-all}
+.fmt.on{border-color:var(--orange);background:var(--orange-glow)}
+.exemple{display:flex;gap:1rem;align-items:center;flex-wrap:wrap;background:var(--orange-glow);border:1px dashed color-mix(in srgb, var(--orange) 50%, transparent);border-radius:12px;padding:.9rem 1rem;margin-bottom:1rem;font-size:.88rem}
+.exemple .k{color:var(--muted);font-size:.74rem;font-weight:700;text-transform:uppercase;letter-spacing:.05em}
+.exemple code{font-size:.92rem;font-weight:700}
+.tbl{width:100%;border-collapse:collapse;font-size:.84rem}
+.tbl th{text-align:left;color:var(--muted);font-size:.72rem;text-transform:uppercase;letter-spacing:.04em;padding:.4rem .35rem;border-bottom:1px solid var(--border)}
+.tbl td{padding:.3rem .35rem;border-bottom:1px solid var(--border);vertical-align:top}
+.tbl input{margin:0;padding:.4rem .5rem;font-size:.82rem}
+.tbl tr.bad td{background:color-mix(in srgb, var(--red) 8%, transparent)}
+.tbl .err{color:var(--red);font-size:.74rem;margin-top:.2rem}
+.tbl .x{background:none;border:none;color:var(--muted);cursor:pointer;font-size:1rem;padding:.35rem}
+.need{border-color:var(--red)!important}
+.tbl-wrap{overflow-x:auto}
+.done{text-align:center;padding:1.6rem 1rem}
+.done .big{font-size:2.4rem}
+.done h3{font-size:1.2rem;font-weight:800;margin:.5rem 0}
+.done p{color:var(--muted);font-size:.9rem;line-height:1.5;max-width:560px;margin:0 auto 1.1rem}
+@media(max-width:700px){.wrap{padding:1.1rem}nav{padding:.8rem 1.1rem}.row{grid-template-columns:1fr}}
+</style>
+<link rel="stylesheet" href="etab-ui.css?v=202611303"/>
+</head>
+<body>
+<nav>
+  <div><a href="proviseur-dashboard.html" class="nav-logo">Lettre<span>Pro</span></a><span class="nav-tag">Établissement</span></div>
+  <div><a href="proviseur-roles.html" class="back-link">← Rôles & membres</a></div>
+</nav>
+<div class="wrap">
+  <div class="page-header">
+    <h1><img src="icons/menu/compte.svg" alt=""/> Créer des comptes</h1>
+    <p>Colle la liste de tes élèves (ou de ton personnel), l'assistant la met en forme, propose les adresses de connexion et génère un mot de passe provisoire pour chacun. Les comptes seront utilisables une fois activés par LettrePro.</p>
+  </div>
+  <div class="msg" id="msg"></div>
+
+  <div id="assistant">
+    <!-- 1. La liste -->
+    <div class="card">
+      <h2><i>1</i> La liste des personnes</h2>
+      <div class="sub">N'importe quel format : copie d'un tableau, liste, export de Pronote… ou une photo de la feuille. Ajoute la <b>date de naissance</b> des élèves et l'<b>email d'un parent</b> pour les moins de 15 ans, si tu les as.</div>
+      <textarea id="liste" placeholder="DUPONT Jean   12/04/2010&#10;Martin-Lefèvre Chloé, née le 03/03/2013, mère : c.lefevre@gmail.com&#10;BENALI Yanis   2009-11-20"></textarea>
+      <div class="row">
+        <div><label>Ou une photo de la liste (facultatif)</label><input type="file" id="photo" accept="image/*"/></div>
+        <div style="display:flex;align-items:flex-end;gap:.5rem;padding-bottom:.9rem">
+          <button class="btn" id="btn-ia" onclick="analyser()">✨ Lire la liste avec l'IA</button>
+          <button class="btn ghost small" onclick="ajouterLigne()">＋ Ajouter à la main</button>
+        </div>
+      </div>
+      <div id="ia-note" style="color:var(--muted);font-size:.82rem"></div>
+    </div>
+
+    <!-- 2. Rôle, classe, format -->
+    <div class="card off" id="c2">
+      <h2><i>2</i> Rôle, classe et adresses de connexion</h2>
+      <div class="sub">Chaque personne se connectera avec une adresse construite à partir de son nom. Ce n'est pas une vraie boîte mail : elle sert seulement d'identifiant.</div>
+      <div class="row">
+        <div><label>Rôle de ces comptes</label><select id="role" onchange="majTout()"></select></div>
+        <div><label>Classe (facultatif)</label><select id="classe" onchange="majDomaine();majTout()"></select></div>
+      </div>
+      <label>Format de l'adresse</label>
+      <div class="formats" id="formats"></div>
+      <div class="row">
+        <div><label>Fin de l'adresse (après le @)</label><input id="domaine" oninput="majTout()" placeholder="gamingcampus.b1gd"/></div>
+        <div id="dom-warn" style="color:var(--red);font-size:.8rem;padding-top:1.6rem"></div>
+      </div>
+      <div class="exemple" id="exemple"></div>
+    </div>
+
+    <!-- 3. Vérifier -->
+    <div class="card off" id="c3">
+      <h2><i>3</i> Vérifie avant de créer</h2>
+      <div class="sub">Tu peux corriger chaque case. Les cases en rouge sont obligatoires.</div>
+      <div class="tbl-wrap"><table class="tbl"><thead><tr><th>Prénom</th><th>Nom</th><th id="th-dn">Date de naissance</th><th id="th-ep">Email d'un parent</th><th>Adresse de connexion</th><th></th></tr></thead><tbody id="rows"></tbody></table></div>
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:1rem;flex-wrap:wrap;margin-top:1rem">
+        <span id="compte" style="color:var(--muted);font-size:.86rem"></span>
+        <button class="btn" id="btn-creer" onclick="creer()">Créer les comptes</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="card" id="resultat" style="display:none"></div>
+</div>
+
+<script>
+  const API_BASE = window.API_BASE;
+  if (!localStorage.getItem('lp_token')) location.href = 'login.html';
+  async function apiJSON(method, path, body) {
+    const res = await fetch(API_BASE + path, { method, headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + localStorage.getItem('lp_token') }, body: body ? JSON.stringify(body) : undefined });
+    if (res.status === 401) { location.href = 'login.html'; throw new Error('Session expirée'); }
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) { const e = new Error(data.error || ('Erreur ' + res.status)); e.data = data; throw e; }
+    return data;
+  }
+  function esc(s){return String(s??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');}
+  function showError(t){ const m = document.getElementById('msg'); m.className = 'msg error'; m.textContent = t; }
+
+  // Sans accents ni espaces : « Martin-Lefèvre » -> « martinlefevre »
+  const slug = s => (s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]/g, '');
+  // « Bachelor 1 Game Design » -> « b1gd »
+  const abrev = s => (s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().split(/[^a-z0-9]+/).filter(Boolean).map(w => /^\d+$/.test(w) ? w : w[0]).join('');
+  const FORMATS = [
+    { id: 'inom',   t: 'Initiale + nom',  f: p => (slug(p.prenom)[0] || '') + slug(p.nom) },
+    { id: 'pnom',   t: 'Prénom.nom',      f: p => slug(p.prenom) + '.' + slug(p.nom) },
+    { id: 'nomp',   t: 'Nom.prénom',      f: p => slug(p.nom) + '.' + slug(p.prenom) },
+    { id: 'nomi',   t: 'Nom + initiale',  f: p => slug(p.nom) + (slug(p.prenom)[0] || '') },
+  ];
+  // Fins d'adresse qui ressemblent à de vrais domaines : à éviter (les emails partiraient chez quelqu'un d'autre)
+  const VRAIS = ['fr','com','net','org','eu','be','ch','io','app','dev','info','pro','me','co','biz','edu','gouv','online','site'];
+  let ETAB = '', ROLES = [], CLASSES = [], ROWS = [], FMT = 'inom', ERREURS = {};
+
+  async function init() {
+    try {
+      const me = await apiJSON('GET', '/api/etablissement/me');
+      if (!me.role.est_proviseur && !(me.permissions || []).includes('gerer_membres')) {
+        document.getElementById('assistant').innerHTML = '';
+        return showError('Seuls le chef d\'établissement et les personnes qui gèrent les membres peuvent créer des comptes.');
+      }
+      ETAB = me.etablissement.nom;
+      [ROLES, CLASSES] = await Promise.all([apiJSON('GET', '/api/etablissement/roles'), apiJSON('GET', '/api/etablissement/classes').catch(() => [])]);
+    } catch (e) { return showError(e.message); }
+    ROLES = ROLES.filter(r => !r.est_proviseur);
+    const el = ROLES.find(r => /l[eè]ve/i.test(r.nom));
+    document.getElementById('role').innerHTML = ROLES.map(r => `<option value="${r.id}" ${el && r.id === el.id ? 'selected' : ''}>${esc(r.nom)}</option>`).join('');
+    document.getElementById('classe').innerHTML = '<option value="">Aucune classe</option>' + CLASSES.map(c => `<option value="${c.id}">${esc(c.nom)}</option>`).join('');
+    majDomaine();
+    renderFormats();
+  }
+  const estEleve = () => /l[eè]ve/i.test((ROLES.find(r => r.id == document.getElementById('role').value) || {}).nom || '');
+  function majDomaine() {
+    const c = CLASSES.find(x => x.id == document.getElementById('classe').value);
+    document.getElementById('domaine').value = slug(ETAB) + '.' + (c ? abrev(c.nom) : 'lettrepro');
+  }
+  function renderFormats() {
+    const p = ROWS[0] || { prenom: 'Jean', nom: 'Dupont' }, dom = domaine();
+    document.getElementById('formats').innerHTML = FORMATS.map(f =>
+      `<button type="button" class="fmt ${f.id === FMT ? 'on' : ''}" onclick="FMT='${f.id}';majTout()"><b>${f.t}</b><code>${esc(f.f(p))}@${esc(dom)}</code></button>`).join('');
+  }
+  const domaine = () => (document.getElementById('domaine').value || '').toLowerCase().replace(/[^a-z0-9.-]/g, '').replace(/^\.+|\.+$/g, '');
+  function exemplePwd() {
+    const a = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789!#$%&*?@-_+=', v = new Uint32Array(15);
+    crypto.getRandomValues(v); return [...v].map(x => a[x % a.length]).join('');
+  }
+  // Adresses : format choisi, et un numéro si deux personnes tombent sur la même
+  function calculerAdresses() {
+    const f = FORMATS.find(x => x.id === FMT), dom = domaine(), pris = {};
+    ROWS.forEach(r => { if (r.emailManuel) pris[r.email] = 1; });   // adresses tapées à la main : gardées telles quelles
+    ROWS.forEach(r => {
+      if (r.emailManuel) return;
+      let base = f.f(r) || 'compte', e = base + '@' + dom, n = 2;
+      while (pris[e]) e = base + (n++) + '@' + dom;
+      r.email = e; pris[e] = 1;
+    });
+  }
+  function age(dn) { if (!dn) return null; const d = new Date(dn), t = new Date(); let a = t.getFullYear() - d.getFullYear(); if (t < new Date(t.getFullYear(), d.getMonth(), d.getDate())) a--; return a; }
+
+  function majTout() {
+    if (!ROWS.length) return;
+    calculerAdresses(); renderFormats();
+    const dom = domaine(), last = dom.split('.').pop();
+    document.getElementById('dom-warn').textContent = !dom.includes('.') ? 'Mets au moins un point, par exemple ecole.classe.'
+      : VRAIS.includes(last) ? '⚠️ « .' + last + ' » est une vraie extension internet : choisis plutôt une fin inventée (le nom de la classe par exemple).' : '';
+    const p = ROWS[0];
+    document.getElementById('exemple').innerHTML = `<div><div class="k">Exemple</div>${esc(p.prenom)} ${esc(p.nom)}</div>
+      <div><div class="k">Se connecte avec</div><code>${esc(p.email)}</code></div>
+      <div><div class="k">Mot de passe provisoire</div><code>${esc(exemplePwd())}</code></div>
+      <div style="color:var(--muted);font-size:.8rem;max-width:260px">15 caractères aléatoires, différents pour chacun. À changer obligatoirement à la 1re connexion.</div>`;
+    renderRows();
+  }
+  function renderRows() {
+    const el = estEleve();
+    document.getElementById('th-dn').style.display = document.getElementById('th-ep').style.display = el ? '' : 'none';
+    document.getElementById('rows').innerHTML = ROWS.map((r, i) => {
+      const a = age(r.date_naissance), needEp = el && a !== null && a < 15 && !r.email_parent, needDn = el && !r.date_naissance;
+      return `<tr class="${ERREURS[i] ? 'bad' : ''}">
+        <td><input value="${esc(r.prenom)}" oninput="ROWS[${i}].prenom=this.value;majTout()"/></td>
+        <td><input value="${esc(r.nom)}" oninput="ROWS[${i}].nom=this.value;majTout()"/></td>
+        ${el ? `<td><input type="date" class="${needDn ? 'need' : ''}" value="${esc(r.date_naissance || '')}" onchange="ROWS[${i}].date_naissance=this.value;renderRows()"/></td>
+        <td><input type="email" class="${needEp ? 'need' : ''}" placeholder="${a !== null && a < 15 ? 'obligatoire (− de 15 ans)' : 'facultatif'}" value="${esc(r.email_parent || '')}" onchange="ROWS[${i}].email_parent=this.value;renderRows()"/></td>` : ''}
+        <td><input value="${esc(r.email)}" onchange="ROWS[${i}].email=this.value.trim().toLowerCase();ROWS[${i}].emailManuel=true"/>${ERREURS[i] ? `<div class="err">${esc(ERREURS[i])}</div>` : ''}</td>
+        <td><button class="x" title="Retirer" aria-label="Retirer cette personne" onclick="ROWS.splice(${i},1);ERREURS={};majTout();majEtapes()">✕</button></td></tr>`;
+    }).join('');
+    document.getElementById('compte').textContent = ROWS.length + ' compte' + (ROWS.length > 1 ? 's' : '') + ' à créer';
+    document.getElementById('btn-creer').textContent = 'Créer ' + ROWS.length + ' compte' + (ROWS.length > 1 ? 's' : '');
+  }
+  function majEtapes() { ['c2', 'c3'].forEach(id => document.getElementById(id).classList.toggle('off', !ROWS.length)); }
+  function ajouterLigne() { ROWS.push({ prenom: '', nom: '', date_naissance: '', email_parent: '' }); majEtapes(); majTout(); }
+
+  function lirePhoto() {
+    return new Promise(res => {
+      const f = document.getElementById('photo').files[0];
+      if (!f) return res(null);
+      if (f.size > 5 * 1024 * 1024) { alert('Photo trop lourde (5 Mo max).'); return res(null); }
+      const r = new FileReader(); r.onload = () => res(r.result); r.onerror = () => res(null); r.readAsDataURL(f);
+    });
+  }
+  async function analyser() {
+    const texte = document.getElementById('liste').value, photo = await lirePhoto();
+    if (!texte.trim() && !photo) return alert('Colle d\'abord la liste ou ajoute une photo.');
+    const b = document.getElementById('btn-ia'); b.disabled = true; b.innerHTML = '<span class="loader"></span> Lecture en cours…';
+    try {
+      const r = await apiJSON('POST', '/api/etablissement/comptes/analyser', { texte, photo });
+      ROWS = r.personnes.map(p => ({ prenom: p.prenom, nom: p.nom, date_naissance: p.date_naissance || '', email_parent: p.email_parent || '' }));
+      ERREURS = {};
+      // Si toute la liste est dans une même classe existante, on la sélectionne
+      const cl = [...new Set(r.personnes.map(p => slug(p.classe)).filter(Boolean))];
+      const c = cl.length === 1 && CLASSES.find(x => slug(x.nom) === cl[0] || abrev(x.nom) === cl[0]);
+      if (c) { document.getElementById('classe').value = c.id; majDomaine(); }
+      document.getElementById('ia-note').textContent = '✓ ' + ROWS.length + ' personne' + (ROWS.length > 1 ? 's' : '') + ' trouvée' + (ROWS.length > 1 ? 's' : '') + (r.remarques ? ' · ' + r.remarques : '');
+      majEtapes(); majTout();
+      document.getElementById('c2').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    } catch (e) { alert(e.message); }
+    finally { b.disabled = false; b.textContent = '✨ Lire la liste avec l\'IA'; }
+  }
+
+  async function creer() {
+    if (!ROWS.length) return;
+    const role = ROLES.find(r => r.id == document.getElementById('role').value);
+    const classe = CLASSES.find(c => c.id == document.getElementById('classe').value);
+    if (!(await uiConfirm('Créer ' + ROWS.length + ' compte(s) « ' + role.nom + ' »' + (classe ? ' en ' + classe.nom : '') + ' ?\nIls seront utilisables une fois activés par LettrePro.', 'Créer'))) return;
+    const b = document.getElementById('btn-creer'); b.disabled = true; b.innerHTML = '<span class="loader"></span> Création…';
+    try {
+      const r = await apiJSON('POST', '/api/etablissement/comptes/creer', {
+        role_id: role.id, classe_id: classe ? classe.id : null,
+        comptes: ROWS.map(x => ({ prenom: x.prenom, nom: x.nom, email: x.email, date_naissance: x.date_naissance || null, email_parent: x.email_parent || null }))
+      });
+      FICHIER = r.fichier;
+      document.getElementById('assistant').style.display = 'none';
+      const res = document.getElementById('resultat'); res.style.display = '';
+      res.innerHTML = `<div class="done"><div class="big">✅</div><h3>${r.nb} compte${r.nb > 1 ? 's' : ''} créé${r.nb > 1 ? 's' : ''}</h3>
+        <p>Ils sont <b>en attente d'activation par LettrePro</b>. Télécharge maintenant le fichier des identifiants pour les distribuer : chacun devra choisir son propre mot de passe à sa première connexion.<br>
+        Le fichier reste aussi disponible dans la discussion du personnel, uniquement pour le chef d'établissement et les personnes qui gèrent les membres.</p>
+        <button class="btn" onclick="telecharger(${r.lot_id})">⬇ Télécharger les identifiants</button>
+        <a class="btn ghost" href="discussion.html" style="text-decoration:none;margin-left:.4rem">Voir la discussion</a>
+        <button class="btn ghost" onclick="location.reload()" style="margin-left:.4rem">Créer d'autres comptes</button></div>`;
+    } catch (e) {
+      ERREURS = {};
+      (e.data && e.data.erreurs || []).forEach(x => { ERREURS[x.ligne] = x.erreur; });
+      renderRows();
+      alert(e.message);
+    } finally { b.disabled = false; renderRows(); }
+  }
+  let FICHIER = null;
+  function telecharger(lot) {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([FICHIER], { type: 'text/csv;charset=utf-8' }));
+    a.download = 'identifiants-' + slug(ETAB) + '-lot-' + lot + '.csv';
+    a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  }
+  init();
+</script>
+<script src="etab-menu.js?v=202611303"></script>
+<script src="annonces-badge.js?v=202611303"></script>
+</body>
+</html>

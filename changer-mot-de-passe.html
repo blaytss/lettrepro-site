@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<script src="config.js"></script>
+<script src="ui-dialog.js?v=202611303"></script>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>LettrePro — Choisis ton mot de passe</title>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap" rel="stylesheet"/>
+<link rel="stylesheet" href="theme.css?v=202611303"/>
+<script src="theme.js?v=202611303"></script>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{--bg:#FBF7F2;--surface:#FFFFFF;--card:#F8F1E8;--border:#EADFD2;--orange:#C2501A;--text:#22190F;--muted:#76695A;--green:#1E9E5F;--red:#CF4141}
+body{background:var(--bg);color:var(--text);font-family:'Figtree',sans-serif;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:1.5rem}
+.box{background:var(--surface);border:1px solid var(--border);border-radius:20px;padding:2rem 1.8rem;width:min(440px,100%);box-shadow:0 12px 40px rgba(0,0,0,.12)}
+.logo{font-weight:800;font-size:1.25rem;margin-bottom:1.2rem}
+.logo span{color:#E8692A}
+h1{font-size:1.4rem;font-weight:800;margin-bottom:.4rem}
+p.sub{color:var(--muted);font-size:.9rem;line-height:1.5;margin-bottom:1.3rem}
+label{display:block;font-size:.8rem;font-weight:700;color:var(--muted);margin-bottom:.35rem}
+input{width:100%;background:var(--card);border:1px solid var(--border);border-radius:10px;padding:.7rem .85rem;color:var(--text);font:inherit;font-size:.95rem;margin-bottom:1rem}
+input:focus{outline:none;border-color:var(--orange)}
+.regles{list-style:none;font-size:.82rem;margin:-.4rem 0 1.2rem;display:grid;gap:.25rem}
+.regles li{color:var(--muted)}
+.regles li.ok{color:var(--green)}
+.regles li::before{content:'○ '}
+.regles li.ok::before{content:'✓ '}
+.btn{width:100%;border:none;border-radius:11px;padding:.8rem;font:700 .95rem 'Figtree',sans-serif;background:var(--orange);color:#fff;cursor:pointer}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.err{color:var(--red);font-size:.86rem;margin-bottom:.9rem;display:none}
+.out{display:block;text-align:center;margin-top:1rem;color:var(--muted);font-size:.82rem}
+</style>
+</head>
+<body>
+<div class="box">
+  <div class="logo">Lettre<span>Pro</span></div>
+  <h1>🔐 Choisis ton mot de passe</h1>
+  <p class="sub">Ton compte a été créé par ton établissement avec un mot de passe provisoire. Pour ta sécurité, remplace-le par un mot de passe que toi seul connais. Tu ne pourras rien faire d'autre avant.</p>
+  <div class="err" id="err" role="alert"></div>
+  <label for="actuel">Mot de passe provisoire (celui de ta fiche)</label>
+  <input type="password" id="actuel" autocomplete="current-password"/>
+  <label for="nouveau">Nouveau mot de passe</label>
+  <input type="password" id="nouveau" autocomplete="new-password" oninput="verifier()"/>
+  <label for="confirme">Confirme le nouveau mot de passe</label>
+  <input type="password" id="confirme" autocomplete="new-password" oninput="verifier()"/>
+  <ul class="regles">
+    <li id="r-long">Au moins 10 caractères</li>
+    <li id="r-mix">Des lettres et au moins un chiffre</li>
+    <li id="r-diff">Différent du mot de passe provisoire</li>
+    <li id="r-same">Les deux saisies sont identiques</li>
+  </ul>
+  <button class="btn" id="btn" onclick="valider()" disabled>Enregistrer mon mot de passe</button>
+  <a href="#" class="out" onclick="localStorage.removeItem('lp_token');location.href='login.html';return false">Se déconnecter</a>
+</div>
+<script>
+  if (!localStorage.getItem('lp_token')) location.href = 'login.html';
+  const $ = id => document.getElementById(id);
+  function verifier() {
+    const a = $('actuel').value, n = $('nouveau').value, c = $('confirme').value;
+    const r = { long: n.length >= 10, mix: /[a-zA-Z]/.test(n) && /\d/.test(n), diff: !!n && n !== a, same: !!n && n === c };
+    Object.keys(r).forEach(k => $('r-' + k).classList.toggle('ok', r[k]));
+    $('btn').disabled = !Object.values(r).every(Boolean) || !a;
+  }
+  $('actuel').oninput = verifier;
+  async function valider() {
+    const err = $('err'); err.style.display = 'none';
+    $('btn').disabled = true; $('btn').textContent = 'Enregistrement…';
+    try {
+      const res = await fetch(window.API_BASE + '/api/account/password', { method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + localStorage.getItem('lp_token') },
+        body: JSON.stringify({ current: $('actuel').value, new: $('nouveau').value }) });
+      const d = await res.json().catch(() => ({}));
+      if (res.status === 401 && !d.error) { location.href = 'login.html'; return; }
+      if (!res.ok) throw new Error(d.error || 'Erreur ' + res.status);
+      localStorage.setItem('lp_token', d.token);   // les anciennes sessions sont fermées : nouveau jeton
+      alert('✓ Mot de passe enregistré. Bienvenue !');
+      setTimeout(() => { location.href = 'dashboard.html'; }, 900);
+    } catch (e) {
+      err.textContent = e.message; err.style.display = 'block';
+      $('btn').textContent = 'Enregistrer mon mot de passe'; verifier();
+    }
+  }
+</script>
+</body>
+</html>

@@ -6,6 +6,19 @@
    suit le mode clair/sombre et la couleur choisie.
    ══════════════════════════════════════════════════════════════ */
 (function () {
+  // Mot de passe provisoire pas encore changé : le serveur refuse tout -> page dédiée
+  if (window.fetch && !/changer-mot-de-passe\.html$/.test(location.pathname)) {
+    var _fetch = window.fetch;
+    window.fetch = function () {
+      return _fetch.apply(this, arguments).then(function (res) {
+        if (res.status === 403) {
+          res.clone().json().then(function (d) { if (d && d.must_change_password) location.href = 'changer-mot-de-passe.html'; }).catch(function () {});
+        }
+        return res;
+      });
+    };
+  }
+
   var css =
     '.uid-stack{position:fixed;top:78px;left:50%;transform:translateX(-50%);z-index:3000;display:flex;flex-direction:column;gap:.6rem;width:min(440px,calc(100vw - 2rem));pointer-events:none}' +
     '.uid-toast{pointer-events:auto;display:flex;gap:.75rem;align-items:flex-start;background:var(--surface,#fff);color:var(--text,#22190F);border:1px solid var(--border,#EADFD2);border-left:4px solid var(--uid-c);border-radius:14px;padding:.85rem 1rem;box-shadow:0 12px 34px rgba(0,0,0,.22);font:500 .92rem/1.45 Figtree,system-ui,sans-serif;animation:uid-in .22s ease}' +

@@ -2,12 +2,13 @@
 <html lang="fr">
 <head>
 <script src="config.js"></script>
+<script src="ui-dialog.js?v=202611303"></script>
 <meta charset="UTF-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
 <title>LettrePro — Établissements (Super Admin)</title>
 <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap" rel="stylesheet"/>
-<link rel="stylesheet" href="theme.css?v=202611302"/>
-<script src="theme.js?v=202611302"></script>
+<link rel="stylesheet" href="theme.css?v=202611303"/>
+<script src="theme.js?v=202611303"></script>
 <style>
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
 :root{--bg:#0F0D0A;--surface:#1A1612;--card:#231E17;--border:#3A2F22;--orange: #C2501A;--orange-glow:rgba(232,105,42,0.15);--text:#F5F0E8;--muted:#9A8A78;--green:#5CDB95;--red:#FF6B6B;--gold:#FFB400;--blue:#5B9BD5}
@@ -39,7 +40,7 @@ input:focus{outline:none;border-color:var(--orange)}
 @keyframes spin{to{transform:rotate(360deg)}}
 @media(max-width:700px){.grid2{grid-template-columns:1fr}.wrap{padding:1.25rem}nav{padding:.8rem 1.1rem}}
 </style>
-<link rel="stylesheet" href="etab-ui.css?v=202611302"/>
+<link rel="stylesheet" href="etab-ui.css?v=202611303"/>
 </head>
 <body>
 <nav>
@@ -62,6 +63,8 @@ input:focus{outline:none;border-color:var(--orange)}
     </div>
     <button class="btn" onclick="createEtab()">Créer l'établissement</button>
   </div>
+  <div class="section-title">Comptes à activer</div>
+  <div id="lots"><p style="color:var(--muted)"><span class="loader"></span> Chargement…</p></div>
   <div class="section-title">Établissements existants</div>
   <div id="list"><p style="color:var(--muted)"><span class="loader"></span> Chargement…</p></div>
 </div>
@@ -113,6 +116,26 @@ input:focus{outline:none;border-color:var(--orange)}
       loadList();
     } catch (err) { msg.className = 'msg error'; msg.textContent = err.message; }
   }
+  // Comptes créés en masse par les établissements : rien ne marche tant que tu ne les actives pas
+  async function loadLots() {
+    const el = document.getElementById('lots');
+    try {
+      const lots = await apiJSON('GET', '/api/admin/lots-a-activer');
+      el.innerHTML = lots.length ? lots.map(l => `<div class="card"><div style="display:flex;justify-content:space-between;gap:1rem;flex-wrap:wrap;align-items:center">
+        <div><div style="font-weight:700;font-size:1.02rem">${esc(l.etab_nom)} · ${l.nb} compte(s) « ${esc(l.role_nom || '')} »${l.classe_nom ? ' en ' + esc(l.classe_nom) : ''}</div>
+          <div style="color:var(--muted);font-size:.82rem;margin-top:.2rem">Créés par ${esc(((l.prenom || '') + ' ' + (l.nom || '')).trim())} le ${esc((l.created_at || '').slice(0, 16).replace('T', ' '))}</div>
+          <details style="margin-top:.4rem;font-size:.84rem"><summary style="cursor:pointer;color:var(--muted)">Voir les comptes</summary>
+            <div style="margin-top:.4rem;display:grid;gap:.15rem">${l.comptes.map(c => esc(c.prenom + ' ' + c.nom) + ' · <span style="color:var(--muted)">' + esc(c.email) + '</span>').join('<br>')}</div></details></div>
+        <button class="btn" onclick="activerLot(${l.id}, ${l.nb})">Activer les ${l.nb} compte(s)</button></div></div>`).join('')
+        : '<p style="color:var(--muted)">Aucun compte en attente d\'activation.</p>';
+    } catch (err) { el.innerHTML = '<p style="color:var(--red)">' + esc(err.message) + '</p>'; }
+  }
+  async function activerLot(id, nb) {
+    if (!(await uiConfirm('Activer ces ' + nb + ' compte(s) ? Ils pourront se connecter avec leur mot de passe provisoire, puis devront le changer.', 'Activer'))) return;
+    try { await apiJSON('POST', '/api/admin/lots/' + id + '/activer'); alert('✓ Comptes activés'); loadLots(); }
+    catch (e) { alert(e.message); }
+  }
+  loadLots();
   loadList();
 </script>
 </body>

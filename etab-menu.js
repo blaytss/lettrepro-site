@@ -69,6 +69,8 @@
     var gestion = [];
     if (staff) gestion.push({ href: 'proviseur-dashboard.html', ic: 'accueil.svg', label: 'Tableau de bord' });
     if (isProv || has(['gerer_roles', 'gerer_membres'])) gestion.push({ href: 'proviseur-roles.html', ic: 'roles.svg', label: 'Rôles & membres' });
+    if (isProv || has(['gerer_membres'])) gestion.push({ href: 'creer-comptes.html', ic: 'compte.svg', label: 'Créer des comptes' });
+    if (staff) gestion.push({ href: 'discussion.html', ic: 'salles.svg', label: 'Discussion du personnel' });
     if (isProv || has(['gerer_classes'])) gestion.push({ href: 'proviseur-classes.html', ic: 'etablissement.svg', label: 'Classes' });
     if (isProv || has(['gerer_emploi_du_temps'])) gestion.push({ href: 'emploi-du-temps.html', ic: 'planning.svg', label: 'Emploi du temps' });
     if (isProf) gestion.push({ href: 'prof-classes.html', ic: 'cours.svg', label: 'Mes classes (prof)' });

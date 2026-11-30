@@ -6,8 +6,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
 <title>LettrePro — Espace établissement</title>
 <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap" rel="stylesheet"/>
-<link rel="stylesheet" href="theme.css?v=202611302"/>
-<script src="theme.js?v=202611302"></script>
+<link rel="stylesheet" href="theme.css?v=202611303"/>
+<script src="theme.js?v=202611303"></script>
 <style>
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
 :root{--bg:#0F0D0A;--surface:#1A1612;--card:#231E17;--border:#3A2F22;--orange: #C2501A;--orange-light:#F5A462;--orange-glow:color-mix(in srgb, var(--orange) 15%, transparent);--text:#F5F0E8;--muted:#9A8A78;--green:#5CDB95;--red:#FF6B6B;--gold:#FFB400;--blue:#5B9BD5}
@@ -45,7 +45,7 @@ nav{display:flex;align-items:center;justify-content:space-between;padding:1rem 2
 @media(max-width:820px){.stats,.tiles{grid-template-columns:1fr 1fr}}
 @media(max-width:560px){.stats,.tiles{grid-template-columns:1fr}.wrap{padding:1.25rem}nav{padding:.8rem 1.1rem}.hero h1{font-size:1.6rem}}
 </style>
-<link rel="stylesheet" href="etab-ui.css?v=202611302"/>
+<link rel="stylesheet" href="etab-ui.css?v=202611303"/>
 </head>
 <body>
 <nav>
@@ -92,6 +92,8 @@ nav{display:flex;align-items:center;justify-content:space-between;padding:1rem 2
   const TILES = [
     { perm:'gerer_roles',   ic:'🛡️', t:'Rôles & permissions', d:'Créer et configurer les rôles', href:'proviseur-roles.html' },
     { perm:'gerer_membres', ic:'👥', t:'Membres',             d:'Inviter et gérer le personnel et les élèves', href:'proviseur-roles.html' },
+    { perm:'gerer_membres', ic:'✨', t:'Créer des comptes', d:'Importer une liste d\'élèves : adresses et mots de passe générés', href:'creer-comptes.html' },
+    { perm:'*', ic:'💬', t:'Discussion du personnel', d:'Échanger avec l\'équipe, retrouver les identifiants créés', href:'discussion.html' },
     { perm:'gerer_classes', ic:'🏫', t:'Classes',             d:'Créer les classes, affecter profs et élèves', href:'proviseur-classes.html' },
     { perm:'gerer_emploi_du_temps', ic:'🗓️', t:'Emploi du temps', d:'Voir et modifier l\'emploi du temps des classes', href:'emploi-du-temps.html' },
     { perm:'creer_devoirs', ic:'📚', t:'Mes classes (prof)',  d:'Créer et corriger les devoirs', href:'prof-classes.html' },
@@ -112,7 +114,7 @@ nav{display:flex;align-items:center;justify-content:space-between;padding:1rem 2
       const perms = me.permissions || [];
 
       // Tuiles filtrées par permission (celles "soon" apparaissent grisées)
-      const tiles = TILES.filter(t => perms.includes(t.perm));
+      const tiles = TILES.filter(t => t.perm === '*' || isProv || perms.includes(t.perm));
       document.getElementById('tiles').innerHTML = tiles.length
         ? tiles.map(t => `<a class="tile ${t.soon ? 'soon' : ''}" ${t.soon ? '' : `href="${t.href}"`}>
             <div class="ic">${t.ic}</div><div class="t">${t.t}</div><div class="d">${t.d}</div>
@@ -141,8 +143,8 @@ nav{display:flex;align-items:center;justify-content:space-between;padding:1rem 2
   }
   load();
 </script>
-<script src="etab-menu.js?v=202611302"></script>
-<script src="annonces-badge.js?v=202611302"></script>
-<script src="prof-switch.js?v=202611302"></script>
+<script src="etab-menu.js?v=202611303"></script>
+<script src="annonces-badge.js?v=202611303"></script>
+<script src="prof-switch.js?v=202611303"></script>
 </body>
 </html>
