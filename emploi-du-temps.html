@@ -35,6 +35,10 @@ nav{display:flex;align-items:center;justify-content:space-between;padding:1rem 2
 .toolbar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.7rem;margin:1.3rem 0 .8rem}
 .weeknav{display:flex;align-items:center;gap:.4rem}
 .weeknav .lbl{font-weight:700;min-width:210px;text-align:center}
+.vue{display:inline-flex;background:var(--card);border:1px solid var(--border);border-radius:999px;padding:.2rem;gap:.15rem}
+.vue button{border:none;background:none;color:var(--muted);font:700 .8rem 'Figtree',sans-serif;padding:.35rem .85rem;border-radius:999px;cursor:pointer}
+.vue button.on{background:var(--orange);color:#fff}
+.tt.jour{min-width:0}
 .actions{display:flex;flex-wrap:wrap;gap:.5rem}
 label{display:block;font-size:.78rem;font-weight:600;color:var(--muted);margin:0 0 .35rem}
 input,select,textarea{width:100%;background:var(--card);border:1px solid var(--border);border-radius:9px;padding:.55rem .75rem;color:var(--text);font-family:'Figtree',sans-serif;font-size:.9rem;margin-bottom:.8rem}
@@ -96,6 +100,16 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--orange)}
 .propo:hover{animation-play-state:paused}
 @keyframes ghost-blink{0%,100%{opacity:1}50%{opacity:.45}}
 @media (prefers-reduced-motion: reduce){.warn .wi,.slot .cf,.propo{animation:none}}
+/* Mode élève : grande grille en lecture seule */
+body.eleve .step, body.eleve #classes, body.eleve .side, body.eleve .edit-only{display:none!important}
+body.eleve .edt-layout{grid-template-columns:1fr}
+body.eleve .slot{font-size:.88rem;padding:.45rem .6rem;cursor:default}
+body.eleve .slot b{font-size:.95rem}
+body.eleve .tt .hd{font-size:.85rem;padding:.75rem .3rem}
+body.eleve .hours div{font-size:.8rem;font-weight:700}
+.line.half{border-top-style:dotted;opacity:.5}
+.now{position:absolute;left:0;right:0;height:2px;background:var(--red);z-index:5;pointer-events:none}
+.now::before{content:'';position:absolute;left:-5px;top:-4px;width:10px;height:10px;border-radius:50%;background:var(--red)}
 /* Grille horaire */
 .grid-wrap{overflow-x:auto;background:var(--surface);border:1px solid var(--border);border-radius:14px}
 .tt{display:grid;min-width:720px}
@@ -158,7 +172,8 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--orange)}
         <button class="btn ghost icon" onclick="moveWeek(-1)" aria-label="Semaine précédente">◀</button>
         <div class="lbl" id="week-lbl"></div>
         <button class="btn ghost icon" onclick="moveWeek(1)" aria-label="Semaine suivante">▶</button>
-        <button class="btn ghost small" onclick="goToday()">Cette semaine</button>
+        <button class="btn ghost small" id="today-btn" onclick="goToday()">Cette semaine</button>
+        <div class="vue" role="group" aria-label="Affichage"><button data-v="semaine" onclick="setVue('semaine')">Semaine</button><button data-v="jour" onclick="setVue('jour')">Jour</button></div>
       </div>
       <div class="actions edit-only">
         <button class="btn ghost small" onclick="openSlot()">＋ Ajouter un cours</button>
@@ -276,9 +291,11 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--orange)}
   function showError(t){ const m = document.getElementById('msg'); m.className = 'msg error'; m.textContent = t; }
 
   const JOURS = ['Lundi','Mardi','Mercredi','Jeudi','Vendredi','Samedi'];
-  const H0 = 7, H1 = 19, PX = 46;   // grille de 7 h à 19 h, 46 px par heure
+  const H0 = 7, H1 = 19; let PX = 46;   // grille de 7 h à 19 h, 46 px par heure (64 en mode élève)
   const PALETTE = ['#FCD9C4','#D6E8F7','#D7F0DD','#F6E2A8','#E8DAF5','#F9D3DC','#D3EFEC','#EADFD2'];
-  let CLASSES = [], CLASSE = null, LUNDI = mondayOf(new Date()), SLOTS = [], PROFS = [], CAN_EDIT = false, editing = null, HILITE = null, REFUS = new Set();
+  let CLASSES = [], CLASSE = null, LUNDI = mondayOf(new Date()), SLOTS = [], PROFS = [], CAN_EDIT = false, editing = null, HILITE = null, REFUS = new Set(), ELEVE = false;
+  let VUE = localStorage.getItem('lp_edt_vue') || (innerWidth < 700 ? 'jour' : 'semaine');
+  let JOUR_VUE = Math.min(5, (new Date().getDay() + 6) % 7);   // aujourd'hui (dimanche -> samedi)
 
   // ── Dates (lundi de la semaine, en local) ──
   function iso(d){ return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0'); }
@@ -297,6 +314,19 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--orange)}
     catch (e) { showError((e.message||'').toLowerCase().includes('appartenez') ? 'Vous n\'appartenez à aucun établissement.' : e.message); document.getElementById('classes').innerHTML = ''; return; }
     CAN_EDIT = (me.role && me.role.est_proviseur) || (me.permissions || []).includes('gerer_emploi_du_temps');
     document.querySelectorAll('.edit-only').forEach(el => el.style.display = CAN_EDIT ? '' : 'none');
+    const perms = me.permissions || [];
+    const staff = (me.role && me.role.est_proviseur) || ['gerer_roles','gerer_membres','gerer_classes','creer_devoirs','corriger_devoirs','gerer_facturation','voir_stats_etablissement','gerer_emploi_du_temps','gerer_absences','envoyer_annonce_etablissement','envoyer_annonce_classe'].some(p => perms.includes(p));
+    if (!staff) {   // élève : son emploi du temps à lui, en grand, sans modification
+      ELEVE = true; PX = 64; document.body.classList.add('eleve');
+      document.querySelectorAll('.back-link').forEach(l => { l.href = 'vie-scolaire.html'; l.textContent = '← Vie scolaire'; });
+      document.querySelector('.page-header h1').innerHTML = '<img src="icons/menu/planning.svg" alt=""/> Mon emploi du temps';
+      document.querySelector('.page-header p').textContent = 'Tes cours de la semaine. Utilise les flèches pour voir les semaines suivantes.';
+      document.getElementById('classes').innerHTML = '';
+      const sp = new URLSearchParams(location.search);
+      if (/^\d{4}-\d{2}-\d{2}$/.test(sp.get('semaine') || '')) LUNDI = mondayOf(parse(sp.get('semaine')));
+      document.getElementById('edt-zone').style.display = '';
+      return load();
+    }
     try { CLASSES = await apiJSON('GET', '/api/etablissement/classes'); } catch (e) { CLASSES = []; }
     const box = document.getElementById('classes');
     if (!CLASSES.length) { box.innerHTML = '<span style="color:var(--muted)">Aucune classe pour l\'instant. Le chef d\'établissement doit d\'abord créer les classes.</span>'; return; }
@@ -393,16 +423,38 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--orange)}
       renderSide(); fillDatalists();
     } catch (e) { alert(e.message); }
   }
-  function moveWeek(n){ LUNDI = addDays(LUNDI, 7*n); load(); }
-  function goToday(){ LUNDI = mondayOf(new Date()); load(); }
+  function moveWeek(n) {
+    if (VUE === 'jour') {
+      JOUR_VUE += n;
+      if (JOUR_VUE < 0) { JOUR_VUE = 4; LUNDI = addDays(LUNDI, -7); return load(); }   // vendredi d'avant
+      if (JOUR_VUE > 5 || (JOUR_VUE === 5 && !SLOTS.some(s => s.jour === 5))) { JOUR_VUE = 0; LUNDI = addDays(LUNDI, 7); return load(); }
+      return renderAll();
+    }
+    LUNDI = addDays(LUNDI, 7*n); load();
+  }
+  function goToday(){ LUNDI = mondayOf(new Date()); JOUR_VUE = Math.min(5, (new Date().getDay() + 6) % 7); load(); }
+  function setVue(v) { VUE = v; localStorage.setItem('lp_edt_vue', v); renderAll(); }
+  function renderAll() {
+    document.querySelectorAll('.vue button').forEach(b => b.classList.toggle('on', b.dataset.v === VUE));
+    document.getElementById('today-btn').textContent = VUE === 'jour' ? "Aujourd'hui" : 'Cette semaine';
+    document.querySelectorAll('.weeknav .icon')[0].setAttribute('aria-label', VUE === 'jour' ? 'Jour précédent' : 'Semaine précédente');
+    document.querySelectorAll('.weeknav .icon')[1].setAttribute('aria-label', VUE === 'jour' ? 'Jour suivant' : 'Semaine suivante');
+    const d = addDays(LUNDI, JOUR_VUE);
+    document.getElementById('week-lbl').textContent = VUE === 'jour' ? fmt(d, { weekday:'long', day:'numeric', month:'long', year:'numeric' }).replace(/^./, c => c.toUpperCase()) : weekLabel(LUNDI);
+    renderGrid(document.getElementById('grid'), SLOTS, CAN_EDIT);
+  }
 
   async function load() {
-    document.getElementById('week-lbl').textContent = weekLabel(LUNDI);
+    renderAll();
     document.getElementById('grid').innerHTML = '<div class="empty-state"><span class="loader"></span></div>';
     try {
-      const d = await apiJSON('GET', '/api/classes/' + CLASSE.id + '/emploi-du-temps?semaine=' + LUNDI);
+      const d = await apiJSON('GET', ELEVE ? '/api/emploi-du-temps/mon?semaine=' + LUNDI : '/api/classes/' + CLASSE.id + '/emploi-du-temps?semaine=' + LUNDI);
+      if (ELEVE) {
+        const cl = [...new Set((d.creneaux || []).map(s => s.classe_nom).filter(Boolean))];
+        document.querySelector('.page-header p').textContent = (cl.length ? 'Classe : ' + cl.join(', ') + ' · ' : '') + 'Utilise les flèches pour voir les autres semaines.';
+      }
       SLOTS = d.creneaux || [];
-      renderGrid(document.getElementById('grid'), SLOTS, CAN_EDIT);
+      renderAll();
       fillDatalists(); renderSide();
       if (HILITE) {
         const el = document.querySelector('#grid .slot[data-key="' + HILITE + '"]');
@@ -423,17 +475,20 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--orange)}
     const nbJours = slots.some(s => s.jour === 5 || (s.proposition && s.proposition.jour === 5)) ? 6 : 5;
     const today = iso(new Date());
     const h = (H1 - H0) * PX;
-    let html = `<div class="tt" style="grid-template-columns:52px repeat(${nbJours},1fr)"><div class="hd"></div>`;
-    for (let j = 0; j < nbJours; j++) {
+    const cols = VUE === 'jour' ? [JOUR_VUE] : [...Array(nbJours).keys()];
+    let html = `<div class="tt ${VUE === 'jour' ? 'jour' : ''}" style="grid-template-columns:52px repeat(${cols.length},1fr)"><div class="hd"></div>`;
+    for (const j of cols) {
       const date = addDays(LUNDI, j);
       html += `<div class="hd ${date === today ? 'today' : ''}">${JOURS[j]}<span>${fmt(date)}</span></div>`;
     }
     html += `<div class="hours" style="height:${h}px">`;
     for (let x = H0 + 1; x < H1; x++) html += `<div style="top:${(x-H0)*PX}px">${x}h</div>`;
     html += '</div>';
-    for (let j = 0; j < nbJours; j++) {
+    for (const j of cols) {
       html += `<div class="day" data-jour="${j}" style="height:${h}px">`;
       for (let x = H0 + 1; x < H1; x++) html += `<div class="line" style="top:${(x-H0)*PX}px"></div>`;
+      if (ELEVE) for (let x = H0; x < H1; x++) html += `<div class="line half" style="top:${(x-H0+0.5)*PX}px"></div>`;
+      if (addDays(LUNDI, j) === today) { const n = new Date(), m = n.getHours()*60 + n.getMinutes(); if (m > H0*60 && m < H1*60) html += `<div class="now" style="top:${(m - H0*60) / 60 * PX}px" title="Maintenant"></div>`; }
       slots.filter(s => s.jour === j).forEach((s, i) => {
         const top = (mins(s.heure_debut) - H0*60) / 60 * PX, ht = Math.max(18, (mins(s.heure_fin) - mins(s.heure_debut)) / 60 * PX - 2);
         const key = s.id != null ? s.id : 'p' + slots.indexOf(s);
@@ -458,6 +513,8 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--orange)}
       b.addEventListener('click', go);
       b.addEventListener('keydown', ev => { if (ev.key === 'Enter' || ev.key === ' ') go(ev); });
     });
+    if (VUE === 'jour' && slots.length && !slots.some(x => x.jour === JOUR_VUE) && el.id === 'grid') el.insertAdjacentHTML('beforeend', '<div class="empty-state" style="padding:1rem">Pas de cours ce jour-là.</div>');
+    if (!slots.length && ELEVE && el.id === 'grid') el.insertAdjacentHTML('beforeend', '<div class="empty-state" style="padding:1rem">Pas de cours prévu cette semaine.</div>');
     if (!slots.length && editable && el.id === 'grid') {
       el.insertAdjacentHTML('beforeend', '<div class="empty-state" style="padding:1rem">Semaine vide · clique dans la grille, copie une autre semaine ou utilise l\'assistant ✨</div>');
     }

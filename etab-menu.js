@@ -76,7 +76,8 @@
 
     var eleve = [];
     if (me && !staff) {
-      eleve.push({ href: 'vie-scolaire.html', ic: 'planning.svg', label: 'Vie scolaire' });
+      eleve.push({ href: 'vie-scolaire.html', ic: 'etablissement.svg', label: 'Vie scolaire' });
+      eleve.push({ href: 'emploi-du-temps.html', ic: 'planning.svg', label: 'Emploi du temps' });
       eleve.push({ href: 'eleve-devoirs.html', ic: 'cours.svg', label: 'Mes devoirs' });
       eleve.push({ href: 'mes-fichiers.html', ic: 'fichiers.svg', label: 'Mes fichiers' });
     }
