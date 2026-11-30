@@ -79,6 +79,11 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--orange)}
 .warn .wi{flex-shrink:0;width:22px;height:22px;border-radius:50%;background:var(--red);color:#fff;font-weight:800;display:flex;align-items:center;justify-content:center;font-size:.8rem}
 .slot .cf{position:absolute;top:3px;right:3px;width:18px;height:18px;border-radius:50%;background:var(--red);color:#fff;font-weight:800;font-size:.7rem;display:flex;align-items:center;justify-content:center}
 .warn .wi,.slot .cf{animation:cf-blink 1.1s ease-in-out infinite}
+.slot .cf{cursor:pointer;z-index:2}
+.slot .cf:hover{transform:scale(1.2)}
+.warn a{color:inherit;font-weight:800;text-decoration:underline}
+.slot.flash{animation:slot-flash .7s ease-in-out 4;z-index:3}
+@keyframes slot-flash{50%{box-shadow:0 0 0 3px var(--red),0 8px 22px rgba(0,0,0,.25);transform:scale(1.03)}}
 @keyframes cf-blink{0%,100%{opacity:1;box-shadow:0 0 0 0 color-mix(in srgb, var(--red) 60%, transparent)}50%{opacity:.45;box-shadow:0 0 0 5px transparent}}
 @media (prefers-reduced-motion: reduce){.warn .wi,.slot .cf{animation:none}}
 /* Grille horaire */
@@ -263,7 +268,7 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--orange)}
   const JOURS = ['Lundi','Mardi','Mercredi','Jeudi','Vendredi','Samedi'];
   const H0 = 7, H1 = 19, PX = 46;   // grille de 7 h à 19 h, 46 px par heure
   const PALETTE = ['#FCD9C4','#D6E8F7','#D7F0DD','#F6E2A8','#E8DAF5','#F9D3DC','#D3EFEC','#EADFD2'];
-  let CLASSES = [], CLASSE = null, LUNDI = mondayOf(new Date()), SLOTS = [], PROFS = [], CAN_EDIT = false, editing = null;
+  let CLASSES = [], CLASSE = null, LUNDI = mondayOf(new Date()), SLOTS = [], PROFS = [], CAN_EDIT = false, editing = null, HILITE = null;
 
   // ── Dates (lundi de la semaine, en local) ──
   function iso(d){ return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0'); }
@@ -286,7 +291,10 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--orange)}
     const box = document.getElementById('classes');
     if (!CLASSES.length) { box.innerHTML = '<span style="color:var(--muted)">Aucune classe pour l\'instant. Le chef d\'établissement doit d\'abord créer les classes.</span>'; return; }
     box.innerHTML = CLASSES.map(c => `<button class="cls" data-id="${c.id}" onclick="pickClass(${c.id})">${esc(c.nom)}<small>${c.nb_eleves || 0} élève${c.nb_eleves > 1 ? 's' : ''}${c.niveau ? ' · ' + esc(c.niveau) : ''}</small></button>`).join('');
-    const want = parseInt(new URLSearchParams(location.search).get('classe'), 10);
+    const sp = new URLSearchParams(location.search);
+    const want = parseInt(sp.get('classe'), 10);
+    if (/^\d{4}-\d{2}-\d{2}$/.test(sp.get('semaine') || '')) LUNDI = mondayOf(parse(sp.get('semaine')));
+    HILITE = parseInt(sp.get('cours'), 10) || null;
     pickClass(CLASSES.some(c => c.id === want) ? want : CLASSES[0].id);
   }
 
@@ -386,6 +394,11 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--orange)}
       SLOTS = d.creneaux || [];
       renderGrid(document.getElementById('grid'), SLOTS, CAN_EDIT);
       fillDatalists(); renderSide();
+      if (HILITE) {
+        const el = document.querySelector('#grid .slot[data-key="' + HILITE + '"]');
+        HILITE = null;
+        if (el) { el.scrollIntoView({ behavior: 'smooth', block: 'center' }); el.classList.add('flash'); setTimeout(() => el.classList.remove('flash'), 3000); }
+      }
     } catch (e) { document.getElementById('grid').innerHTML = '<div class="empty-state" style="color:var(--red)">' + esc(e.message) + '</div>'; }
   }
 
@@ -415,13 +428,19 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--orange)}
         const top = (mins(s.heure_debut) - H0*60) / 60 * PX, ht = Math.max(18, (mins(s.heure_fin) - mins(s.heure_debut)) / 60 * PX - 2);
         const key = s.id != null ? s.id : 'p' + slots.indexOf(s);
         const cf = (s.conflits || []).length ? 'Prof déjà pris avec la classe : ' + s.conflits.map(c => c.classe).join(', ') : '';
-        html += `<div class="slot" data-key="${key}" style="top:${top}px;height:${ht}px;background:${color(s.matiere)}" title="${cf ? esc(cf) : esc(s.matiere) + ' ' + esc(s.heure_debut) + '–' + esc(s.heure_fin)}">${cf ? '<span class="cf" aria-label="' + esc(cf) + '">!</span>' : ''}
+        html += `<div class="slot" data-key="${key}" style="top:${top}px;height:${ht}px;background:${color(s.matiere)}" title="${cf ? esc(cf) : esc(s.matiere) + ' ' + esc(s.heure_debut) + '–' + esc(s.heure_fin)}">${cf ? '<span class="cf" role="button" tabindex="0" data-c="' + s.conflits[0].classe_id + '" data-s="' + s.conflits[0].id + '" aria-label="' + esc(cf) + ' : voir ce cours">!</span>' : ''}
           <b>${esc(s.matiere)}</b><span class="h">${esc(s.heure_debut)}–${esc(s.heure_fin)}</span>${s.prof_nom || s.salle ? '<br>' + esc([s.prof_nom, s.salle].filter(Boolean).join(' · ')) : ''}</div>`;
       });
       html += '</div>';
     }
     html += '</div>';
     el.innerHTML = html;
+    // Clic sur la pastille rouge : aller au cours en conflit dans l'autre classe
+    el.querySelectorAll('.cf').forEach(b => {
+      const go = ev => { ev.stopPropagation(); ev.preventDefault(); gotoConflit(+b.dataset.c, +b.dataset.s); };
+      b.addEventListener('click', go);
+      b.addEventListener('keydown', ev => { if (ev.key === 'Enter' || ev.key === ' ') go(ev); });
+    });
     if (!slots.length && editable && el.id === 'grid') {
       el.insertAdjacentHTML('beforeend', '<div class="empty-state" style="padding:1rem">Semaine vide · clique dans la grille, copie une autre semaine ou utilise l\'assistant ✨</div>');
     }
@@ -441,13 +460,20 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--orange)}
   // ── Ajouter / modifier un cours ──
   let JOUR_SEL = 0;
   function setJour(j){ JOUR_SEL = j; document.querySelectorAll('#s-jour button').forEach(b => b.classList.toggle('on', +b.dataset.j === j)); checkConflit(); }
+  function gotoConflit(classeId, coursId) {
+    if (!CLASSES.some(c => c.id === classeId)) return;
+    document.querySelectorAll('.overlay.show').forEach(o => o.classList.remove('show'));
+    HILITE = coursId;
+    pickClass(classeId);   // même semaine, autre classe
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
   // Le prof a-t-il déjà cours dans une autre classe sur ce créneau ?
   let CONFLITS = [], cfTimer = null, cfSeq = 0;
   function showConflit(list) {
     CONFLITS = list;
     const prof = document.getElementById('s-prof').value.trim();
     document.getElementById('s-warn-txt').innerHTML = list.length
-      ? '<b>Prof déjà pris</b> avec la classe : ' + list.map(c => '<b>' + esc(c.classe) + '</b> (' + esc(c.heure_debut) + '–' + esc(c.heure_fin) + ')').join(', ')
+      ? '<b>Prof déjà pris</b> avec la classe : ' + list.map(c => '<a href="#" onclick="gotoConflit(' + c.classe_id + ',' + c.id + ');return false" title="Voir ce cours">' + esc(c.classe) + '</a> (' + esc(c.heure_debut) + '–' + esc(c.heure_fin) + ')').join(', ')
         + (prof ? '<br><span style="color:var(--muted)">' + esc(prof) + ' ne peut pas être dans deux classes en même temps.</span>' : '')
       : '';
     document.getElementById('s-warn').classList.toggle('show', list.length > 0);
