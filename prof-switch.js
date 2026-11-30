@@ -35,6 +35,7 @@
     var wrap = document.createElement('div');
     wrap.id = 'prof-mode-switch';
     wrap.innerHTML = pill('💼 Travail', 'prof-dashboard.html', onTravail) + pill('🏫 Établissement', etabDest, !onTravail);
+    wrap.lastElementChild.setAttribute('data-etab-pill', '');   // repère pour la pastille « annonce non lue »
     // Sur les pages élève/établissement, on remplace le sélecteur élève « Travail / Vie scolaire »
     var ms = document.getElementById('mode-switch');
     if (ms) ms.style.display = 'none';
