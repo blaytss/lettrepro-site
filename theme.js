@@ -3,11 +3,11 @@
 // Par défaut : clair, palette orange — comme dashboard.html.
 (function () {
   var PRESETS = {
-    orange: { primary:'#C2501A', dark:{bg:'#0F0D0A',surface:'#1A1612',card:'#231E17',border:'#3A2F22',text:'#F5F0E8',muted:'#9A8A78'}, light:{bg:'#FBF7F2',surface:'#FFFFFF',card:'#F8F1E8',border:'#EADFD2',text:'#22190F',muted:'#76695A'} },
-    violet: { primary:'#7C3AED', dark:{bg:'#0A080F',surface:'#130F1E',card:'#1C1530',border:'#2D2450',text:'#F0EEFF',muted:'#8880BB'}, light:{bg:'#FAF8FF',surface:'#FFFFFF',card:'#F0EBFF',border:'#DDD0FF',text:'#1A0F2E',muted:'#7B6CA8'} },
-    vert:   { primary:'#10B981', dark:{bg:'#080F0C',surface:'#0F1A14',card:'#15231B',border:'#1E3628',text:'#ECFDF5',muted:'#6B9B7A'}, light:{bg:'#F0FDF8',surface:'#FFFFFF',card:'#DCFCE7',border:'#BBF7D0',text:'#052E16',muted:'#4B7A5E'} },
-    bleu:   { primary:'#3B82F6', dark:{bg:'#080C14',surface:'#0F1520',card:'#15202E',border:'#1E3048',text:'#EFF6FF',muted:'#6B8AB0'}, light:{bg:'#F0F7FF',surface:'#FFFFFF',card:'#DBEAFE',border:'#BFDBFE',text:'#0C2347',muted:'#4B6A90'} },
-    rose:   { primary:'#EC4899', dark:{bg:'#0F080D',surface:'#1A0F17',card:'#251521',border:'#3D1F33',text:'#FDF2F8',muted:'#A0688A'}, light:{bg:'#FDF2F8',surface:'#FFFFFF',card:'#FCE7F3',border:'#FBCFE8',text:'#2D1224',muted:'#9D4978'} }
+    orange: { primary:'#C2501A', dark:{bg:'#121212',surface:'#1A1A1A',card:'#222222',border:'#3A3A3A',text:'#F2F2F2',muted:'#9E9E9E'}, light:{bg:'#FBF7F2',surface:'#FFFFFF',card:'#F8F1E8',border:'#EADFD2',text:'#22190F',muted:'#76695A'} },
+    violet: { primary:'#7C3AED', dark:{bg:'#121212',surface:'#1A1A1A',card:'#222222',border:'#3A3A3A',text:'#F2F2F2',muted:'#9E9E9E'}, light:{bg:'#FAF8FF',surface:'#FFFFFF',card:'#F0EBFF',border:'#DDD0FF',text:'#1A0F2E',muted:'#7B6CA8'} },
+    vert:   { primary:'#10B981', dark:{bg:'#121212',surface:'#1A1A1A',card:'#222222',border:'#3A3A3A',text:'#F2F2F2',muted:'#9E9E9E'}, light:{bg:'#F0FDF8',surface:'#FFFFFF',card:'#DCFCE7',border:'#BBF7D0',text:'#052E16',muted:'#4B7A5E'} },
+    bleu:   { primary:'#3B82F6', dark:{bg:'#121212',surface:'#1A1A1A',card:'#222222',border:'#3A3A3A',text:'#F2F2F2',muted:'#9E9E9E'}, light:{bg:'#F0F7FF',surface:'#FFFFFF',card:'#DBEAFE',border:'#BFDBFE',text:'#0C2347',muted:'#4B6A90'} },
+    rose:   { primary:'#EC4899', dark:{bg:'#121212',surface:'#1A1A1A',card:'#222222',border:'#3A3A3A',text:'#F2F2F2',muted:'#9E9E9E'}, light:{bg:'#FDF2F8',surface:'#FFFFFF',card:'#FCE7F3',border:'#FBCFE8',text:'#2D1224',muted:'#9D4978'} }
   };
   function apply() {
     var t = {};
@@ -22,6 +22,10 @@
     var s = root.style;
     s.setProperty('--orange', t.primary || p.primary);
     ['bg', 'surface', 'card', 'border', 'text', 'muted'].forEach(function (k) { s.setProperty('--' + k, c[k]); });
+    // Sombre : fond gris neutre, contours dans la couleur choisie
+    if (mode === 'dark') s.setProperty('--border', (t.primary || p.primary) + '8C');
+    s.setProperty('--orange-glow', (t.primary || p.primary) + '26');
+    if (t.primary) s.setProperty('--orange-light', t.primary);   // titres d'accent, si une couleur est choisie   // fond du menu actif, dans la couleur choisie
   }
   apply();
   setInterval(apply, 60 * 1000);   // horaire auto : bascule tout seul à 7h / 20h
