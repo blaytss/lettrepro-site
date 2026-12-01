@@ -54,7 +54,7 @@
       var ic = '<span class="etab-ic">' + (it.ic.indexOf('.svg') > 0 ? '<img src="icons/menu/' + it.ic + '" alt="">' : it.ic) + '</span>';
       if (it.action === 'logout')
         return '<button class="etab-drawer-item" data-logout="1">' + ic + it.label + '</button>';
-      return '<a class="etab-drawer-item' + cur + '" href="' + it.href + '">' + ic + it.label + '</a>';
+      return '<a class="etab-drawer-item' + cur + '" href="' + it.href + '"' + (it.admin ? ' data-admin="1" hidden' : '') + '>' + ic + it.label + '</a>';
     }).join('');
     return h;
   }
@@ -89,6 +89,7 @@
 
     var perso = [
       { href: 'dashboard.html', ic: 'lettre.svg', label: 'Mon espace LettrePro' },
+      { href: 'admin-etablissements.html', ic: '🛠', label: 'Super Admin', admin: true },
       { action: 'logout', ic: 'compte.svg', label: 'Déconnexion' }
     ];
 
@@ -102,6 +103,10 @@
       else el.addEventListener('click', closeDrawer);
     });
     if (me) addSwitch(staff || isProf);
+    // Lien Super Admin seulement pour l'administrateur (la route refuse les autres comptes)
+    var adm = body.querySelector('[data-admin]');
+    if (me && adm) fetch(API + '/api/admin/etablissements', { headers: { 'Authorization': 'Bearer ' + token } })
+      .then(function (r) { if (r.ok) adm.hidden = false; }).catch(function () {});
   }
 
   // Sélecteur « 💼 Travail / 🏫 Établissement » (prof-switch.js le remplace pour les profs marketplace)

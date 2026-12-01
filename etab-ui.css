@@ -79,6 +79,7 @@ input:focus, select:focus, textarea:focus { box-shadow: 0 0 0 3px var(--orange-g
 .etab-drawer-close { background: none; border: none; color: var(--muted); font-size: 1.25rem; cursor: pointer; line-height: 1; padding: .2rem .4rem; }
 .etab-drawer-label { font-size: .68rem; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); padding: .6rem .8rem .3rem; }
 .etab-drawer-item { display: flex; align-items: center; gap: .65rem; width: 100%; text-align: left; background: none; border: none; color: var(--muted); text-decoration: none; font-family: inherit; font-size: .88rem; font-weight: 500; cursor: pointer; padding: .65rem .85rem; border-radius: 8px; transition: all .2s ease; }
+.etab-drawer-item[hidden] { display: none; }
 .etab-drawer-item:hover { background: var(--card); color: var(--text); }
 .etab-drawer-item.current { background: var(--orange-glow); color: var(--orange); font-weight: 700; }
 .etab-ic { width: 22px; text-align: center; flex-shrink: 0; }
@@ -115,6 +116,9 @@ nav { position: sticky; top: 0; z-index: 100; }
     padding: .1rem .4rem; border-radius: 8px; order: -1;
   }
   .etab-mode-switch { display: none; }
+  /* Téléphone : tout passe dans le menu ☰ (liens du haut, tuiles « Gestion » du tableau de bord) */
+  body.etab-has-side > nav > div:last-child:not(:nth-child(2)) { display: none; }
+  .etab-mobile-hide { display: none !important; }
   .etab-drawer-overlay { position: fixed; inset: 0; background: rgba(0,0,0,.5); z-index: 900; }
   body.etab-drawer-open .etab-drawer-overlay { display: block; }
   .etab-drawer {
