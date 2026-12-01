@@ -69,6 +69,7 @@ nav{display:flex;align-items:center;justify-content:space-between;padding:1rem 2
     <textarea id="txt" placeholder="Écris un message au personnel…" onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();envoyer()}"></textarea>
     <button class="btn" onclick="envoyer()">Envoyer</button>
   </div>
+  <div id="bloques" style="margin-top:1rem"></div>
 </div>
 <script>
   const API_BASE = window.API_BASE;
@@ -86,6 +87,7 @@ nav{display:flex;align-items:center;justify-content:space-between;padding:1rem 2
   function esc(s){return String(s??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');}
   function quand(s){ try { return new Date(s.replace(' ', 'T') + (s.includes('Z') ? '' : 'Z')).toLocaleString('fr-FR', { day:'numeric', month:'short', hour:'2-digit', minute:'2-digit' }); } catch (e) { return s; } }
   let DERNIER = null;
+  window.lpApresBlocage = () => { DERNIER = null; charger(); lpBloques(document.getElementById('bloques')); };
 
   async function charger(defiler) {
     let d;
@@ -106,7 +108,7 @@ nav{display:flex;align-items:center;justify-content:space-between;padding:1rem 2
              : '<span class="lock">Fichier supprimé</span>') + '</div>';
       }
       return `<div class="m ${cls}">${sys ? '' : `<div class="who">${esc(x.moi ? 'Moi' : [x.prenom, x.nom].join(' '))}${x.role_nom ? ` <span class="role">${esc(x.role_nom)}</span>` : ''} · ${quand(x.created_at)}</div>`}
-        <div class="txt">${esc(x.message)}</div>${pj}</div>`;
+        <div class="txt">${esc(x.message)}</div>${pj}${sys || x.moi ? '' : lpActions('discussion', x.id, x.auteur_id, [x.prenom, x.nom].join(' '))}</div>`;
     }).join('') : '<div class="vide">Aucun message pour l\'instant. Lance la discussion !</div>';
     if (defiler) window.scrollTo(0, document.body.scrollHeight);
   }
@@ -129,8 +131,10 @@ nav{display:flex;align-items:center;justify-content:space-between;padding:1rem 2
     catch (e) { alert(e.message); }
   }
   charger(true);
+  lpBloques(document.getElementById('bloques'));
   setInterval(() => { if (!document.hidden) charger(false); }, 20000);
 </script>
+<script src="signaler.js?v=202612016"></script>
 <script src="etab-menu.js?v=202612014"></script>
 <script src="swipe-espaces.js?v=202612015"></script>
 <script src="annonces-badge.js?v=202611303"></script>

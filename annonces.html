@@ -68,6 +68,7 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--orange)}
   </div>
   <div class="msg" id="msg"></div>
   <div id="feed"><p style="color:var(--muted)"><span class="loader"></span> Chargement…</p></div>
+  <div id="bloques" style="margin-top:1rem"></div>
 </div>
 
 <div class="overlay" id="ov-new"><div class="modal">
@@ -181,12 +182,16 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--orange)}
           <div class="ann-titre">${esc(a.titre)}</div>
           <div class="ann-body">${esc(a.contenu)}</div>
           <div class="ann-meta" style="margin-top:.5rem">Par ${esc(auteur)} · ${fmtDate(a.created_at)}</div>
+          ${a.auteur_id && !a.moi ? lpActions('annonce', a.id, a.auteur_id, auteur) : ''}
         </div>`;
       }).join('');
     } catch (e) { el.innerHTML = '<p style="color:var(--red)">' + esc(e.message) + '</p>'; }
   }
+  window.lpApresBlocage = () => { loadFeed(); lpBloques(document.getElementById('bloques')); };
   init();
+  lpBloques(document.getElementById('bloques'));
 </script>
+<script src="signaler.js?v=202612016"></script>
 <script src="etab-menu.js?v=202612014"></script>
 <script src="swipe-espaces.js?v=202612015"></script>
 <script src="annonces-badge.js?v=202611303"></script>

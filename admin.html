@@ -226,6 +226,13 @@
     </div>
   </div>
 
+<!-- SIGNALEMENTS (bouton « Signaler » des messages et annonces, page de signalement) -->
+  <div class="mod-section">
+    <div class="section-title">⚑ Signalements reçus <span id="sig-count" class="mod-count-badge" style="display:none">0</span></div>
+    <p style="color:var(--muted);font-size:.82rem;margin:-.6rem 0 .8rem">Apple demande de traiter chaque signalement sous 24 h.</p>
+    <div id="sig-list"><p style="color:var(--muted);font-size:0.88rem">Chargement…</p></div>
+  </div>
+
 <!-- MODÉRATION -->
   <div class="mod-section">
     <div class="section-title">🚨 Modération — messages signalés <span id="mod-count" class="mod-count-badge" style="display:none">0</span></div>
@@ -431,6 +438,8 @@
   loadNoShows();
   setInterval(loadNoShows, 20000);
   setInterval(loadFlagged, 20000);  // rafraîchit toutes les 20 s
+  loadSignalements();
+  setInterval(loadSignalements, 60000);
   startAuto();
 async function activerUser(id, email) {
     if (!confirm("Activer le compte " + email + " sans le lien reçu par email ?")) return;
@@ -500,6 +509,37 @@ async function deleteUser(id, email) {
   }
 
 
+const SIG_TYPE = { discussion: 'Discussion du personnel', annonce: 'Annonce', prof: 'Prof', seance: 'Séance', video: 'Vidéo', general: 'Général' };
+async function loadSignalements() {
+    const el = document.getElementById('sig-list'), badge = document.getElementById('sig-count');
+    try {
+      const res = await fetch(API_BASE + '/api/admin/signalements', { headers: { 'Authorization': 'Bearer ' + localStorage.getItem('lp_token') } });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Erreur');
+      badge.style.display = data.length ? 'inline-block' : 'none'; badge.textContent = data.length;
+      if (!data.length) { el.innerHTML = '<p style="color:var(--muted);font-size:0.88rem">✓ Aucun signalement à traiter.</p>'; return; }
+      el.innerHTML = data.map(s => {
+        const qui = ((s.prenom || '') + ' ' + (s.nom || '')).trim() || s.email || 'anonyme';
+        const supprimable = (s.cible_type === 'discussion' || s.cible_type === 'annonce') && s.cible_id;
+        return `<div class="mod-card high"><div style="display:flex;justify-content:space-between;gap:1rem;flex-wrap:wrap">
+            <b>${esc(SIG_TYPE[s.cible_type] || s.cible_type || 'Signalement')} · ${esc(s.motif)}</b>
+            <span style="color:var(--muted);font-size:.8rem">${esc((s.created_at || '').slice(0, 16))} · par ${esc(qui)}</span></div>
+          <div style="white-space:pre-wrap;background:var(--card);border:1px solid var(--border);border-radius:9px;padding:.6rem .8rem;margin:.6rem 0;font-size:.88rem">${esc(s.message || s.details)}</div>
+          ${s.details && s.details !== s.message ? `<div style="font-size:.84rem;color:var(--muted)">Précisions : ${esc(s.details)}</div>` : ''}
+          <div style="display:flex;gap:.5rem;margin-top:.6rem;flex-wrap:wrap">
+            ${supprimable ? `<button class="mod-btn ban" onclick="traiterSig(${s.id}, 'supprimer')">🗑 Supprimer le message</button>` : ''}
+            <button class="mod-btn dismiss" onclick="traiterSig(${s.id}, 'traite')">✓ Classer sans suite</button></div></div>`;
+      }).join('');
+    } catch (e) { el.innerHTML = '<p style="color:var(--red)">' + esc(e.message) + '</p>'; }
+}
+async function traiterSig(id, action) {
+    if (action === 'supprimer' && !confirm('Supprimer définitivement ce message ?')) return;
+    const res = await fetch(API_BASE + '/api/admin/signalements/' + id, { method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + localStorage.getItem('lp_token') }, body: JSON.stringify({ action }) });
+    const d = await res.json().catch(() => ({}));
+    if (!res.ok) return alert(d.error || 'Erreur');
+    loadSignalements();
+}
 async function loadFlagged() {
     const el = document.getElementById('mod-list');
     const badge = document.getElementById('mod-count');

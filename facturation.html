@@ -126,7 +126,11 @@ nav{display:flex;align-items:center;justify-content:space-between;padding:1rem 2
     const dv = d.devis;
     const stLabel = { aucun:'Aucun abonnement', actif:'Abonnement actif', impaye:'Paiement en attente', annule:'Annulé' }[st] || st;
     let corps = '';
-    if (st === 'actif' || st === 'impaye') {
+    // Appli iPhone/Android : aucun paiement ni prix dans l'appli (règle Apple) → tout se fait sur le site
+    const NATIF = !!(window.Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform());
+    if (NATIF) corps = `<h2 style="font-size:1.15rem;font-weight:800;margin-bottom:.4rem">💻 Abonnement géré sur le site</h2>
+        <p style="color:var(--muted);font-size:.9rem">La demande de devis, la souscription et la résiliation se font sur le site LettrePro, depuis un ordinateur.</p>`;
+    else if (st === 'actif' || st === 'impaye') {
       corps = (st === 'impaye' ? `<div class="msg" style="display:block;background:rgba(255,180,0,.12);border:1px solid rgba(255,180,0,.4);color:var(--gold)">⚠️ Le dernier paiement a échoué. Sans régularisation avant le <b>${fmtDate(ab.grace_until)}</b>, les comptes élèves repasseront en Gratuit. Mets à jour ton moyen de paiement depuis l'email de Stripe.</div>` : '')
         + (dv && dv.statut === 'souscrit' ? offreHTML(dv) : '')
         + `<p style="margin-top:1rem"><button class="btn danger" onclick="annuler()">Résilier l'abonnement</button></p>`;
