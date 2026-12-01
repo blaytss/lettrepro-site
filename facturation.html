@@ -128,8 +128,9 @@ nav{display:flex;align-items:center;justify-content:space-between;padding:1rem 2
     let corps = '';
     // Appli iPhone/Android : aucun paiement ni prix dans l'appli (règle Apple) → tout se fait sur le site
     const NATIF = !!(window.Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform());
-    if (NATIF) corps = `<h2 style="font-size:1.15rem;font-weight:800;margin-bottom:.4rem">💻 Abonnement géré sur le site</h2>
-        <p style="color:var(--muted);font-size:.9rem">La demande de devis, la souscription et la résiliation se font sur le site LettrePro, depuis un ordinateur.</p>`;
+    // Pas d'incitation à payer ailleurs non plus (règle Apple 3.1.3(f)) : message neutre
+    if (NATIF) corps = `<h2 style="font-size:1.15rem;font-weight:800;margin-bottom:.4rem">Abonnement de l'établissement</h2>
+        <p style="color:var(--muted);font-size:.9rem">La gestion de l'abonnement n'est pas disponible dans l'application.</p>`;
     else if (st === 'actif' || st === 'impaye') {
       corps = (st === 'impaye' ? `<div class="msg" style="display:block;background:rgba(255,180,0,.12);border:1px solid rgba(255,180,0,.4);color:var(--gold)">⚠️ Le dernier paiement a échoué. Sans régularisation avant le <b>${fmtDate(ab.grace_until)}</b>, les comptes élèves repasseront en Gratuit. Mets à jour ton moyen de paiement depuis l'email de Stripe.</div>` : '')
         + (dv && dv.statut === 'souscrit' ? offreHTML(dv) : '')
