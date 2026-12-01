@@ -124,6 +124,9 @@ nav { position: sticky; top: 0; z-index: 100; }
   .etab-mode-switch > * { padding: .36rem .6rem; font-size: .75rem; }
   .etab-mode-switch .ms-long { display: none; }
   .etab-mode-switch .ms-short { display: inline; }
+  /* Même format pour le sélecteur des profs marketplace (styles écrits dans la page → !important) */
+  body.etab-has-side #prof-mode-switch { margin: 0 0 0 auto !important; padding: .18rem !important; flex-shrink: 0 !important; }
+  body.etab-has-side #prof-mode-switch a { padding: .36rem .6rem !important; font-size: .75rem !important; }
   body.etab-has-side .subnav { display: none; }
   /* Téléphone : tout passe dans le menu ☰ (liens du haut, tuiles « Gestion » du tableau de bord) */
   body.etab-has-side > nav > div:last-child:not(:nth-child(2)) { display: none; }
@@ -144,5 +147,5 @@ nav { position: sticky; top: 0; z-index: 100; }
 /* Très petits téléphones : le sélecteur tient encore sur la ligne */
 @media (max-width: 360px) {
   body.etab-has-side > nav .nav-logo { font-size: .98rem; }
-  .etab-mode-switch > * { padding: .34rem .42rem; font-size: .68rem; }
+  .etab-mode-switch > *, body.etab-has-side #prof-mode-switch a { padding: .34rem .42rem !important; font-size: .68rem !important; }
 }

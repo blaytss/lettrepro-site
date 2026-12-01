@@ -6,7 +6,8 @@
 (function () {
   // Sélecteur toujours au même endroit : centré dans la barre du haut (grands écrans)
   var st = document.createElement('style');
-  st.textContent = '@media(min-width:1280px){#mode-switch,#prof-mode-switch{position:absolute!important;left:50vw;top:50%;transform:translate(-50%,-50%);margin:0!important}nav{position:sticky}}';
+  st.textContent = '@media(min-width:1280px){#mode-switch,#prof-mode-switch{position:absolute!important;left:50vw;top:50%;transform:translate(-50%,-50%);margin:0!important}nav{position:sticky}}'
+    + '@media(max-width:768px){body:not(.etab-has-side) nav{flex-wrap:wrap}body:not(.etab-has-side) #prof-mode-switch{order:10;width:100%;margin:.55rem 0 0!important;justify-content:center}body:not(.etab-has-side) #prof-mode-switch>*{flex:1;text-align:center}}';
   document.head.appendChild(st);
   var API = window.API_BASE;
   var token = localStorage.getItem('lp_token');

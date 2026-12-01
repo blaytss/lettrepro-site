@@ -595,7 +595,10 @@
       .menu-toggle { display: block; }
       .nav-logo { font-size: 1.05rem; margin-right: auto; }
       .nav-right { gap: 0.5rem; }
-      #mode-switch { display: none !important; } /* remplacé par le lien du menu déroulant */
+      /* Sélecteur Travail / Vie scolaire : bande pleine largeur sous la barre (la barre est pleine) */
+      nav { flex-wrap: wrap; }
+      #mode-switch, #prof-mode-switch { order: 10; width: 100%; margin: .55rem 0 0 !important; justify-content: center; }
+      #mode-switch > *, #prof-mode-switch > * { flex: 1; text-align: center; }
       .credit-badge { padding: 0.32rem 0.6rem; font-size: 0.74rem; }
       /* Déconnexion → simple icône sur mobile pour libérer de la place */
       .logout-btn { font-size: 0; padding: 0.4rem 0.55rem; line-height: 1; }
@@ -5638,7 +5641,7 @@ async function subscribePlan(plan) {
 </script>
 <script src="rappels.js"></script>
 <script src="enregistrer.js"></script>
-<script src="prof-switch.js?v=202611303"></script>
+<script src="prof-switch.js?v=202612013"></script>
 <script src="annonces-badge.js?v=202611303"></script>
 <script src="visio-guard.js"></script>
 <script>
