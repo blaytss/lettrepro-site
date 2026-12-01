@@ -93,7 +93,13 @@
       { action: 'logout', ic: 'compte.svg', label: 'Déconnexion' }
     ];
 
-    var html = section('Gestion', gestion) + section('Espace élève', eleve) +
+    // Sous-onglets de la page (ex. Vie scolaire : Devoirs, Notes…) : dans le menu sur téléphone
+    var page = [];
+    document.querySelectorAll('.subnav a').forEach(function (a) {
+      var t = a.textContent.trim(), i = t.indexOf(' ');
+      page.push({ href: a.getAttribute('href'), ic: i > 0 ? t.slice(0, i) : '•', label: i > 0 ? t.slice(i + 1) : t });
+    });
+    var html = section('Sur cette page', page) + section('Gestion', gestion) + section('Espace élève', eleve) +
                section('Établissement', commun) + section('Mon compte', perso);
     var body = drawer.querySelector('.etab-drawer-body');
     body.innerHTML = html;
@@ -116,7 +122,7 @@
     var sw = document.createElement('div');
     sw.id = 'mode-switch';
     sw.className = 'etab-mode-switch';
-    sw.innerHTML = '<a href="dashboard.html">💼 Travail</a><span class="on">🏫 ' + label + '</span>';
+    sw.innerHTML = '<a href="dashboard.html">💼 Travail</a><span class="on">🏫 <span class="ms-long">' + label + '</span><span class="ms-short">' + (staffLabel ? 'Établissement' : label) + '</span></span>';
     var logo = nav.querySelector('.nav-logo');
     var anchor = (logo && logo.closest('nav > *')) || nav.firstElementChild;
     nav.insertBefore(sw, anchor ? anchor.nextSibling : null);
