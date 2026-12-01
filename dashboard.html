@@ -1060,16 +1060,16 @@
           </div>
 
           <div class="field" style="margin-bottom:1.25rem">
-            <label>Ton cours <span style="font-weight:400;color:var(--muted)">(texte ou photos)</span></label>
+            <label>Ton cours <span style="font-weight:400;color:var(--muted)">(texte, photos ou fichiers)</span></label>
             <div style="margin-bottom:0.6rem">
               <button type="button" class="photo-add-btn" onclick="openProfCoursePicker()">📚 Depuis un cours de prof</button>
               <span class="photo-hint">Choisis un cours d'un prof auquel tu es abonné</span>
             </div>
             <textarea id="study-cours" rows="8" placeholder="Colle ici ton cours, tes notes, ou un extrait de manuel..."></textarea>
             <div class="photo-upload">
-              <input type="file" id="study-photos-input" accept="image/*" multiple style="display:none" onchange="addStudyPhotos(this)" />
-              <button type="button" class="photo-add-btn" onclick="document.getElementById('study-photos-input').click()">📸 Ajouter des photos</button>
-              <span class="photo-hint">Manuscrit ou manuel — l'IA lit l'image</span>
+              <input type="file" id="study-photos-input" multiple style="display:none" onchange="addStudyPhotos(this)" />
+              <button type="button" class="photo-add-btn" onclick="document.getElementById('study-photos-input').click()">📎 Ajouter des photos ou fichiers</button>
+              <span class="photo-hint">Photo, PDF, Word, PowerPoint, Excel, texte… — l'IA lit tout</span>
             </div>
             <div id="study-photos-preview" class="photo-preview"></div>
           </div>
@@ -2859,8 +2859,16 @@ async function subscribePlan(plan) {
     const files = Array.from(input.files || []);
     input.value = ''; // reset pour pouvoir re-choisir le même fichier
     files.forEach(file => {
-      if (!file.type.startsWith('image/')) return;
-      if (studyImages.length >= 5) { showToast('5 photos maximum', 'error'); return; }
+      if (studyImages.length >= 10) { showToast('10 fichiers maximum', 'error'); return; }
+      if (!file.type.startsWith('image/')) {   // PDF, Word, PowerPoint, texte… : envoyé tel quel, lu par le serveur
+        if (file.size > 15 * 1024 * 1024) { showToast(file.name + ' : 15 Mo maximum', 'error'); return; }
+        const r = new FileReader();
+        r.onload = () => { studyImages.push({ isFile: true, name: file.name, media_type: file.type, data: String(r.result).split(',')[1] || '' }); renderStudyPhotos(); };
+        r.onerror = () => showToast('Fichier illisible', 'error');
+        r.readAsDataURL(file);
+        return;
+      }
+      if (studyImages.filter(im => !im.isFile || im.media_type === 'application/pdf').length >= 5) { showToast('5 photos ou PDF maximum', 'error'); return; }
       compressImage(file).then(img => {
         studyImages.push(img);
         renderStudyPhotos();
@@ -2897,8 +2905,8 @@ async function subscribePlan(plan) {
     const el = document.getElementById('study-photos-preview');
     if (!el) return;
     el.innerHTML = studyImages.map((im, i) => `
-      <div class="photo-thumb">
-        <img src="${im.dataUrl}" alt="photo ${i+1}">
+      <div class="photo-thumb" ${im.isFile ? `title="${escapeHtml(im.name)}"` : ''}>
+        ${im.isFile ? `<div style="height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:4px;font-size:.62rem;text-align:center;word-break:break-all;color:var(--muted)"><span style="font-size:1.4rem">📄</span>${escapeHtml(im.name.slice(0, 24))}</div>` : `<img src="${im.dataUrl}" alt="photo ${i+1}">`}
         <button onclick="removeStudyPhoto(${i})" title="Retirer">✕</button>
       </div>`).join('');
   }
@@ -2952,7 +2960,8 @@ async function subscribePlan(plan) {
       const _dosNew = document.getElementById('study-dossier-new');
       const _dossierId = (_dosSel && _dosSel.value && _dosSel.value !== '__new__') ? _dosSel.value : null;
       const _nouveauDossier = (_dosSel && _dosSel.value === '__new__' && _dosNew) ? _dosNew.value.trim() : null;
-      const data = await api('POST', '/api/study/generate', { cours, titre, mode, difficulty: quizDifficulty, dossier_id: _dossierId, nouveau_dossier: _nouveauDossier, images: studyImages.map(im => ({ media_type: im.media_type, data: im.data })) });
+      const data = await api('POST', '/api/study/generate', { cours, titre, mode, difficulty: quizDifficulty, dossier_id: _dossierId, nouveau_dossier: _nouveauDossier, images: studyImages.filter(im => !im.isFile || im.media_type === 'application/pdf').map(im => ({ media_type: im.media_type, data: im.data })),
+        files: studyImages.filter(im => im.isFile && im.media_type !== 'application/pdf').map(im => ({ name: im.name, data: im.data })) });
       clearInterval(interval);
 
       currentUser.credits = data.creditsLeft;
@@ -3570,10 +3579,19 @@ async function subscribePlan(plan) {
   }
 
   // ── BIBLIOTHÈQUE QUIZ ──
+  // Un chapitre = même matière + même titre ; ses quiz sont numérotés Quiz 1, Quiz 2… dans l'ordre de création.
+  const quizChapKey = q => (q.matiere || '') + '|' + (q.titre || 'Quiz');
+  async function fetchQuizzes() {
+    const list = (await api('GET', '/api/study/quiz')) || [];
+    const n = {};
+    list.slice().sort((a, b) => a.id - b.id).forEach(q => { const k = quizChapKey(q); q.num = n[k] = (n[k] || 0) + 1; });
+    return list.sort((a, b) => (a.titre || '').localeCompare(b.titre || '', 'fr') || a.num - b.num);
+  }
+
   async function loadQuizzes() {
     await loadStudyDossiers();
     try {
-      const quizzes = await api('GET', '/api/study/quiz');
+      const quizzes = await fetchQuizzes();
       renderQuizzesBibliotheque(quizzes);
     } catch(e) { document.getElementById('quizzes-content').innerHTML = `<p style="color:var(--muted)">Erreur : ${e.message}</p>`; }
   }
@@ -3594,7 +3612,7 @@ async function subscribePlan(plan) {
         ${g.items.map(q => `
           <div class="fiche-card" onclick="openQuizFromLibrary(${q.id})">
             <div>
-              <div class="fc-title">🎯 ${escapeHtml(q.titre||'Quiz')}</div>
+              <div class="fc-title">🎯 ${escapeHtml(q.titre||'Quiz')} <span class="chapter-tag">Quiz ${q.num}</span></div>
               <div class="fc-date">${escapeHtml(q.matiere||'')} · ${q.attempts>0 ? `Meilleur score : ${q.score}/${q.total||10} · ${q.attempts} tentative${q.attempts>1?'s':''}` : 'Jamais joué'}</div>
             </div>
             <div class="fc-actions" onclick="event.stopPropagation()">
@@ -3670,7 +3688,7 @@ async function subscribePlan(plan) {
       await loadStudyDossiers();
       const [fiches, quizzes] = await Promise.all([
         api('GET', '/api/study/fiches'),
-        api('GET', '/api/study/quiz')
+        fetchQuizzes()
       ]);
       coursData = { fiches: fiches || [], quizzes: quizzes || [] };
       try { const me = await api('GET', '/api/me'); histInfo = me.historyInfo || histInfo; } catch (e) {}
@@ -3761,7 +3779,7 @@ async function subscribePlan(plan) {
 
     const chapters = {};
     coursData.fiches.filter(inBucket).forEach(f => { const t = f.titre || 'Sans titre'; (chapters[t] = chapters[t] || {}).fiche = f; });
-    coursData.quizzes.filter(inBucket).forEach(q => { const t = q.titre || 'Quiz'; (chapters[t] = chapters[t] || {}).quiz = q; });
+    coursData.quizzes.filter(inBucket).forEach(q => { const t = q.titre || 'Quiz'; ((chapters[t] = chapters[t] || {}).quizzes = chapters[t].quizzes || []).push(q); });
     const titres = Object.keys(chapters).sort((a, b) => a.localeCompare(b, 'fr'));
 
     const backTarget = (wantId && me.parent_id) ? `openFolder('d${me.parent_id}')` : `renderCoursFolders()`;
@@ -3780,51 +3798,50 @@ async function subscribePlan(plan) {
       ${(!titres.length && !subFolders.length) ? '<p style="color:var(--muted);padding:1rem 0">Ce dossier est vide.</p>' : ''}
       ${titres.map(t => {
         const c = chapters[t];
-        const f = c.fiche, q = c.quiz;
+        const f = c.fiche, qs = c.quizzes || [];
         const fid = f ? f.id : 0;
-        const qid = q ? q.id : 0;
-        const mat = (f && f.matiere) || (q && q.matiere) || '';
-        const quizInfo = q && q.attempts > 0 ? ` · ${q.score}/${q.total || 10}` : '';
+        const qid = qs.map(q => q.id).join(',');
+        const mat = (f && f.matiere) || (qs[0] && qs[0].matiere) || '';
         return `<div class="chapter-card">
           <div class="chapter-main">
             <div class="chapter-title">${escapeHtml(t)}</div>
             <div class="chapter-tags">
               ${mat ? `<span class="chapter-tag">${escapeHtml(mat)}</span>` : ''}
               ${f ? '<span class="chapter-tag">📋 Fiche</span>' : ''}
-              ${q ? `<span class="chapter-tag">🎯 Quiz${quizInfo}</span>` : ''}
+              ${qs.map(q => `<span class="chapter-tag">🎯 Quiz ${q.num}${q.attempts > 0 ? ` · ${q.score}/${q.total || 10}` : ''}</span>`).join('')}
             </div>
           </div>
           <div class="chapter-actions">
             ${f ? `<button class="hist-btn" onclick="viewFiche(${fid})">📋</button>` : ''}
-            ${q ? `<button class="hist-btn" onclick="openQuizFromLibrary(${qid})">🎯</button>` : ''}
-            <select class="hist-btn" title="Déplacer vers un dossier" onchange="moveChapter(${fid}, ${qid}, this.value)">${dossierOptions(wantId)}</select>
-            <button class="hist-btn" onclick="renameChapter(${fid}, ${qid}, '${encodeURIComponent(t)}')">✏️</button>
-            <button class="hist-btn" onclick="deleteChapter(${fid}, ${qid})">🗑️</button>
+            ${qs.map(q => `<button class="hist-btn" title="Quiz ${q.num}" onclick="openQuizFromLibrary(${q.id})">🎯${qs.length > 1 ? q.num : ''}</button>`).join('')}
+            <select class="hist-btn" title="Déplacer vers un dossier" onchange="moveChapter(${fid}, '${qid}', this.value)">${dossierOptions(wantId)}</select>
+            <button class="hist-btn" onclick="renameChapter(${fid}, '${qid}', '${encodeURIComponent(t)}')">✏️</button>
+            <button class="hist-btn" onclick="deleteChapter(${fid}, '${qid}')">🗑️</button>
           </div>
         </div>`;
       }).join('')}
     `;
   }
 
-  // Déplace un chapitre (sa fiche ET son quiz) vers un dossier
-  async function moveChapter(ficheId, quizId, val) {
+  // Déplace un chapitre (sa fiche ET ses quiz) vers un dossier
+  async function moveChapter(ficheId, quizIds, val) {
     let body;
     if (val === '__new__') { const nom = prompt('Nom du nouveau dossier :'); if (!nom) { openFolder(currentFolder); return; } body = { nouveau_dossier: nom }; }
     else body = { dossier_id: val || null };
     try {
       if (ficheId) await api('PUT', `/api/study/fiches/${ficheId}/dossier`, body);
-      if (quizId)  await api('PUT', `/api/study/quiz/${quizId}/dossier`, body);
+      for (const quizId of String(quizIds || '').split(',').filter(Boolean)) await api('PUT', `/api/study/quiz/${quizId}/dossier`, body);
       showToast('Déplacé ✓', 'success');
       await loadCours();
     } catch(e) { showToast('Erreur : ' + e.message, 'error'); }
   }
 
   // Supprime un chapitre entier (sa fiche ET son quiz)
-  async function deleteChapter(ficheId, quizId) {
+  async function deleteChapter(ficheId, quizIds) {
     if (!confirm('Supprimer ce chapitre (fiche + quiz) ?')) return;
     try {
       if (ficheId) await api('DELETE', `/api/study/fiches/${ficheId}`);
-      if (quizId)  await api('DELETE', `/api/study/quiz/${quizId}`);
+      for (const quizId of String(quizIds || '').split(',').filter(Boolean)) await api('DELETE', `/api/study/quiz/${quizId}`);
       showToast('Chapitre supprimé', 'success');
       const folder = currentFolder;
       await loadCours();
@@ -3835,14 +3852,16 @@ async function subscribePlan(plan) {
   }
 
   // Renomme un chapitre (sa fiche ET son quiz)
-  async function renameChapter(ficheId, quizId, currentEncoded) {
+  async function renameChapter(ficheId, quizIds, currentEncoded) {
     const current = decodeURIComponent(currentEncoded || '');
     const nouveau = prompt('Nouveau titre du chapitre :', current);
     if (nouveau === null) return;            // annulé
     const t = nouveau.trim();
     if (!t) { showToast('Le titre ne peut pas être vide', 'error'); return; }
     try {
-      await api('POST', '/api/study/chapter/rename', { ficheId: ficheId || 0, quizId: quizId || 0, titre: t });
+      const qids = String(quizIds || '').split(',').filter(Boolean);
+      await api('POST', '/api/study/chapter/rename', { ficheId: ficheId || 0, quizId: qids[0] || 0, titre: t });
+      for (const quizId of qids.slice(1)) await api('POST', '/api/study/chapter/rename', { quizId, titre: t });
       showToast('Titre modifié', 'success');
       const folder = currentFolder;
       await loadCours();
@@ -3858,7 +3877,7 @@ async function subscribePlan(plan) {
   let evalQuizzes = [];     // quiz dispo (= chapitres)
   let evalPastList = [];     // évaluations déjà faites
   let evalMatiere = null;
-  let evalSelected = new Set(); // ids des chapitres choisis
+  let evalSelected = new Set(); // titres des chapitres choisis
   let activeEval = null;       // évaluation en cours
   let lastEvalInfo = null;     // infos de la dernière éval terminée (pour les exercices)
 
@@ -3877,7 +3896,7 @@ async function subscribePlan(plan) {
     el.innerHTML = '<p style="color:var(--muted);padding:1rem 0">Chargement…</p>';
     try {
       const [quizzes, evals] = await Promise.all([
-        api('GET', '/api/study/quiz'),
+        fetchQuizzes(),
         api('GET', '/api/study/eval').catch(() => [])
       ]);
       evalQuizzes  = quizzes || [];
@@ -3895,7 +3914,7 @@ async function subscribePlan(plan) {
     const mats = [...new Set(evalQuizzes.map(q => q.matiere))].sort((a,b)=>a.localeCompare(b,'fr'));
 
     if (!mats.length) {
-      el.innerHTML = `<div class="history-empty"><div class="icon">📝</div><p>Aucun quiz disponible.<br>Génère au moins 3 quiz dans une matière pour créer une évaluation.</p></div>`;
+      el.innerHTML = `<div class="history-empty"><div class="icon">📝</div><p>Aucun quiz disponible.<br>Génère des quiz dans au moins 3 chapitres d'une matière pour créer une évaluation.</p></div>`;
       return;
     }
 
@@ -3905,16 +3924,16 @@ async function subscribePlan(plan) {
 
     let chaptersHtml = '';
     if (evalMatiere) {
-      const chaps = evalQuizzes.filter(q => q.matiere === evalMatiere);
+      const chaps = evalChapters();
       if (chaps.length < 3) {
         chaptersHtml = `<p style="color:var(--muted);margin-top:1rem">Il faut au moins <strong>3 chapitres avec quiz</strong> dans cette matière (tu en as ${chaps.length}).</p>`;
       } else {
         chaptersHtml = `
           <p style="font-size:0.82rem;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:0.05em;margin:1.25rem 0 0.5rem">Choisis exactement 3 chapitres</p>
           ${chaps.map(c => `
-            <label class="eval-chapter ${evalSelected.has(c.id)?'selected':''}">
-              <input type="checkbox" ${evalSelected.has(c.id)?'checked':''} onchange="toggleEvalChapter(${c.id})">
-              <span>${escapeHtml(c.titre||'Quiz')}</span>
+            <label class="eval-chapter ${evalSelected.has(c.titre)?'selected':''}">
+              <input type="checkbox" ${evalSelected.has(c.titre)?'checked':''} onchange="toggleEvalChapter('${encodeURIComponent(c.titre).replace(/'/g, '%27')}')">
+              <span>${escapeHtml(c.titre)} <span style="color:var(--muted);font-size:.8rem">· ${c.quizzes.length} quiz</span></span>
             </label>`).join('')}
           <div style="margin-top:1rem">
             <button class="gen-btn" ${evalSelected.size!==3?'disabled':''} onclick="startEval()">📝 Démarrer l'évaluation (${evalSelected.size}/3)</button>
@@ -3957,7 +3976,17 @@ async function subscribePlan(plan) {
     renderEvalSetup();
   }
 
-  function toggleEvalChapter(id) {
+  // Chapitres de la matière choisie : { titre, quizzes: [...] }
+  function evalChapters() {
+    const g = {};
+    evalQuizzes.filter(q => q.matiere === evalMatiere).forEach(q => {
+      const t = q.titre || 'Quiz'; (g[t] = g[t] || { titre: t, quizzes: [] }).quizzes.push(q);
+    });
+    return Object.values(g).sort((a, b) => a.titre.localeCompare(b.titre, 'fr'));
+  }
+
+  function toggleEvalChapter(enc) {
+    const id = decodeURIComponent(enc);
     if (evalSelected.has(id)) {
       evalSelected.delete(id);
     } else {
@@ -3969,22 +3998,29 @@ async function subscribePlan(plan) {
 
   async function startEval() {
     if (evalSelected.size !== 3) return;
-    const chosen = evalQuizzes.filter(q => evalSelected.has(q.id));
-    const chapKey = chosen.map(c => c.titre || '').sort().join(' | ');
+    const chosen = evalChapters().filter(c => evalSelected.has(c.titre));
+    const chapKey = chosen.map(c => c.titre).sort().join(' | ');
 
     const el = document.getElementById('eval-content');
     el.innerHTML = '<p style="color:var(--muted);padding:1rem 0">Préparation de l\'évaluation…</p>';
 
-    // Récupérer les questions des 3 quiz et les regrouper
+    // Toutes les questions de tous les quiz de chaque chapitre ; 10 par chapitre, complété si un chapitre en a moins
     let pool = [];
     try {
+      const pools = [];
       for (const c of chosen) {
-        const full = await api('GET', `/api/study/quiz/${c.id}`);
-        let qs = full.questions || [];
-        if (typeof qs === 'string') { try { qs = JSON.parse(qs); } catch { qs = []; } }
-        if (!Array.isArray(qs) && qs && qs.questions) qs = qs.questions;
-        pool = pool.concat(Array.isArray(qs) ? qs : []);
+        let chap = [];
+        for (const qz of c.quizzes) {
+          const full = await api('GET', `/api/study/quiz/${qz.id}`);
+          let qs = full.questions || [];
+          if (typeof qs === 'string') { try { qs = JSON.parse(qs); } catch { qs = []; } }
+          if (!Array.isArray(qs) && qs && qs.questions) qs = qs.questions;
+          chap = chap.concat(Array.isArray(qs) ? qs : []);
+        }
+        pools.push(shuffleArray(chap));
       }
+      pool = pools.flatMap(p => p.slice(0, 10));
+      pool = pool.concat(shuffleArray(pools.flatMap(p => p.slice(10))).slice(0, 30 - pool.length));
     } catch(e) {
       showToast('Erreur : ' + e.message, 'error');
       renderEvalSetup();
