@@ -122,11 +122,28 @@
     var sw = document.createElement('div');
     sw.id = 'mode-switch';
     sw.className = 'etab-mode-switch';
-    sw.innerHTML = '<a href="dashboard.html">💼 Travail</a><span class="on">🏫 <span class="ms-long">' + label + '</span><span class="ms-short">' + (staffLabel ? 'Établissement' : label) + '</span></span>';
+    sw.innerHTML = '<a href="dashboard.html">💼 Travail</a><span class="on">🏫 ' + label + '</span>';
     var logo = nav.querySelector('.nav-logo');
     var anchor = (logo && logo.closest('nav > *')) || nav.firstElementChild;
     nav.insertBefore(sw, anchor ? anchor.nextSibling : null);
   }
+
+  // Côté droit de la barre = le même que dans l'espace Travail : crédits, avatar, déconnexion
+  var right = nav.lastElementChild;
+  if (right && right !== btn && !right.matches('.nav-logo') && !right.querySelector('.nav-logo')) nav.removeChild(right);
+  right = document.createElement('div');
+  right.className = 'nav-right etab-bar-right';
+  right.innerHTML = '<a class="credit-badge" href="dashboard.html?p=credits"><span class="dot"></span><span id="etab-credits">—</span> crédits</a>' +
+    '<div class="avatar-btn" id="etab-avatar">?</div><button class="logout-btn">Déconnexion</button>';
+  right.querySelector('.logout-btn').onclick = logout;
+  nav.appendChild(right);
+  if (token) fetch(API + '/api/me', { headers: { 'Authorization': 'Bearer ' + token } })
+    .then(function (r) { return r.ok ? r.json() : null; })
+    .then(function (d) {
+      if (!d || !d.user) return;
+      document.getElementById('etab-credits').textContent = d.user.credits || 0;
+      document.getElementById('etab-avatar').textContent = (d.user.prenom || '?')[0].toUpperCase();
+    }).catch(function () {});
 
   // Ordinateur : le tiroir devient une barre latérale fixe sous la barre du haut
   document.body.classList.add('etab-has-side');
