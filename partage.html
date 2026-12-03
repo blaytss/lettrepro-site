@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<script src="config.js"></script>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover"/>
+<title>LettrePro — Révise avec ce quiz</title>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap" rel="stylesheet"/>
+<script src="theme-boot.js"></script>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{--bg:#FBF7F2;--surface:#FFFFFF;--card:#F8F1E8;--border:#EADFD2;--orange:#C2501A;--orange-glow:rgba(232,105,42,.15);--text:#22190F;--muted:#76695A;--green:#22A06B;--red:#E5484D}
+body{background:var(--bg);color:var(--text);font-family:'Figtree',sans-serif;min-height:100vh;padding:1.5rem 1rem 3rem}
+.wrap{max-width:720px;margin:0 auto}
+.top{display:flex;align-items:center;justify-content:space-between;margin-bottom:1.4rem}
+.logo{font-weight:800;font-size:1.35rem;color:var(--text);text-decoration:none}
+.logo span{color:var(--orange)}
+.top a.small{color:var(--muted);font-size:.85rem;text-decoration:none;font-weight:600}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:18px;padding:1.8rem 1.6rem;box-shadow:0 8px 40px rgba(0,0,0,.06)}
+.tag{display:inline-block;background:var(--orange-glow);color:var(--orange);font-weight:700;font-size:.78rem;border-radius:999px;padding:.25rem .7rem;margin-bottom:.6rem}
+h1{font-weight:800;font-size:1.4rem;margin-bottom:1.2rem;line-height:1.3}
+.muted{color:var(--muted)}
+.bar{height:8px;background:var(--border);border-radius:999px;overflow:hidden;margin:.4rem 0 1.4rem}
+.bar div{height:100%;background:var(--orange);border-radius:999px;transition:width .3s}
+.q{font-weight:700;font-size:1.08rem;line-height:1.5;margin-bottom:1rem}
+.opt{display:block;width:100%;text-align:left;background:var(--card);border:2px solid var(--border);border-radius:12px;padding:.85rem 1rem;margin-bottom:.6rem;font:inherit;font-size:.95rem;color:var(--text);cursor:pointer}
+.opt:hover:not(:disabled){border-color:var(--orange)}
+.opt.ok{border-color:var(--green);background:rgba(34,160,107,.12)}
+.opt.ko{border-color:var(--red);background:rgba(229,72,77,.1)}
+.opt:disabled{cursor:default}
+.expl{background:var(--card);border-left:3px solid var(--orange);border-radius:8px;padding:.8rem 1rem;margin:.6rem 0 1rem;font-size:.9rem;line-height:1.6}
+.btn{display:inline-block;background:var(--orange);color:#fff;text-decoration:none;border:none;border-radius:10px;padding:.8rem 1.6rem;font:inherit;font-size:.95rem;font-weight:700;cursor:pointer}
+.btn:hover{filter:brightness(1.08)}
+.btn.ghost{background:transparent;color:var(--text);border:1px solid var(--border)}
+.score{font-size:3rem;font-weight:800;color:var(--orange);text-align:center;margin:.4rem 0}
+.cta{margin-top:1.6rem;background:var(--card);border:2px solid var(--orange);border-radius:16px;padding:1.4rem;text-align:center}
+.cta h2{font-size:1.15rem;font-weight:800;margin-bottom:.5rem}
+.cta p{color:var(--muted);font-size:.92rem;line-height:1.55;margin-bottom:1rem}
+.cta .link{display:block;margin-top:.8rem;color:var(--muted);font-size:.85rem}
+.center{text-align:center}
+.loader{display:inline-block;width:34px;height:34px;border:3px solid var(--border);border-top-color:var(--orange);border-radius:50%;animation:spin .7s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+/* Fiche */
+.fiche h2{font-size:1.2rem;font-weight:800;margin:0 0 16px}
+.fiche h3{font-size:1.02rem;font-weight:700;color:var(--orange);margin:28px 0 12px;padding-bottom:6px;border-bottom:1px solid var(--border)}
+.fiche h4{font-size:.95rem;font-weight:700;margin:20px 0 10px}
+.fiche p{font-size:.93rem;line-height:1.7;margin:0 0 14px}
+.fiche ul,.fiche ol{margin:0 0 14px 1.3rem;font-size:.93rem;line-height:1.7}
+.fiche li{margin-bottom:6px}
+.fiche hr{border:none;border-top:1px solid var(--border);margin:24px 0}
+.fiche blockquote{border-left:3px solid var(--orange);background:var(--card);padding:10px 14px;margin:0 0 14px;font-size:.92rem}
+.fiche table{border-collapse:collapse;width:100%;font-size:.88rem;margin:0 0 18px}
+.fiche th{text-align:left;padding:9px 12px;color:var(--orange);border-bottom:2px solid var(--border)}
+.fiche td{padding:9px 12px;vertical-align:top;border-bottom:1px solid var(--border)}
+.fiche .tw{overflow-x:auto}
+.fiche code{background:var(--card);border-radius:4px;padding:0 4px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <a class="logo" href="index.html">Lettre<span>Pro</span></a>
+    <a class="small" href="login.html">Se connecter</a>
+  </div>
+  <div class="card" id="app"><div class="center"><span class="loader"></span></div></div>
+</div>
+<script>
+  // Fiche ou quiz partagé par l'admin : ouvert sans compte via partage.html?quiz=… ou ?fiche=…
+  const params = new URLSearchParams(location.search);
+  const kind = params.get('quiz') ? 'quiz' : (params.get('fiche') ? 'fiche' : null);
+  const token = params.get(kind || 'quiz') || '';
+  const app = document.getElementById('app');
+  const esc = s => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+
+  const CTA = what => `
+    <div class="cta">
+      <h2>✨ À toi de jouer !</h2>
+      <p>Crée ton compte gratuit pour transformer <strong>tes propres cours</strong> en ${what} en quelques secondes : colle ton cours, ajoute une photo ou un fichier, et l'IA s'occupe du reste.</p>
+      <a class="btn" href="inscription.html">Créer mon compte gratuit</a>
+      <a class="link" href="login.html">J'ai déjà un compte</a>
+    </div>`;
+
+  function fail(msg) {
+    document.title = 'LettrePro';
+    app.innerHTML = `<div class="center"><div style="font-size:2.5rem;margin-bottom:.6rem">🔗</div><h1>${esc(msg)}</h1>
+      <p class="muted" style="margin-bottom:1.2rem">Demande un nouveau lien à la personne qui te l'a envoyé.</p></div>` + CTA('fiches de révision et en quiz');
+  }
+
+  // ── Fiche : Markdown -> HTML (le texte est échappé avant) ──
+  // shortcut: rendu simplifié par rapport aux thèmes du tableau de bord ; à partager si les deux divergent trop.
+  function inline(t) {
+    return t.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>').replace(/\*([^*\n]+)\*/g, '<em>$1</em>').replace(/`([^`]+)`/g, '<code>$1</code>');
+  }
+  function mdToHtml(md) {
+    let html = '', list = null, table = [];
+    const closeList = () => { if (list) { html += `</${list}>`; list = null; } };
+    const flushTable = () => {
+      if (!table.length) return;
+      const rows = table.filter(r => !/^\|?[\s:|-]+\|?$/.test(r)).map(r => r.replace(/^\||\|$/g, '').split('|').map(c => inline(c.trim())));
+      html += '<div class="tw"><table>' + rows.map((r, i) => '<tr>' + r.map(c => i ? `<td>${c}</td>` : `<th>${c}</th>`).join('') + '</tr>').join('') + '</table></div>';
+      table = [];
+    };
+    esc(md).replace(/\r/g, '').split('\n').forEach(raw => {
+      const line = raw.trim();
+      if (line.startsWith('|')) { closeList(); table.push(line); return; }
+      flushTable();
+      let m;
+      if (!line) closeList();
+      else if (m = line.match(/^(#{1,6})\s+(.*)$/)) { closeList(); const h = Math.min(m[1].length + 1, 4); html += `<h${h}>${inline(m[2])}</h${h}>`; }
+      else if (/^(-{3,}|\*{3,}|_{3,})$/.test(line)) { closeList(); html += '<hr>'; }
+      else if (m = line.match(/^[-*•]\s+(.*)$/)) { if (list !== 'ul') { closeList(); html += '<ul>'; list = 'ul'; } html += `<li>${inline(m[1])}</li>`; }
+      else if (m = line.match(/^\d+[.)]\s+(.*)$/)) { if (list !== 'ol') { closeList(); html += '<ol>'; list = 'ol'; } html += `<li>${inline(m[1])}</li>`; }
+      else if (m = line.match(/^&gt;\s?(.*)$/)) { closeList(); html += `<blockquote>${inline(m[1])}</blockquote>`; }
+      else { closeList(); html += `<p>${inline(line)}</p>`; }
+    });
+    flushTable(); closeList();
+    return html;
+  }
+
+  function showFiche(f) {
+    const content = [f.resume, f.fiche].filter(Boolean).join('\n\n---\n\n');
+    app.innerHTML = `<span class="tag">📄 Fiche de révision${f.matiere ? ' · ' + esc(f.matiere) : ''}</span>
+      <h1>${esc(f.titre || 'Fiche de révision')}</h1>
+      <div class="fiche">${mdToHtml(content)}</div>` + CTA('fiches de révision et en quiz');
+  }
+
+  // ── Quiz ──
+  let quiz, cur = 0, score = 0;
+  function showQuestion() {
+    const q = quiz.questions[cur], n = quiz.questions.length;
+    app.innerHTML = `<span class="tag">🎯 Quiz${quiz.matiere ? ' · ' + esc(quiz.matiere) : ''}</span>
+      <h1>${esc(quiz.titre || 'Quiz')}</h1>
+      <div class="muted" style="font-size:.85rem;font-weight:600">Question ${cur + 1} / ${n} · ${score} bonne${score > 1 ? 's' : ''} réponse${score > 1 ? 's' : ''}</div>
+      <div class="bar"><div style="width:${cur / n * 100}%"></div></div>
+      <div class="q">${esc(q.q)}</div>
+      <div id="opts">${(q.options || []).map((o, i) => `<button class="opt" data-i="${i}">${'ABCD'[i]}. ${esc(o)}</button>`).join('')}</div>
+      <div id="after"></div>`;
+    app.querySelectorAll('.opt').forEach(b => b.onclick = () => answer(+b.dataset.i));
+  }
+  function answer(i) {
+    const q = quiz.questions[cur], good = +q.correct || 0;
+    if (i === good) score++;
+    app.querySelectorAll('.opt').forEach(b => {
+      b.disabled = true;
+      if (+b.dataset.i === good) b.classList.add('ok');
+      else if (+b.dataset.i === i) b.classList.add('ko');
+    });
+    const last = cur === quiz.questions.length - 1;
+    document.getElementById('after').innerHTML =
+      `<div class="expl">${i === good ? '✅ Bonne réponse !' : '❌ Raté.'}${q.explication ? ' ' + esc(q.explication) : ''}</div>
+       <button class="btn" id="next">${last ? 'Voir mon score' : 'Question suivante →'}</button>`;
+    document.getElementById('next').onclick = () => { if (last) showEnd(); else { cur++; showQuestion(); } };
+  }
+  function showEnd() {
+    const n = quiz.questions.length, pct = score / n;
+    const msg = pct === 1 ? 'Parfait, sans aucune faute ! 🏆' : pct >= 0.7 ? 'Très bien joué ! 💪' : pct >= 0.4 ? 'Pas mal, encore un petit effort ! 📚' : 'Continue de réviser, tu vas y arriver ! 🌱';
+    app.innerHTML = `<span class="tag">🎯 Quiz terminé</span>
+      <h1>${esc(quiz.titre || 'Quiz')}</h1>
+      <div class="score">${score} / ${n}</div>
+      <p class="center muted" style="margin-bottom:1rem">${msg}</p>
+      <div class="center"><button class="btn ghost" id="again">🔄 Recommencer</button></div>` + CTA('quiz et en fiches de révision');
+    document.getElementById('again').onclick = () => { cur = 0; score = 0; showQuestion(); };
+  }
+
+  (async () => {
+    if (!kind || !token) return fail("Ce lien n'est pas valide.");
+    try {
+      const res = await fetch(window.API_BASE + `/api/public/${kind}/${encodeURIComponent(token)}`);
+      const d = await res.json().catch(() => ({}));
+      if (!res.ok) return fail(d.error || "Ce lien n'existe pas ou n'est plus partagé.");
+      document.title = 'LettrePro — ' + (d.titre || (kind === 'quiz' ? 'Quiz' : 'Fiche de révision'));
+      if (kind === 'fiche') return showFiche(d);
+      if (!(d.questions || []).length) return fail('Ce quiz est vide.');
+      quiz = d; showQuestion();
+    } catch (e) { fail('Impossible de charger, vérifie ta connexion.'); }
+  })();
+</script>
+</body>
+</html>

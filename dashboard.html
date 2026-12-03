@@ -1629,7 +1629,7 @@
     <button class="modal-close" onclick="closeModal()">✕</button>
     <h3 id="modal-title"></h3>
     <div class="modal-text" id="modal-text"></div>
-    <div class="modal-actions"><button class="result-btn" onclick="copyFromModal()">📋 Copier</button></div>
+    <div class="modal-actions"><button class="result-btn" onclick="copyFromModal()">📋 Copier</button><button class="result-btn" id="modal-share" style="display:none">🔗 Lien de partage</button></div>
   </div>
 </div>
 
@@ -2252,7 +2252,21 @@
     btn.textContent = '✓ Copié !';
     setTimeout(() => btn.textContent = '📋 Copier', 2000);
   }
-  function closeModal() { document.getElementById('modal').classList.remove('visible'); }
+  function closeModal() { document.getElementById('modal').classList.remove('visible'); document.getElementById('modal-share').style.display = 'none'; }
+
+  // Partage public (admin) : lien vers partage.html, qui ouvre la fiche ou le quiz sans compte
+  function setModalShare(type, id) {
+    const b = document.getElementById('modal-share');
+    b.style.display = window.isAdminFront && window.isAdminFront() ? '' : 'none';
+    b.onclick = async () => {
+      try {
+        const { token } = await api('POST', '/api/study/share', { type, id });
+        const url = new URL(`partage.html?${type}=${token}`, location.href).href;
+        try { await navigator.clipboard.writeText(url); showToast("🔗 Lien copié ! N'importe qui peut l'ouvrir, même sans compte.", 'success'); }
+        catch (e) { prompt('Lien de partage :', url); }
+      } catch (e) { showToast('Erreur : ' + e.message, 'error'); }
+    };
+  }
 
   // ══════════════════════════════════════════
   //  ABONNEMENT
@@ -3747,6 +3761,7 @@ async function subscribePlan(plan) {
       const content = [f.resume, f.fiche].filter(Boolean).join('\n\n---\n\n');
       document.getElementById('modal-text').innerHTML = renderFicheWithTheme(content);
       document.getElementById('modal').classList.add('visible');
+      setModalShare('fiche', id);
     } catch(e) { showToast('Erreur : ' + e.message, 'error'); }
   }
 
@@ -3824,6 +3839,7 @@ async function subscribePlan(plan) {
       }
       document.getElementById('modal-text').innerHTML = renderQuizHTML(quizData, id);
       renderQuestion(); // ✅ affiche la 1re question dans la modale
+      setModalShare('quiz', id);
 
       // Cherche la fiche du même chapitre (même titre + matiere) pour le lien "Revoir la fiche"
       try {
@@ -4600,6 +4616,8 @@ async function subscribePlan(plan) {
   (function () {
     // ⚠️ Mets ici le MÊME email que dans ADMIN_EMAILS de app.py (en minuscules)
     const ADMIN_EMAILS_FRONT = ["sacha@alphabot.com"];
+    window.isAdminFront = () => typeof currentUser !== 'undefined' && !!currentUser
+      && ADMIN_EMAILS_FRONT.map(e => e.toLowerCase()).includes((currentUser.email || '').toLowerCase());
 
     function tryInjectAdmin() {
       // On attend que l'utilisateur soit chargé
