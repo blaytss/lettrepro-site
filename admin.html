@@ -698,7 +698,7 @@ async function loadPartages() {
     const L = d.partages || [];
     badge.textContent = L.length; badge.style.display = L.length ? '' : 'none';
     out.innerHTML = L.length ? L.map(x => `<div class="spam-row">
-        <span title="${esc(x.titre || '')}">${x.type === 'quiz' ? '🎯 Quiz' : '📄 Fiche'} · <b>${esc(x.titre || 'Sans titre')}</b>${x.matiere ? ' · ' + esc(x.matiere) : ''}</span>
+        <span title="${esc(x.titre || '')}">${x.type === 'quiz' ? '🎯 Quiz' : '📄 Fiche'} · <b>${esc(x.titre || 'Sans titre')}</b>${x.matiere ? ' · ' + esc(x.matiere) : ''}${x.type === 'quiz' ? ` · 👥 <b>${+x.plays || 0}</b> personne${+x.plays > 1 ? "s l'ont" : " l'a"} fait` : ''}</span>
         <span class="b">
           <a class="mod-btn dismiss" style="text-decoration:none" href="${esc(shareUrl(x))}" target="_blank" rel="noopener">Ouvrir</a>
           <button class="mod-btn dismiss" onclick="copierPartage(${jsArg(shareUrl(x))})">Copier le lien</button>
