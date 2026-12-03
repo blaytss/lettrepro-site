@@ -42,6 +42,12 @@ h1{font-weight:800;font-size:1.4rem;margin-bottom:1.2rem;line-height:1.3}
 .expl.good{border-left-color:#10B981}.expl.good .verdict{color:#10B981}
 .expl.bad{border-left-color:#EF4444}.expl.bad .verdict{color:#EF4444}
 .q-actions{margin-top:1rem;display:flex;justify-content:flex-end}
+.approf{font-size:.92rem;line-height:1.65}
+.approf:not(:empty){background:var(--card);border-radius:12px;padding:1rem 1.1rem;margin:0 0 1rem}
+.approf h2,.approf h3,.approf h4{color:var(--orange);font-size:1rem;font-weight:700;margin:1rem 0 .5rem}
+.approf p{margin:0 0 .7rem}.approf ul,.approf ol{margin:0 0 .7rem 1.2rem}
+.schema{text-align:center;margin:.8rem 0 1rem}
+.schema img{max-width:100%;background:#fff;border-radius:10px;padding:8px;border:1px solid var(--border)}
 .btn:disabled{opacity:.4;cursor:not-allowed;filter:none}
 @keyframes qPop{0%{transform:scale(.9)}50%{transform:scale(1.04)}100%{transform:scale(1)}}
 @keyframes qShake{0%,100%{transform:translateX(0)}25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
@@ -200,6 +206,30 @@ h1{font-weight:800;font-size:1.4rem;margin-bottom:1.2rem;line-height:1.3}
     });
     document.getElementById('valider').onclick = () => { if (choix !== null) answer(choix); };
   }
+  // Explication « Approfondir » : Markdown + schémas ```svg affichés en <img> (aucun script d'un SVG ne peut s'y exécuter)
+  function renderApprofondi(md) {
+    const svgs = [];
+    md = String(md || '').replace(/```svg\s*([\s\S]*?)```/gi, (_, svg) => { svgs.push(svg.trim()); return '\n@@SCHEMA' + (svgs.length - 1) + '@@\n'; });
+    return mdToHtml(md).replace(/<p>@@SCHEMA(\d+)@@<\/p>/g, (_, i) => {
+      let svg = svgs[+i] || '';
+      if (!/^<svg[\s>]/i.test(svg)) return '';
+      if (!/xmlns=/.test(svg.slice(0, svg.indexOf('>')))) svg = svg.replace(/^<svg/i, '<svg xmlns="http://www.w3.org/2000/svg"');
+      return '<div class="schema"><img alt="Schéma" src="data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg) + '"></div>';
+    });
+  }
+  async function approfondir(btn) {
+    const box = document.getElementById('approf'), q = quiz.questions[cur];
+    btn.disabled = true;
+    box.innerHTML = '<div class="center muted" style="padding:.6rem"><span class="loader" style="width:22px;height:22px;vertical-align:middle;margin-right:.5rem"></span>L\'IA prépare une explication pas à pas avec des schémas…</div>';
+    try {
+      const res = await fetch(window.API_BASE + `/api/public/quiz/${encodeURIComponent(token)}/approfondir`, { method: 'POST',
+        headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ q: q.q }) });
+      const d = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(d.error || 'Erreur');
+      box.innerHTML = renderApprofondi(d.contenu); btn.remove();
+    } catch (e) { btn.disabled = false; btn.textContent = '🔍 Réessayer'; box.innerHTML = `<p style="color:var(--red)">${esc(e.message)}</p>`; }
+  }
+
   // Mêmes sons que le quiz du tableau de bord (sounds/)
   function playSound(file) {
     try { const a = new Audio('sounds/' + file); a.volume = 0.5; a.play().catch(() => {}); } catch (e) {}
@@ -215,7 +245,10 @@ h1{font-weight:800;font-size:1.4rem;margin-bottom:1.2rem;line-height:1.3}
     });
     const last = cur === quiz.questions.length - 1;
     document.getElementById('after').innerHTML =
-      `<div class="expl ${ok ? 'good' : 'bad'}"><div class="verdict">${ok ? '✓ Bonne réponse !' : '✗ Pas tout à fait'}</div>${q.explication ? esc(q.explication) : ''}</div>`;
+      `<div class="expl ${ok ? 'good' : 'bad'}"><div class="verdict">${ok ? '✓ Bonne réponse !' : '✗ Pas tout à fait'}</div>${q.explication ? esc(q.explication) : ''}
+        <div><button class="btn ghost" id="approf-btn" style="margin-top:.7rem;font-size:.85rem;padding:.55rem 1rem">🔍 Approfondir : explication pas à pas</button></div></div>
+       <div class="approf" id="approf"></div>`;
+    document.getElementById('approf-btn').onclick = e => approfondir(e.currentTarget);
     document.querySelector('.q-actions').innerHTML = `<button class="btn" id="next">${last ? 'Voir mon score' : 'Question suivante →'}</button>`;
     document.getElementById('next').onclick = () => { if (last) showEnd(); else { cur++; showQuestion(); } };
   }
