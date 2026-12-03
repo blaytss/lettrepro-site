@@ -219,6 +219,13 @@
     <div id="mail-test-out" style="margin-top:1rem;font-size:.9rem;line-height:1.6"></div>
   </div>
 
+  <!-- FICHES ET QUIZ PARTAGÉS PAR LIEN (bouton « Lien de partage » du tableau de bord) -->
+  <div class="section-title">🔗 Quiz et fiches partagés <span id="share-count" class="mod-count-badge" style="display:none">0</span></div>
+  <div class="spam-box">
+    <p style="color:var(--muted);font-size:.85rem;margin-bottom:.4rem">Ces liens s'ouvrent sans compte. Désactiver un lien le coupe tout de suite ; repartager depuis le tableau de bord en crée un nouveau.</p>
+    <div id="share-out"><p style="color:var(--muted);font-size:.88rem">Chargement…</p></div>
+  </div>
+
   <!-- INSCRIPTIONS SUSPECTES -->
   <div class="section-title">🛡️ Inscriptions suspectes</div>
   <div class="spam-box">
@@ -493,6 +500,7 @@
   loadSignalements();
   setInterval(loadSignalements, 60000);
   loadSpam();
+  loadPartages();
   startAuto();
 async function activerUser(id, email) {
     if (!confirm("Activer le compte " + email + " sans le lien reçu par email ?")) return;
@@ -680,6 +688,31 @@ async function loadSpam() {
       <div><h4>IP bannies</h4>${d.bans.map(x => ligne(x.ip, '', `<button class="mod-btn dismiss" onclick="debannirIp(${jsArg(x.ip)})">Débannir</button>`)).join('') || '<p style="color:var(--muted)">Aucune</p>'}</div>
     </div>`;
   } catch (e) { out.innerHTML = '<p style="color:var(--red)">' + esc(e.message) + '</p>'; }
+}
+const shareUrl = x => new URL('partage.html?' + x.type + '=' + x.token, location.href).href;
+async function loadPartages() {
+  const out = document.getElementById('share-out'), badge = document.getElementById('share-count');
+  try {
+    const r = await fetch(API_BASE + '/api/admin/partages', { headers: { 'Authorization': 'Bearer ' + localStorage.getItem('lp_token') } });
+    const d = await r.json(); if (!r.ok) throw new Error(d.error || 'Erreur');
+    const L = d.partages || [];
+    badge.textContent = L.length; badge.style.display = L.length ? '' : 'none';
+    out.innerHTML = L.length ? L.map(x => `<div class="spam-row">
+        <span title="${esc(x.titre || '')}">${x.type === 'quiz' ? '🎯 Quiz' : '📄 Fiche'} · <b>${esc(x.titre || 'Sans titre')}</b>${x.matiere ? ' · ' + esc(x.matiere) : ''}</span>
+        <span class="b">
+          <a class="mod-btn dismiss" style="text-decoration:none" href="${esc(shareUrl(x))}" target="_blank" rel="noopener">Ouvrir</a>
+          <button class="mod-btn dismiss" onclick="copierPartage(${jsArg(shareUrl(x))})">Copier le lien</button>
+          <button class="mod-btn ban" onclick="desactiverPartage(${jsArg(x.type)}, ${+x.id}, ${jsArg(x.titre || '')})">Désactiver</button>
+        </span></div>`).join('')
+      : '<p style="color:var(--muted);font-size:.88rem">Aucun lien partagé. Ouvre un quiz ou une fiche dans le tableau de bord et clique sur « 🔗 Lien de partage ».</p>';
+  } catch (e) { out.innerHTML = '<p style="color:var(--red)">' + esc(e.message) + '</p>'; }
+}
+async function copierPartage(url) {
+  try { await navigator.clipboard.writeText(url); alert('Lien copié !'); } catch (e) { prompt('Lien de partage :', url); }
+}
+async function desactiverPartage(type, id, titre) {
+  if (!confirm('Désactiver le lien de « ' + titre + ' » ? Les personnes qui l\'ont ne pourront plus l\'ouvrir.')) return;
+  try { await adminPost('/api/admin/partages/desactiver', { type, id }); loadPartages(); } catch (e) { alert(e.message); }
 }
 async function nettoyer(filtre) {
   const h = document.getElementById('spam-h').value;
