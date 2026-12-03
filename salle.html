@@ -47,11 +47,11 @@ if(!localStorage.getItem('lp_token')) location.href='login.html';
 const params=new URLSearchParams(location.search);
 const RID=params.get('id'), CODE=params.get('code')||'';
 async function api(m,p,b){const r=await fetch(API_BASE+p,{method:m,headers:{'Content-Type':'application/json',Authorization:'Bearer '+localStorage.getItem('lp_token')},body:b?JSON.stringify(b):undefined});const d=await r.json().catch(()=>({}));if(!r.ok)throw Object.assign(new Error(d.error||('Erreur '+r.status)),{status:r.status,data:d});return d;}
-const esc=s=>(s||'').replace(/[<>&]/g,c=>({'<':'&lt;','>':'&gt;','&':'&amp;'}[c]));
+const esc=s=>String(s??'').replace(/[<>&"']/g,c=>({'<':'&lt;','>':'&gt;','&':'&amp;','"':'&quot;',"'":'&#39;'}[c]));
 const qs=CODE?('?code='+encodeURIComponent(CODE)):'';
 
 function fail(title,text){
-  document.getElementById('root').innerHTML=`<div class="err"><h1>${title}</h1><p>${text}</p><a class="btn" href="salles.html">← Retour aux salles</a></div>`;
+  document.getElementById('root').innerHTML=`<div class="err"><h1>${esc(title)}</h1><p>${esc(text)}</p><a class="btn" href="salles.html">← Retour aux salles</a></div>`;
 }
 
 let dirty=false, saveTimer=null, lastServer='';
@@ -68,12 +68,12 @@ async function init(){
   }
   document.getElementById('title').innerHTML=esc(r.nom)+' <span class="m">'+(r.matiere?esc(r.matiere)+' · ':'')+'par '+esc(r.owner_prenom)+'</span>';
   if(r.is_owner && r.visibilite==='prive' && r.code){
-    document.getElementById('share').innerHTML='Code : <b>'+r.code+'</b> <button class="btn ghost" id="cp" style="margin-left:.3rem">Copier</button>';
+    document.getElementById('share').innerHTML='Code : <b>'+esc(r.code)+'</b> <button class="btn ghost" id="cp" style="margin-left:.3rem">Copier</button>';
   }
   document.getElementById('root').innerHTML=`
     <div class="wrap">
       <div class="pane"><h2>Visio &amp; partage d'écran</h2>
-        <iframe id="jitsi" allow="camera; microphone; fullscreen; display-capture; autoplay" src="${r.jitsi_room}#config.prejoinPageEnabled=true"></iframe></div>
+        <iframe id="jitsi" allow="camera; microphone; fullscreen; display-capture; autoplay" src="${/^https:\/\//.test(r.jitsi_room||'')?esc(r.jitsi_room):'about:blank'}#config.prejoinPageEnabled=true"></iframe></div>
       <div class="pane"><h2>Bloc-notes partagé <span class="savest" id="savest"></span></h2>
         <textarea id="notes" placeholder="Écrivez ici ensemble… (sauvegarde automatique, visible par tous les membres)">${esc(r.notes)}</textarea></div>
     </div>`;

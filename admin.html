@@ -250,15 +250,18 @@
   const REFRESH_MS = 15000; // 15 secondes
   let refreshTimer = null;
 
-  // Pas de token = pas connecté → on renvoie vers la connexion
-  if (!localStorage.getItem('lp_token')) {
-    window.location.href = 'login.html';
-  }
+  // Page réservée au super admin : rien ne s'affiche tant que le serveur ne l'a pas confirmé,
+  // et tout autre compte (ou visiteur) est renvoyé vers l'accueil.
+  document.documentElement.style.visibility = 'hidden';
+  if (!localStorage.getItem('lp_token')) { window.location.replace('index.html'); }
+  else fetch(API_BASE + '/api/admin/signalements', { headers: { 'Authorization': 'Bearer ' + localStorage.getItem('lp_token') } })
+    .then(r => { if (r.ok) document.documentElement.style.visibility = ''; else window.location.replace('index.html'); })
+    .catch(() => window.location.replace('index.html'));
 
   // Diagnostic emails : affiche la réponse du service d'envoi en clair.
   async function testEmail() {
     const btn = document.getElementById('mail-test-btn'), out = document.getElementById('mail-test-out');
-    const esc = t => String(t).replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
+    const esc = t => String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     btn.disabled = true; out.innerHTML = '<span style="color:var(--muted)">Envoi en cours…</span>';
     try {
       const d = await api('POST', '/api/admin/test-email');
@@ -315,8 +318,9 @@
       const premium = (bp.premium || {}).users || 0;
       const prof    = (bp.prof    || {}).users || 0;
 
-      const paid = starter + premium;
-      const mrr  = Math.round(starter * 3.99 + premium * 6.99);
+      const pro     = (bp.pro     || {}).users || 0;
+      const paid = starter + premium + pro;
+      const mrr  = Math.round(starter * 3.99 + premium * 6.99 + pro * 10.99);
 
       // Cartes principales
       document.getElementById('s-total').textContent = num(d.total);
@@ -377,9 +381,9 @@
             <td style="font-weight:600">${num(used)}</td>
             <td style="color:#B45309;font-weight:600">${cout} €</td>
             <td style="text-align:right">
-              ${u.email_verified === 0 ? `<button class="refresh-btn" style="margin-right:0.4rem" onclick="activerUser(${u.id}, '${esc(u.email || '')}')">Activer</button>` : ''}
-              <button class="refresh-btn" onclick="editEmail(${u.id}, '${esc(u.email || '')}')">✏️ Email</button>
-              <button class="refresh-btn" style="border-color:rgba(239,68,68,0.4);color:#EF4444;margin-left:0.4rem" onclick="deleteUser(${u.id}, '${esc(u.email || '')}')">🗑️ Suppr.</button>
+              ${u.email_verified === 0 ? `<button class="refresh-btn" style="margin-right:0.4rem" onclick="activerUser(${u.id}, ${jsArg(u.email || '')})">Activer</button>` : ''}
+              <button class="refresh-btn" onclick="editEmail(${u.id}, ${jsArg(u.email || '')})">✏️ Email</button>
+              <button class="refresh-btn" style="border-color:rgba(239,68,68,0.4);color:#EF4444;margin-left:0.4rem" onclick="deleteUser(${u.id}, ${jsArg(u.email || '')})">🗑️ Suppr.</button>
             </td>
           </tr>`;
         }).join('');
@@ -402,6 +406,7 @@
     }
   }
 
+  function jsArg(v){return JSON.stringify(v==null?'':v).replace(/[&<>"']/g,function(c){return '&#'+c.charCodeAt(0)+';';});}
   function esc(s) {
     return String(s ?? '')
       .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')

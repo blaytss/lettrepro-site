@@ -24,7 +24,8 @@ self.addEventListener('fetch', (e) => {
       return fresh;
     } catch (err) {
       const cached = await caches.match(req);      // hors-ligne : servir la copie
-      return cached || (await caches.match('index.html')) || Response.error();
+      // page de secours seulement pour une page entière, jamais à la place d'un script, d'un style ou d'une image
+      return cached || (req.mode === 'navigate' && await caches.match('index.html')) || Response.error();
     }
   })());
 });

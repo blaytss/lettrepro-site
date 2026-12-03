@@ -57,9 +57,9 @@ input[type=date],input[type=text]{width:100%;background:var(--card);border:1px s
   function flash(t,ok){const m=document.getElementById('msg');m.className='msg '+(ok?'ok':'err');m.textContent=t;setTimeout(()=>m.className='msg',3500);}
   const LABELS={verifie:'✅ Compte vérifié — tu peux publier des séances.',en_cours:'⏳ En cours de vérification — un contrôle humain finalise ton dossier.',non_verifie:'❌ Compte non vérifié — complète les étapes ci-dessous.',refuse:'❌ Dossier refusé — contacte le support.',suspendu:'⛔ Compte suspendu (ex. casier expiré) — renouvelle ton bulletin n°3.'};
   async function load(){
-    try{ V=await api('GET','/api/prof/verification'); }catch(e){ document.getElementById('status-box').innerHTML='<div class="status non_verifie">'+e.message+'</div>'; return; }
+    try{ V=await api('GET','/api/prof/verification'); }catch(e){ document.getElementById('status-box').textContent=e.message; return; }
     const st=V.statut||'non_verifie';
-    document.getElementById('status-box').innerHTML='<div class="status '+st+'">'+(LABELS[st]||st)+'</div>';
+    document.getElementById('status-box').innerHTML='<div class="status '+String(st).replace(/[^a-z_]/g,'')+'"></div>';document.querySelector('#status-box .status').textContent=(LABELS[st]||st);
     render();
   }
   function render(){

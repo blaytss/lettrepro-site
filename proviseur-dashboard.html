@@ -85,7 +85,7 @@ nav{display:flex;align-items:center;justify-content:space-between;padding:1rem 2
     if (!res.ok) throw new Error(data.error || ('Erreur ' + res.status));
     return data;
   }
-  function esc(s){return String(s??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+  function esc(s){return String(s??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');}
   function logout(){ localStorage.removeItem('lp_token'); window.location.href = 'login.html'; }
 
   const TILES = [

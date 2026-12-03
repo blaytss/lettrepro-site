@@ -35,7 +35,7 @@ a{color:var(--orange);font-weight:700;text-decoration:none}
   const API_BASE=window.API_BASE;
   const token=new URLSearchParams(location.search).get('token')||'';
   const content=document.getElementById('content'), loading=document.getElementById('loading');
-  function esc(s){return String(s??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+  function esc(s){return String(s??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');}
   function show(html){ loading.style.display='none'; content.style.display='block'; content.innerHTML=html; }
   async function load(){
     if(!token) return show('<div class="ic">⚠️</div><h1>Lien invalide</h1><p>Ce lien d\'approbation est incomplet.</p>');

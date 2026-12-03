@@ -80,8 +80,8 @@
       <p class="sub">D'abord les informations de connexion.</p>
       <div id="msg1" class="msg"></div>
       <div class="two-col">
-        <div class="field"><label>Prénom *</label><input type="text" id="prenom" placeholder="Marie"/></div>
-        <div class="field"><label>Nom *</label><input type="text" id="nom" placeholder="Dupont"/></div>
+        <div class="field"><label>Prénom *</label><input type="text" id="prenom" maxlength="50" placeholder="Marie"/></div>
+        <div class="field"><label>Nom *</label><input type="text" id="nom" maxlength="100" placeholder="Dupont"/></div>
       </div>
       <div class="field"><label>Adresse email *</label><input type="email" id="email" placeholder="marie.dupont@ac-nice.fr"/></div>
       <div class="field"><label>Mot de passe *</label><input type="password" id="password" placeholder="8 caractères minimum"/></div>
@@ -148,6 +148,10 @@
       });
       const data = await res.json();
       if(!res.ok){ msg.className='msg error'; msg.textContent=data.error||'Erreur.'; return; }
+      if (!data.token) {   // activation par email demandée : pas de session tant que le lien n'est pas cliqué
+        msg.className='msg success'; msg.textContent=data.message||'Compte créé ! Clique sur le lien reçu par email pour l’activer, puis connecte-toi pour finir ton profil.';
+        btn.style.display='none'; return;
+      }
       authToken = data.token;
       localStorage.setItem('lp_token', authToken);
       // Passer à l'étape 2

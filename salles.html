@@ -78,7 +78,7 @@ if(!localStorage.getItem('lp_token')) location.href='login.html';
 const $=s=>document.querySelector(s), msg=$('#msg');
 function flash(t,ok){msg.textContent=t;msg.className='msg '+(ok?'ok':'err');if(ok)setTimeout(()=>msg.className='msg',4000);}
 async function api(m,p,b){const r=await fetch(API_BASE+p,{method:m,headers:{'Content-Type':'application/json',Authorization:'Bearer '+localStorage.getItem('lp_token')},body:b?JSON.stringify(b):undefined});const d=await r.json().catch(()=>({}));if(!r.ok)throw Object.assign(new Error(d.error||('Erreur '+r.status)),{data:d});return d;}
-const esc=s=>(s||'').replace(/[<>&]/g,c=>({'<':'&lt;','>':'&gt;','&':'&amp;'}[c]));
+const esc=s=>String(s??'').replace(/[<>&"']/g,c=>({'<':'&lt;','>':'&gt;','&':'&amp;','"':'&quot;',"'":'&#39;'}[c]));
 
 async function loadConfig(){
   const c=await api('GET','/api/rooms/config');

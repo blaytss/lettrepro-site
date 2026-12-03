@@ -197,7 +197,7 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--orange)}
   }
   function age(dn) { if (!dn) return null; const d = new Date(dn), t = new Date(); let a = t.getFullYear() - d.getFullYear(); if (t < new Date(t.getFullYear(), d.getMonth(), d.getDate())) a--; return a; }
 
-  function majTout() {
+  function majTout(saisieEnCours) {   // pendant la frappe on ne redessine pas le tableau (sinon le champ perd le focus)
     if (!ROWS.length) return;
     calculerAdresses(); renderFormats();
     const dom = domaine(), last = dom.split('.').pop();
@@ -208,7 +208,7 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--orange)}
       <div><div class="k">Se connecte avec</div><code>${esc(p.email)}</code></div>
       <div><div class="k">Mot de passe provisoire</div><code>${esc(exemplePwd())}</code></div>
       <div style="color:var(--muted);font-size:.8rem;max-width:260px">15 caractères aléatoires, différents pour chacun. À changer obligatoirement à la 1re connexion.</div>`;
-    renderRows();
+    if (!saisieEnCours) renderRows();
   }
   function renderRows() {
     const el = estEleve();
@@ -216,8 +216,8 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--orange)}
     document.getElementById('rows').innerHTML = ROWS.map((r, i) => {
       const a = age(r.date_naissance), needEp = el && a !== null && a < 15 && !r.email_parent, needDn = el && !r.date_naissance;
       return `<tr class="${ERREURS[i] ? 'bad' : ''}">
-        <td><input value="${esc(r.prenom)}" oninput="ROWS[${i}].prenom=this.value;majTout()"/></td>
-        <td><input value="${esc(r.nom)}" oninput="ROWS[${i}].nom=this.value;majTout()"/></td>
+        <td><input value="${esc(r.prenom)}" oninput="ROWS[${i}].prenom=this.value;majTout(true)" onchange="renderRows()" maxlength="50"/></td>
+        <td><input value="${esc(r.nom)}" oninput="ROWS[${i}].nom=this.value;majTout(true)" onchange="renderRows()" maxlength="100"/></td>
         ${el ? `<td><input type="date" class="${needDn ? 'need' : ''}" value="${esc(r.date_naissance || '')}" onchange="ROWS[${i}].date_naissance=this.value;renderRows()"/></td>
         <td><input type="email" class="${needEp ? 'need' : ''}" placeholder="${a !== null && a < 15 ? 'obligatoire (− de 15 ans)' : 'facultatif'}" value="${esc(r.email_parent || '')}" onchange="ROWS[${i}].email_parent=this.value;renderRows()"/></td>` : ''}
         <td><input value="${esc(r.email)}" onchange="ROWS[${i}].email=this.value.trim().toLowerCase();ROWS[${i}].emailManuel=true"/>${ERREURS[i] ? `<div class="err">${esc(ERREURS[i])}</div>` : ''}</td>

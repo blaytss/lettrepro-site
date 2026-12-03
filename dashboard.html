@@ -97,6 +97,7 @@
     .plan-chip.free { background: rgba(154,138,120,0.1); border: 1px solid var(--border); color: var(--muted); }
     .plan-chip.starter { background: rgba(232,105,42,0.15); border: 1px solid rgba(232,105,42,0.3); color: var(--orange); }
     .plan-chip.premium { background: rgba(255,180,0,0.12); border: 1px solid rgba(255,180,0,0.3); color: #FFB400; }
+    .plan-chip.pro { background: rgba(142,78,198,0.14); border: 1px solid rgba(142,78,198,0.35); color: #B07FE0; }
     .credit-badge { display: flex; align-items: center; gap: 0.35rem; background: var(--card); border: 1px solid var(--border); border-radius: 999px; padding: 0.3rem 0.85rem; font-size: 0.82rem; font-weight: 700; color: var(--orange); cursor: pointer; transition: border-color 0.2s; }
     .credit-badge:hover { border-color: var(--orange); }
     .credit-badge .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--orange); }
@@ -912,8 +913,8 @@
         <div class="cost-badge">💳 Coût : 1 crédit</div>
         <div id="gen-msg" class="msg"></div>
         <div class="gen-grid">
-          <div class="field"><label>Poste visé *</label><input type="text" id="g-poste" placeholder="Stage développeur web" /></div>
-          <div class="field"><label>Entreprise</label><input type="text" id="g-entreprise" placeholder="Google, startup, etc." /></div>
+          <div class="field"><label>Poste visé *</label><input type="text" id="g-poste" maxlength="150" placeholder="Stage développeur web" /></div>
+          <div class="field"><label>Entreprise</label><input type="text" id="g-entreprise" maxlength="150" placeholder="Google, startup, etc." /></div>
           <div class="field full"><label>Ton profil *</label><textarea id="g-profil" rows="3" placeholder="Étudiant en BUT Informatique 2e année, passionné de développement web, React et Python..."></textarea></div>
           <div class="field"><label>Style</label>
             <select id="g-ton">
@@ -1677,6 +1678,7 @@
   //  HELPERS MANQUANTS (escapeHtml, copyText, saveApiKey)
   // ══════════════════════════════════════════
   // Échappe le texte pour l'injecter sans risque dans du HTML
+  function jsArg(v){return JSON.stringify(v==null?'':v).replace(/[&<>"']/g,function(c){return '&#'+c.charCodeAt(0)+';';});}
   function escapeHtml(str) {
     if (str === null || str === undefined) return '';
     return String(str)
@@ -1803,7 +1805,7 @@
     document.getElementById('stat-refill-sub').textContent = 'crédits / mois · ' + plan.name;
     document.getElementById('stat-plan').textContent   = plan.name;
 
-    const isPaid = currentUser.plan === 'starter' || currentUser.plan === 'premium';
+    const isPaid = ['starter', 'premium', 'pro'].includes(currentUser.plan);
     document.getElementById('lang-lock').style.display  = isPaid ? 'none' : 'flex';
     document.getElementById('chars-lock').style.display = isPaid ? 'none' : 'flex';
 
@@ -1825,6 +1827,7 @@
     const msg    = document.getElementById('gen-msg');
     msg.className = 'msg';
 
+    if (window.__lettreEnCours) { msg.className = 'msg error'; msg.textContent = 'Une lettre est déjà en cours de création. Attends qu’elle soit terminée.'; return; }
     if (!poste || !profil) { msg.className = 'msg error'; msg.textContent = 'Remplis les champs obligatoires (*).'; return; }
     if (getCredits() < 1) {
       msg.className = 'msg error';
@@ -1832,11 +1835,12 @@
       return;
     }
 
-    const isPaid      = currentUser.plan === 'starter' || currentUser.plan === 'premium';
+    const isPaid      = ['starter', 'premium', 'pro'].includes(currentUser.plan);
     const charsCustom = isPaid ? document.getElementById('g-chars-custom').value.trim() : '';
     const charsSelect = isPaid ? document.getElementById('g-chars').value : '';
     const targetChars = charsCustom ? parseInt(charsCustom) : (charsSelect ? parseInt(charsSelect) : null);
 
+    window.__lettreEnCours = true;
     document.getElementById('gen-btn').disabled = true;
     document.getElementById('loading').classList.add('visible');
     document.getElementById('result-card').classList.remove('visible');
@@ -1881,6 +1885,7 @@
       msg.className = 'msg error'; msg.textContent = 'Erreur : ' + e.message;
     }
     document.getElementById('loading').classList.remove('visible');
+    window.__lettreEnCours = false;
     document.getElementById('gen-btn').disabled = false;
   }
 
@@ -1892,6 +1897,7 @@
     const msg    = document.getElementById('improve-msg');
     msg.className = 'msg';
 
+    if (window.__lettreEnCours) { msg.className = 'msg error'; msg.textContent = 'Une lettre est déjà en cours de création. Attends qu’elle soit terminée.'; return; }
     if (!letter) { msg.className = 'msg error'; msg.textContent = 'Colle ta lettre dans le champ.'; return; }
     if (getCredits() < 1) {
       msg.className = 'msg error';
@@ -1899,6 +1905,7 @@
       return;
     }
 
+    window.__lettreEnCours = true;
     document.getElementById('imp-btn').disabled = true;
     document.getElementById('imp-loading').classList.add('visible');
     document.getElementById('imp-result-card').classList.remove('visible');
@@ -1927,6 +1934,7 @@
       msg.className = 'msg error'; msg.textContent = 'Erreur : ' + e.message;
     }
     document.getElementById('imp-loading').classList.remove('visible');
+    window.__lettreEnCours = false;
     document.getElementById('imp-btn').disabled = false;
   }
 
@@ -1961,7 +1969,7 @@
     } else {
       logEl.innerHTML = creditLog.slice(0,20).map(l => `
         <div class="credit-log-item">
-          <div><div class="log-desc">${l.description || l.desc || ''}</div>
+          <div><div class="log-desc">${escapeHtml(l.description || l.desc || '')}</div>
           <div class="log-date">${new Date(l.date).toLocaleDateString('fr-FR',{day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'})}</div></div>
           <div class="log-amount ${l.type}">${l.amount > 0 ? '+' : ''}${l.amount} cr.</div>
         </div>`).join('');
@@ -2005,7 +2013,7 @@
     el.innerHTML = jauge + `<div class="history-grid">${history.map(h => `
       <div class="history-item">
         <div class="history-meta">
-          <h3>${h.type==='improve'?'✏️ ':'✦ '}${h.poste||'Lettre'}${h.entreprise?' — '+h.entreprise:''}<span class="lang-badge">${LANG_NAMES[h.lang]||'FR'}</span></h3>
+          <h3>${h.type==='improve'?'✏️ ':'✦ '}${escapeHtml(h.poste||'Lettre')}${h.entreprise?' — '+escapeHtml(h.entreprise):''}<span class="lang-badge">${LANG_NAMES[h.lang]||'FR'}</span></h3>
           <p>${new Date(h.created_at).toLocaleDateString('fr-FR',{day:'numeric',month:'long',year:'numeric'})}</p>
         </div>
         <div class="history-actions">
@@ -2222,9 +2230,9 @@ async function subscribePlan(plan) {
   // ══════════════════════════════════════════
   function renderAccount() {
     document.getElementById('account-info').innerHTML = `
-      <div class="info-row"><span class="key">Prénom</span><span class="val">${currentUser.prenom}</span></div>
-      <div class="info-row"><span class="key">Nom</span><span class="val">${currentUser.nom}</span></div>
-      <div class="info-row"><span class="key">Email</span><span class="val">${currentUser.email}</span></div>
+      <div class="info-row"><span class="key">Prénom</span><span class="val">${escapeHtml(currentUser.prenom)}</span></div>
+      <div class="info-row"><span class="key">Nom</span><span class="val">${escapeHtml(currentUser.nom)}</span></div>
+      <div class="info-row"><span class="key">Email</span><span class="val">${escapeHtml(currentUser.email)}</span></div>
       <div class="info-row"><span class="key">Plan</span><span class="val">${getPlan().name}</span></div>
       <div class="info-row"><span class="key">Crédits restants</span><span class="val" style="color:var(--orange)">${getCredits()}</span></div>
       <div class="info-row"><span class="key">Membre depuis</span><span class="val">${new Date(currentUser.created_at).toLocaleDateString('fr-FR')}</span></div>`;
@@ -3580,7 +3588,7 @@ async function subscribePlan(plan) {
     try {
       const fiches = await api('GET', '/api/study/fiches');
       renderFichesBibliotheque(fiches);
-    } catch(e) { document.getElementById('fiches-content').innerHTML = `<p style="color:var(--muted)">Erreur : ${e.message}</p>`; }
+    } catch(e) { document.getElementById('fiches-content').innerHTML = `<p style="color:var(--muted)">Erreur : ${escapeHtml(e.message)}</p>`; }
   }
 
   function renderFichesBibliotheque(fiches) {
@@ -3639,7 +3647,7 @@ async function subscribePlan(plan) {
     try {
       const quizzes = await fetchQuizzes();
       renderQuizzesBibliotheque(quizzes);
-    } catch(e) { document.getElementById('quizzes-content').innerHTML = `<p style="color:var(--muted)">Erreur : ${e.message}</p>`; }
+    } catch(e) { document.getElementById('quizzes-content').innerHTML = `<p style="color:var(--muted)">Erreur : ${escapeHtml(e.message)}</p>`; }
   }
 
   function renderQuizzesBibliotheque(quizzes) {
@@ -3861,7 +3869,7 @@ async function subscribePlan(plan) {
             ${f ? `<button class="hist-btn" onclick="viewFiche(${fid})">📋</button>` : ''}
             ${qs.map(q => `<button class="hist-btn" title="Quiz ${q.num}" onclick="openQuizFromLibrary(${q.id})">🎯${qs.length > 1 ? q.num : ''}</button>`).join('')}
             <select class="hist-btn" title="Déplacer vers un dossier" onchange="moveChapter(${fid}, '${qid}', this.value)">${dossierOptions(wantId)}</select>
-            <button class="hist-btn" onclick="renameChapter(${fid}, '${qid}', '${encodeURIComponent(t)}')">✏️</button>
+            <button class="hist-btn" onclick="renameChapter(${fid}, ${jsArg(String(qid))}, ${jsArg(encodeURIComponent(t))})">✏️</button>
             <button class="hist-btn" onclick="deleteChapter(${fid}, '${qid}')">🗑️</button>
           </div>
         </div>`;
@@ -4588,7 +4596,7 @@ async function subscribePlan(plan) {
         return;
       }
       listEl.innerHTML = classes.map(c => `
-        <div class="chat-list-item ${chatCurrentClass===c.id?'active':''}" onclick="openClassChat(${c.id}, '${escapeHtml(c.nom).replace(/'/g,"\\'")}')">
+        <div class="chat-list-item ${chatCurrentClass===c.id?'active':''}" onclick="openClassChat(${c.id}, ${jsArg(c.nom)})">
           <div class="cli-name">${escapeHtml(c.nom)}</div>
           <div class="cli-last">${escapeHtml(c.matiere||'')} · ${escapeHtml(c.prof_prenom||'')} ${escapeHtml(c.prof_nom||'')}</div>
         </div>`).join('');
@@ -4666,7 +4674,7 @@ async function subscribePlan(plan) {
         return;
       }
       list.innerHTML = courses.map(c => `
-        <div class="fiche-card" onclick='useProfCourse(${JSON.stringify(c).replace(/'/g, "&#39;")})' style="cursor:pointer">
+        <div class="fiche-card" onclick="useProfCourse(${jsArg(c)})" style="cursor:pointer">
           <div>
             <div class="fc-title">${escapeHtml(c.titre || 'Cours')}</div>
             <div class="fc-date">${escapeHtml(c.matiere || '')} · par ${escapeHtml((c.prof_prenom||'') + ' ' + (c.prof_nom||''))}</div>
@@ -4850,7 +4858,12 @@ async function subscribePlan(plan) {
   }
   function plMove(n) {
     if (n === 0) { var t = new Date(); plState.y = t.getFullYear(); plState.m = t.getMonth(); }
-    else { var d = new Date(plState.y, plState.m + n, 1); plState.y = d.getFullYear(); plState.m = d.getMonth(); }
+    else {
+      // Le planning se consulte et se modifie sur un an maximum, avant ou après le mois en cours
+      var t0 = new Date(), ecart = (plState.y - t0.getFullYear()) * 12 + plState.m - t0.getMonth() + n;
+      if (Math.abs(ecart) > 12) { showToast('Le planning s’arrête à un an avant ou après aujourd’hui.', 'error'); return; }
+      var d = new Date(plState.y, plState.m + n, 1); plState.y = d.getFullYear(); plState.m = d.getMonth();
+    }
     loadPlanning();
   }
   function plSwatches() {
@@ -4877,7 +4890,10 @@ async function subscribePlan(plan) {
     plState.couleur = e ? e.couleur : PL_COULEURS[0];
     document.getElementById('pl-titre-modal').textContent = e ? 'Modifier l’événement' : 'Nouvel événement';
     document.getElementById('pl-in-titre').value = e ? e.titre : '';
-    document.getElementById('pl-in-date').value = e ? e.date : iso;
+    var pd = document.getElementById('pl-in-date'), lim = new Date();
+    lim.setFullYear(lim.getFullYear() - 1); pd.min = plFmt(lim);
+    lim.setFullYear(lim.getFullYear() + 2); pd.max = plFmt(lim);
+    pd.value = e ? e.date : iso;
     document.getElementById('pl-in-heure').value = e ? (e.heure || '') : '';
     document.getElementById('pl-del').style.display = e ? '' : 'none';
     plSwatches();
@@ -5154,7 +5170,7 @@ async function subscribePlan(plan) {
         </div>`;
       }).join('');
     } catch (e) {
-      list.innerHTML = `<p style="color:var(--muted)">Erreur : ${e.message}</p>`;
+      list.innerHTML = `<p style="color:var(--muted)">Erreur : ${escapeHtml(e.message)}</p>`;
     }
   }
 

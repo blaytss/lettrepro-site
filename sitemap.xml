@@ -1,37 +1,37 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
-    <loc>https://blaytss.github.io/lettrepro-site/</loc>
+    <loc>https://lettrepro.app/</loc>
     <lastmod>2026-06-30</lastmod>
     <priority>1.0</priority>
   </url>
   <url>
-    <loc>https://blaytss.github.io/lettrepro-site/index.html</loc>
+    <loc>https://lettrepro.app/index.html</loc>
     <lastmod>2026-06-30</lastmod>
     <priority>1.0</priority>
   </url>
   <url>
-    <loc>https://blaytss.github.io/lettrepro-site/login.html</loc>
+    <loc>https://lettrepro.app/login.html</loc>
     <lastmod>2026-06-30</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://blaytss.github.io/lettrepro-site/inscription.html</loc>
+    <loc>https://lettrepro.app/inscription.html</loc>
     <lastmod>2026-06-30</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://blaytss.github.io/lettrepro-site/tarif.html</loc>
+    <loc>https://lettrepro.app/tarif.html</loc>
     <lastmod>2026-06-30</lastmod>
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://blaytss.github.io/lettrepro-site/explorer.html</loc>
+    <loc>https://lettrepro.app/explorer.html</loc>
     <lastmod>2026-06-30</lastmod>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://blaytss.github.io/lettrepro-site/install.html</loc>
+    <loc>https://lettrepro.app/install.html</loc>
     <lastmod>2026-06-30</lastmod>
     <priority>0.5</priority>
   </url>

@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://blaytss.github.io/lettrepro-site/sitemap.xml
+Sitemap: https://lettrepro.app/sitemap.xml

@@ -621,29 +621,29 @@
     const matieres=[...new Set(allCourses.map(c=>c.matiere))];
     const wrap=document.getElementById('matiere-filter-wrap');
     wrap.innerHTML=`<button class="btn-sm ${activeMatiere===''?'active':''}" onclick="filterByMatiere('')">Tout</button>`+
-      matieres.map(m=>`<button class="btn-sm ${activeMatiere===m?'active':''}" style="${activeMatiere===m?'border-color:var(--orange);color:var(--orange)':''}" onclick="filterByMatiere('${m}')">${MATIERE_EMOJIS[m]||'📚'} ${m}</button>`).join('');
+      matieres.map(m=>`<button class="btn-sm ${activeMatiere===m?'active':''}" style="${activeMatiere===m?'border-color:var(--orange);color:var(--orange)':''}" onclick="filterByMatiere(${jsArg(m)})">${MATIERE_EMOJIS[m]||'📚'} ${escapeHtmlProf(m)}</button>`).join('');
   }
   function filterByMatiere(m){activeMatiere=m;renderMatiereFilters();renderCourseList(m?allCourses.filter(c=>c.matiere===m):allCourses);}
 
   function renderCourseList(courses){
     const el=document.getElementById('courses-content');
-    if(!courses.length){el.innerHTML=`<div class="empty"><div class="icon">📚</div><p>Aucun cours${activeMatiere?' en '+activeMatiere:''}.</p></div>`;return;}
+    if(!courses.length){el.innerHTML=`<div class="empty"><div class="icon">📚</div><p>Aucun cours${activeMatiere?' en '+escapeHtmlProf(activeMatiere):''}.</p></div>`;return;}
     el.innerHTML=`<div class="course-list">${courses.map(c=>{
       const typeTag=c.video_url?'<span class="tag tag-video">🎬 Vidéo</span>':c.pdf_url?'<span class="tag tag-pdf">📄 PDF</span>':'<span class="tag tag-matiere">📝 Texte</span>';
       return `<div class="course-item">
         <div class="course-item-top">
           <div class="course-meta">
-            <h4>${c.titre}</h4>
-            <p>${c.description||'Pas de description'} · ${new Date(c.created_at).toLocaleDateString('fr-FR')}</p>
+            <h4>${escapeHtmlProf(c.titre)}</h4>
+            <p>${escapeHtmlProf(c.description||'Pas de description')} · ${new Date(c.created_at).toLocaleDateString('fr-FR')}</p>
             <div class="course-tags">
-              <span class="tag tag-matiere">${MATIERE_EMOJIS[c.matiere]||''} ${c.matiere}</span>
+              <span class="tag tag-matiere">${MATIERE_EMOJIS[c.matiere]||''} ${escapeHtmlProf(c.matiere)}</span>
               ${typeTag}
               ${c.is_free?'<span class="tag tag-free">✓ Gratuit</span>':''}
-              ${c.category?`<span class="tag" style="background:var(--card);border:1px solid var(--border);color:var(--muted)">${c.category}</span>`:''}
+              ${c.category?`<span class="tag" style="background:var(--card);border:1px solid var(--border);color:var(--muted)">${escapeHtmlProf(c.category)}</span>`:''}
             </div>
           </div>
           <div class="course-actions">
-            <button class="btn-sm" onclick='editCourse(${JSON.stringify(c).replace(/'/g,"&#39;")})'>Modifier</button>
+            <button class="btn-sm" onclick="editCourse(${jsArg(c)})">Modifier</button>
             <button class="btn-danger" onclick="deleteCourse(${c.id})">✕</button>
           </div>
         </div>
@@ -772,7 +772,7 @@ function renderRequests(requests){
     </div>`;
   }
 
-  function escapeHtmlProf(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+  function escapeHtmlProf(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');}
 
   async function respondRequest(id, action){
     if(action==='decline' && !confirm('Refuser cette demande de visio ?')) return;
@@ -890,7 +890,7 @@ function renderRequests(requests){
         <thead><tr><th>Description</th><th>Crédits reçus</th><th>Date</th></tr></thead>
         <tbody>${data.logs.map(l=>`
           <tr>
-            <td>${l.description||'Gain'}</td>
+            <td>${escapeHtmlProf(l.description||'Gain')}</td>
             <td style="color:#047857;font-weight:700;font-family:'Figtree',sans-serif">+${l.amount} cr.</td>
             <td style="color:var(--muted)">${new Date(l.date).toLocaleDateString('fr-FR',{day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'})}</td>
           </tr>`).join('')}
@@ -1049,6 +1049,7 @@ function renderRequests(requests){
 </style>
 <script>
   let chatCurrentClass=null, classPollTimer=null, notifPollTimer=null, myClassesCache=[];
+  function jsArg(v){return JSON.stringify(v==null?'':v).replace(/[&<>"']/g,function(c){return '&#'+c.charCodeAt(0)+';';});}
   function chatEsc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');}
 
   // ── MES CLASSES (chat de groupe) ──
@@ -1061,7 +1062,7 @@ function renderRequests(requests){
         return;
       }
       listEl.innerHTML=myClassesCache.map(c=>`
-        <div class="chat-list-item ${chatCurrentClass===c.id?'active':''}" onclick="openClassChat(${c.id}, '${chatEsc(c.nom).replace(/'/g,"\\'")}')">
+        <div class="chat-list-item ${chatCurrentClass===c.id?'active':''}" onclick="openClassChat(${c.id}, ${jsArg(c.nom)})">
           <div class="cli-name">${chatEsc(c.nom)}</div>
           <div class="cli-last">${chatEsc(c.matiere||'')} · ${c.member_count} élève${c.member_count>1?'s':''}</div>
         </div>`).join('');

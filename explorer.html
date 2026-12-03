@@ -465,7 +465,7 @@
 
   function closeProfModal() { document.getElementById('prof-modal').classList.remove('visible'); }
 
-  function escapeHtmlExp(s) { return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+  function escapeHtmlExp(s) { return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;'); }
 
   async function requestJoinClass(classId, btnEl) {
     btnEl.disabled = true;

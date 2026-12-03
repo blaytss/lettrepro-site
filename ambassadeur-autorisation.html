@@ -28,19 +28,20 @@ const API_BASE=window.API_BASE;
 const token=new URLSearchParams(location.search).get('token')||'';
 const box=document.getElementById('box');
 async function api(m,b){const r=await fetch(API_BASE+'/api/ambassadeur/autorisation'+(m==='GET'?'?token='+encodeURIComponent(token):''),{method:m,headers:{'Content-Type':'application/json'},body:m==='POST'?JSON.stringify({token}):undefined});const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||'Erreur');return d;}
+const esc=s=>String(s??'').replace(/[<>&"']/g,c=>({'<':'&lt;','>':'&gt;','&':'&amp;','"':'&quot;',"'":'&#39;'}[c]));
 async function init(){
   if(!token){box.innerHTML='<h1>Lien invalide</h1><p>Ce lien d\'autorisation est incomplet.</p>';return;}
   let info;
-  try{ info=await api('GET'); }catch(e){ box.innerHTML='<h1>Lien invalide</h1><p>'+e.message+'</p>';return; }
-  if(info.deja){ box.innerHTML='<h1>✅ Déjà autorisé</h1><p>Vous avez déjà autorisé la participation de '+(info.enfant||'votre enfant')+'.</p>';return; }
+  try{ info=await api('GET'); }catch(e){ box.innerHTML='<h1>Lien invalide</h1><p>'+esc(e.message)+'</p>';return; }
+  if(info.deja){ box.innerHTML='<h1>✅ Déjà autorisé</h1><p>Vous avez déjà autorisé la participation de '+esc(info.enfant||'votre enfant')+'.</p>';return; }
   box.innerHTML=`<h1>Lettre<span>Pro</span> — autorisation</h1>
-    <p><b>${info.enfant||'Votre enfant'}</b> souhaite devenir <b>ambassadeur</b> LettrePro : partager l'appli à ses camarades.</p>
+    <p><b>${esc(info.enfant||'Votre enfant')}</b> souhaite devenir <b>ambassadeur</b> LettrePro : partager l'appli à ses camarades.</p>
     <div class="note">C'est <b>sans rémunération en argent</b> (récompenses non monétaires : goodies, accès premium offert, mise en avant). Aucune donnée d'autres élèves n'est collectée. Vous pouvez retirer votre accord à tout moment en nous écrivant.</div>
     <button class="btn" id="ok" style="margin-top:1rem">J'autorise</button>`;
   document.getElementById('ok').onclick=async()=>{
     document.getElementById('ok').disabled=true;
-    try{ const r=await api('POST'); box.innerHTML='<h1 class="ok">✅ Merci !</h1><p>'+(r.message||'Autorisation enregistrée.')+'</p>'; }
-    catch(e){ box.innerHTML='<h1 class="err">Erreur</h1><p>'+e.message+'</p>'; }
+    try{ const r=await api('POST'); box.innerHTML='<h1 class="ok">✅ Merci !</h1><p>'+esc(r.message||'Autorisation enregistrée.')+'</p>'; }
+    catch(e){ box.innerHTML='<h1 class="err">Erreur</h1><p>'+esc(e.message)+'</p>'; }
   };
 }
 init();

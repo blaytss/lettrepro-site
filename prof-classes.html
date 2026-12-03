@@ -215,7 +215,7 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--orange)}
           ${s.a_verifier_classe ? `<div style="color:var(--blue);font-size:.82rem;margin:.35rem 0">🏫 À vérifier en classe — l'élève montre son travail en personne</div>` : ''}
           ${s.contenu_texte ? `<div class="answer">${esc(s.contenu_texte)}</div>` : ''}
           ${s.contenu_photo ? (String(s.contenu_photo).indexOf('data:image') === 0
-              ? `<img src="${s.contenu_photo}" style="max-width:100%;border-radius:8px;margin:.4rem 0"/>`
+              ? `<img src="${String(s.contenu_photo).replace(/"/g, '%22')}" style="max-width:100%;border-radius:8px;margin:.4rem 0"/>`
               : `<div style="margin:.4rem 0"><a href="#" onclick="openPiece(${s.soumission_id});return false;" style="color:var(--orange);font-weight:600">📄 ${esc(s.piece_nom || 'fichier')} — ouvrir</a></div>`) : ''}
           ${s.feedback_prof ? `<div style="color:var(--muted);font-size:.8rem">💬 ${esc(s.feedback_prof)}</div>` : ''}
           ${rendu ? `<div style="display:flex;gap:.5rem;margin-top:.5rem;flex-wrap:wrap">
@@ -225,10 +225,20 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--orange)}
       }).join('') || '<p style="color:var(--muted)">Aucun élève dans cette classe.</p>';
     } catch (e) { box.innerHTML = '<p style="color:var(--red)">' + esc(e.message) + '</p>'; }
   }
+  // Ouvre une pièce jointe sans risque : seules les images et les PDF s'affichent dans un onglet ;
+  // tout le reste (HTML, SVG… qui pourraient exécuter du code sur lettrepro.app) est téléchargé.
+  async function lpOuvrirFichier(dataUrl, nom) {
+    var m = /^data:([^;,]*)/.exec(String(dataUrl || '')); var type = (m && m[1] || '').toLowerCase();
+    var blob = await (await fetch(dataUrl)).blob();
+    var lisible = ['image/png', 'image/jpeg', 'image/webp', 'image/gif', 'application/pdf'].indexOf(type) >= 0;
+    var url = URL.createObjectURL(new Blob([blob], { type: lisible ? type : 'application/octet-stream' }));
+    if (lisible) { window.open(url, '_blank'); return; }
+    var a = document.createElement('a'); a.href = url; a.download = nom || 'fichier'; document.body.appendChild(a); a.click(); a.remove();
+  }
   async function openPiece(subId) {
     var s = (window.__corr || []).find(function (x) { return x.soumission_id === subId; });
     if (!s || !s.contenu_photo) return;
-    try { var res = await fetch(s.contenu_photo); var blob = await res.blob(); window.open(URL.createObjectURL(blob), '_blank'); }
+    try { await lpOuvrirFichier(s.contenu_photo, s.piece_nom); }
     catch (e) { alert('Impossible d\'ouvrir le fichier'); }
   }
   async function valider(devoirId, subId) {

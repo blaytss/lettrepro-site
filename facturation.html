@@ -152,9 +152,7 @@ nav{display:flex;align-items:center;justify-content:space-between;padding:1rem 2
           <span style="color:var(--muted);font-size:.88rem">${d.nb_eleves}${d.plafond_eleves ? ' / ' + d.plafond_eleves : ''} élève(s) dans tes classes · ${d.nb_comptes_upgrades} compte(s) élève activé(s)</span></div>
       </div>
       <div class="card">${corps}</div>
-      ${d.stripe ? '' : `<div class="dev">🧪 Outils de test :
-        <button class="btn ghost small" onclick="simImpaye(false)">Simuler un impayé</button>
-        <button class="btn ghost small" onclick="simImpaye(true)">Simuler impayé expiré</button></div>`}`;
+`;
   }
 
   async function demanderDevis() {
@@ -181,12 +179,6 @@ nav{display:flex;align-items:center;justify-content:space-between;padding:1rem 2
   const retour = new URLSearchParams(location.search).get('paiement');
   if (retour === 'ok') alert('✓ Paiement reçu : ton abonnement s\'active dans quelques secondes.');
   if (retour) history.replaceState(null, '', location.pathname);
-  async function simImpaye(expire) {
-    try {
-      await fetch(API_BASE + '/api/debug/facturation/impaye', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ etablissement_id: ETAB_ID, expire }) });
-      load();
-    } catch (e) { alert(e.message); }
-  }
   load();
 </script>
 <script src="etab-menu.js?v=202612014"></script>

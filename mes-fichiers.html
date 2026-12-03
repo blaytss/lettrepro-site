@@ -176,11 +176,20 @@ input:focus,textarea:focus{outline:none;border-color:var(--orange)}
     rd.readAsDataURL(file);
   }
 
+  // Ouvre une pièce jointe sans risque : seules les images et les PDF s'affichent dans un onglet ;
+  // tout le reste (HTML, SVG… qui pourraient exécuter du code sur lettrepro.app) est téléchargé.
+  async function lpOuvrirFichier(dataUrl, nom) {
+    var m = /^data:([^;,]*)/.exec(String(dataUrl || '')); var type = (m && m[1] || '').toLowerCase();
+    var blob = await (await fetch(dataUrl)).blob();
+    var lisible = ['image/png', 'image/jpeg', 'image/webp', 'image/gif', 'application/pdf'].indexOf(type) >= 0;
+    var url = URL.createObjectURL(new Blob([blob], { type: lisible ? type : 'application/octet-stream' }));
+    if (lisible) { window.open(url, '_blank'); return; }
+    var a = document.createElement('a'); a.href = url; a.download = nom || 'fichier'; document.body.appendChild(a); a.click(); a.remove();
+  }
   async function openFile(id) {
     try {
       const f = await apiJSON('GET', '/api/files/' + id);
-      const res = await fetch(f.data); const blob = await res.blob();
-      window.open(URL.createObjectURL(blob), '_blank');
+      await lpOuvrirFichier(f.data, f.nom);
     } catch (e) { alert(e.message); }
   }
   async function delFile(id, nom) {

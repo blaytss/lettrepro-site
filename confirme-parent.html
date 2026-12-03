@@ -46,7 +46,7 @@ a{color:var(--orange);font-weight:700;text-decoration:none}
   const content = document.getElementById('content'), loading = document.getElementById('loading');
   let parentExists = false;
 
-  function esc(s){return String(s??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+  function esc(s){return String(s??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');}
   function fail(t){ loading.style.display='none'; content.style.display='block';
     content.innerHTML = '<div class="ic">⚠️</div><h1>Lien indisponible</h1><p class="center">'+esc(t)+'</p><p class="center"><a href="login.html">Aller à LettrePro</a></p>'; }
 
