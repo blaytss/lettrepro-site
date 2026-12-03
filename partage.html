@@ -125,7 +125,26 @@ h1{font-weight:800;font-size:1.4rem;margin-bottom:1.2rem;line-height:1.3}
   }
 
   // ── Quiz ──
-  let quiz, cur = 0, score = 0;
+  let quiz, cur = 0, score = 0, joueur = {};
+  // Avant de jouer : prénom + nom obligatoires (gardés sur ce navigateur pour la prochaine fois)
+  function askName() {
+    const saved = JSON.parse(localStorage.getItem('lp_quiz_joueur') || '{}');
+    app.innerHTML = `<span class="tag">🎯 Quiz${quiz.matiere ? ' · ' + esc(quiz.matiere) : ''}</span>
+      <h1>${esc(quiz.titre || 'Quiz')}</h1>
+      <p class="muted" style="margin-bottom:1rem">${quiz.questions.length} questions. Entre ton prénom et ton nom pour commencer.</p>
+      <form id="who">
+        <input class="opt" id="w-prenom" placeholder="Prénom" maxlength="40" required autocomplete="given-name" value="${esc(saved.prenom || '')}" style="cursor:text">
+        <input class="opt" id="w-nom" placeholder="Nom" maxlength="40" required autocomplete="family-name" value="${esc(saved.nom || '')}" style="cursor:text">
+        <button class="btn" type="submit" style="margin-top:.4rem">Commencer le quiz →</button>
+      </form>`;
+    document.getElementById('who').onsubmit = e => {
+      e.preventDefault();
+      joueur = { prenom: document.getElementById('w-prenom').value.trim(), nom: document.getElementById('w-nom').value.trim() };
+      if (!joueur.prenom || !joueur.nom) return;
+      localStorage.setItem('lp_quiz_joueur', JSON.stringify(joueur));
+      showQuestion();
+    };
+  }
   function showQuestion() {
     const q = quiz.questions[cur], n = quiz.questions.length;
     app.innerHTML = `<span class="tag">🎯 Quiz${quiz.matiere ? ' · ' + esc(quiz.matiere) : ''}</span>
@@ -153,11 +172,9 @@ h1{font-weight:800;font-size:1.4rem;margin-bottom:1.2rem;line-height:1.3}
   }
   function showEnd() {
     const n = quiz.questions.length, pct = score / n;
-    // Compte « 1 personne de plus a fait le quiz » (une seule fois par navigateur, même s'il recommence)
-    if (!localStorage.getItem('lp_quiz_fait_' + token)) {
-      localStorage.setItem('lp_quiz_fait_' + token, '1');
-      fetch(window.API_BASE + `/api/public/quiz/${encodeURIComponent(token)}/fait`, { method: 'POST' }).catch(() => {});
-    }
+    // Chaque partie finie est enregistrée avec le prénom, le nom et le score (l'admin voit combien de fois chacun l'a fait)
+    fetch(window.API_BASE + `/api/public/quiz/${encodeURIComponent(token)}/fait`, { method: 'POST',
+      headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ prenom: joueur.prenom, nom: joueur.nom, score, total: n }) }).catch(() => {});
     const msg = pct === 1 ? 'Parfait, sans aucune faute ! 🏆' : pct >= 0.7 ? 'Très bien joué ! 💪' : pct >= 0.4 ? 'Pas mal, encore un petit effort ! 📚' : 'Continue de réviser, tu vas y arriver ! 🌱';
     app.innerHTML = `<span class="tag">🎯 Quiz terminé</span>
       <h1>${esc(quiz.titre || 'Quiz')}</h1>
@@ -176,7 +193,7 @@ h1{font-weight:800;font-size:1.4rem;margin-bottom:1.2rem;line-height:1.3}
       document.title = 'LettrePro — ' + (d.titre || (kind === 'quiz' ? 'Quiz' : 'Fiche de révision'));
       if (kind === 'fiche') return showFiche(d);
       if (!(d.questions || []).length) return fail('Ce quiz est vide.');
-      quiz = d; showQuestion();
+      quiz = d; askName();
     } catch (e) { fail('Impossible de charger, vérifie ta connexion.'); }
   })();
 </script>
