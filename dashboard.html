@@ -1726,7 +1726,7 @@
     });
     if (res.status === 401) { logout(true); throw new Error('Session expirée'); }
     const data = await res.json();
-    if (!res.ok) throw new Error(data.error || 'Erreur serveur');
+    if (!res.ok) { const err = new Error(data.error || 'Erreur serveur'); err.data = data; throw err; }
     return data;
   }
 
@@ -2525,16 +2525,41 @@ async function subscribePlan(plan) {
       return renderCahierFiche(content);
     }
 
-    const lines = (content || '').split('\n');
-    let html = `<div style="background:${t.bg};border-radius:12px;padding:20px">`;
-    lines.forEach(line => {
-      if (line.startsWith('# ')) html += `<h2 style="color:${t.titleColor};font-size:1.1rem;font-weight:700;margin:0 0 12px">${escapeHtml(line.slice(2))}</h2>`;
-      else if (line.startsWith('## ')) html += `<h3 style="color:${t.accentColor};font-size:.95rem;font-weight:600;margin:14px 0 8px">${escapeHtml(line.slice(3))}</h3>`;
-      else if (line.startsWith('- ') || line.startsWith('• ')) html += `<div style="background:${t.cardBg};border-radius:6px;padding:7px 12px;margin-bottom:6px;color:${t.textColor};font-size:.88rem;border:${t.sectionBorder}">• ${mdInline(escapeHtml(line.slice(2)))}</div>`;
-      else if (line.startsWith('**') && line.endsWith('**')) html += `<div style="border-left:3px solid ${t.keyBorder};background:${t.keyBg};padding:8px 12px;margin-bottom:8px;color:${t.accentColor};font-weight:600;font-size:.9rem">${escapeHtml(line.slice(2,-2))}</div>`;
-      else if (line === '---') html += `<hr style="border:none;border-top:1px solid ${t.keyBorder}44;margin:12px 0">`;
-      else if (line.trim()) html += `<p style="color:${t.textColor};font-size:.88rem;margin:0 0 8px;line-height:1.6">${mdInline(escapeHtml(line))}</p>`;
+    const lines = (content || '').replace(/\r/g, '').split('\n');
+    const inl = x => mdInline(escapeHtml(x));
+    let html = `<div style="background:${t.bg};border-radius:12px;padding:24px;line-height:1.7">`;
+    let table = [];
+    const flushTable = () => {   // tableau Markdown | a | b | (la ligne |---| est ignorée)
+      if (!table.length) return;
+      const rows = table.filter(r => !/^\|?[\s:|-]+\|?$/.test(r)).map(r => r.replace(/^\||\|$/g, '').split('|').map(c => c.trim()));
+      html += `<div style="overflow-x:auto;margin:0 0 18px"><table style="border-collapse:collapse;width:100%;font-size:.88rem;color:${t.textColor}">`
+        + rows.map((r, i) => `<tr>${r.map(c => i === 0
+            ? `<th style="text-align:left;padding:9px 12px;color:${t.accentColor};border-bottom:2px solid ${t.keyBorder}">${inl(c)}</th>`
+            : `<td style="padding:9px 12px;vertical-align:top;border-bottom:1px solid ${t.keyBorder}33">${inl(c)}</td>`).join('')}</tr>`).join('')
+        + '</table></div>';
+      table = [];
+    };
+    lines.forEach(raw => {
+      const line = raw.trim();
+      if (line.startsWith('|')) { table.push(line); return; }
+      flushTable();
+      if (!line) return;
+      const indent = /^\s{2,}/.test(raw) ? 'margin-left:22px;' : '';
+      let m;
+      if (m = line.match(/^(#{1,6})\s+(.*)$/)) {
+        const lvl = m[1].length, txt = inl(m[2].replace(/^\*\*(.*)\*\*$/, '$1'));
+        if (lvl === 1) html += `<h2 style="color:${t.titleColor};font-size:1.2rem;font-weight:700;margin:0 0 18px">${txt}</h2>`;
+        else if (lvl === 2) html += `<h3 style="color:${t.accentColor};font-size:1.02rem;font-weight:700;margin:30px 0 14px;padding-bottom:6px;border-bottom:1px solid ${t.keyBorder}44">${txt}</h3>`;
+        else html += `<h4 style="color:${t.titleColor};font-size:.94rem;font-weight:700;margin:22px 0 10px">${txt}</h4>`;
+      }
+      else if (m = line.match(/^[-*•]\s+(.*)$/)) html += `<div style="${indent}background:${t.cardBg};border-radius:8px;padding:10px 14px;margin-bottom:10px;color:${t.textColor};font-size:.9rem;border:${t.sectionBorder}">• ${inl(m[1])}</div>`;
+      else if (m = line.match(/^(\d+)[.)]\s+(.*)$/)) html += `<div style="${indent}background:${t.cardBg};border-radius:8px;padding:10px 14px;margin-bottom:10px;color:${t.textColor};font-size:.9rem;border:${t.sectionBorder}"><strong style="color:${t.accentColor}">${m[1]}.</strong> ${inl(m[2])}</div>`;
+      else if (m = line.match(/^>\s?(.*)$/)) html += `<div style="border-left:3px solid ${t.keyBorder};background:${t.keyBg};padding:10px 14px;margin-bottom:14px;color:${t.textColor};font-size:.9rem">${inl(m[1])}</div>`;
+      else if (/^\*\*[^*]+\*\*:?$/.test(line)) html += `<div style="border-left:3px solid ${t.keyBorder};background:${t.keyBg};padding:10px 14px;margin:18px 0 12px;color:${t.accentColor};font-weight:600;font-size:.92rem">${escapeHtml(line.replace(/^\*\*|\*\*:?$/g, ''))}</div>`;
+      else if (/^(-{3,}|\*{3,}|_{3,})$/.test(line)) html += `<hr style="border:none;border-top:1px solid ${t.keyBorder}44;margin:24px 0">`;
+      else html += `<p style="${indent}color:${t.textColor};font-size:.9rem;margin:0 0 14px;line-height:1.7">${inl(line)}</p>`;
     });
+    flushTable();
     html += '</div>';
     return html;
   }
@@ -2545,8 +2570,9 @@ async function subscribePlan(plan) {
     let html = '<div class="cahier-page">';
     let titleDone = false;
     lines.forEach(line => {
-      const t = line.trim();
-      if (!t) return;
+      let t = line.trim().replace(/^#{3,6}\s+/, '## ');
+      if (!t || /^\|?[\s:|-]+\|?$/.test(t)) return;   // vide ou ligne |---| d'un tableau
+      if (t.startsWith('|')) t = '- ' + t.replace(/^\||\|$/g, '').split('|').map(c => c.trim()).join(' — ');
       if (t.startsWith('# ') && !titleDone) {
         html += `<div class="cahier-title">${escapeHtml(t.slice(2))}</div>`;
         titleDone = true;
@@ -2940,7 +2966,7 @@ async function subscribePlan(plan) {
 
     const hasAll = selectedModes.has('resume') && selectedModes.has('fiche') && selectedModes.has('quiz');
     const mode   = hasAll ? 'all' : [...selectedModes][0];
-    const cost   = updateCostPreview();
+    let cost     = updateCostPreview();
 
     if (getCredits() < cost) {
       msg.className = 'msg error';
@@ -2963,8 +2989,24 @@ async function subscribePlan(plan) {
       const _dosNew = document.getElementById('study-dossier-new');
       const _dossierId = (_dosSel && _dosSel.value && _dosSel.value !== '__new__') ? _dosSel.value : null;
       const _nouveauDossier = (_dosSel && _dosSel.value === '__new__' && _dosNew) ? _dosNew.value.trim() : null;
-      const data = await api('POST', '/api/study/generate', { cours, titre, mode, difficulty: quizDifficulty, dossier_id: _dossierId, nouveau_dossier: _nouveauDossier, images: studyImages.filter(im => !im.isFile || im.media_type === 'application/pdf').map(im => ({ media_type: im.media_type, data: im.data })),
-        files: studyImages.filter(im => im.isFile && im.media_type !== 'application/pdf').map(im => ({ name: im.name, data: im.data })) });
+      const body = { cours, titre, mode, difficulty: quizDifficulty, dossier_id: _dossierId, nouveau_dossier: _nouveauDossier, images: studyImages.filter(im => !im.isFile || im.media_type === 'application/pdf').map(im => ({ media_type: im.media_type, data: im.data })),
+        files: studyImages.filter(im => im.isFile && im.media_type !== 'application/pdf').map(im => ({ name: im.name, data: im.data })) };
+      let data;
+      try {
+        data = await api('POST', '/api/study/generate', body);
+      } catch (e) {
+        // Cours trop lourd pour un seul quiz : le serveur dit combien de quiz il faut et le coût total
+        if (!(e.data && e.data.trop_lourd)) throw e;
+        const n = e.data.chapitres;
+        document.getElementById('study-loading').classList.remove('visible');
+        const ok = await uiConfirm(`Ce fichier est trop lourd pour un seul quiz : il faut au minimum ${n} quiz (« Chapitre 1 » à « Chapitre ${n} »). Coût total : ${e.data.cost} crédits (tu en as ${getCredits()}).`, `Créer les ${n} quiz`);
+        if (!ok) throw new Error('génération annulée.');
+        if (getCredits() < e.data.cost) throw new Error(`crédits insuffisants (${e.data.cost} requis).`);
+        document.getElementById('study-loading').classList.add('visible');
+        cost = e.data.cost;
+        // On renvoie le texte déjà lu par le serveur : photos et fichiers ne sont pas relus
+        data = await api('POST', '/api/study/generate', { ...body, cours: e.data.cours, images: [], files: [], chapitres: n });
+      }
       clearInterval(interval);
 
       currentUser.credits = data.creditsLeft;
@@ -2981,7 +3023,8 @@ async function subscribePlan(plan) {
       refreshUI();
       loadStudyDossiers(data.dossierId);   // rafraîchit la liste (nouveau dossier éventuel) + resélectionne
       const _dn = document.getElementById('study-dossier-new'); if (_dn) _dn.value = '';
-      showToast(`📚 Généré ! ${cost} crédit${cost>1?'s':''} déduit${cost>1?'s':''}`, 'success');
+      const nChap = (data.chapitres || []).length;
+      showToast(`📚 Généré !${nChap > 1 ? ` ${nChap} chapitres créés (Chapitre 1 affiché, les autres sont dans Mes cours).` : ''} ${cost} crédit${cost>1?'s':''} déduit${cost>1?'s':''}`, 'success');
 
     } catch(e) {
       clearInterval(interval);
