@@ -62,12 +62,24 @@ a.back{display:inline-block;margin-top:1.2rem;color:var(--muted);text-decoration
     btn.disabled=true; btn.textContent='Envoi…';
     try{
       const r=await fetch(API_BASE+'/api/signalement',{method:'POST',headers:{'Content-Type':'application/json'},
-        body:JSON.stringify({motif,details,email,url:document.referrer||location.href})});
+        body:JSON.stringify({motif,details,email,url:document.referrer||location.href,captcha:window.__captcha||''})});
       const d=await r.json();
+      if(d.captcha && window.turnstile){ try{ turnstile.reset(); }catch(e){} window.__captcha=''; }
       if(!r.ok){ msg.className='msg err'; msg.textContent=d.error||'Erreur, réessaie.'; btn.disabled=false; btn.textContent='Envoyer le signalement'; return; }
       document.getElementById('card').innerHTML='<div class="logo">Lettre<span>Pro</span></div><div style="font-size:2.5rem;text-align:center">✅</div><h1 style="text-align:center">Merci</h1><p class="intro" style="text-align:center">Ton signalement a bien été transmis. On le traite au plus vite.</p><p style="text-align:center"><a href="dashboard.html" style="color:var(--orange);font-weight:700;text-decoration:none">Retour à LettrePro</a></p>';
     }catch(e){ msg.className='msg err'; msg.textContent='Serveur injoignable, réessaie.'; btn.disabled=false; btn.textContent='Envoyer le signalement'; }
   }
+  // Vérification anti-robot Cloudflare Turnstile : seulement si le serveur l'a activée
+  fetch(API_BASE+'/api/inscription/config').then(r=>r.json()).then(c=>{
+    if(!c.turnstile_site_key) return;
+    const box=document.createElement('div'); box.id='captcha-box'; box.style.marginTop='1rem';
+    const btn=document.getElementById('send'); btn.parentNode.insertBefore(box,btn);
+    window.__captchaOk=t=>{ window.__captcha=t; };
+    const sc=document.createElement('script');
+    sc.src='https://challenges.cloudflare.com/turnstile/v0/api.js?onload=__captchaLoad'; sc.async=true;
+    window.__captchaLoad=()=>turnstile.render('#captcha-box',{sitekey:c.turnstile_site_key,callback:window.__captchaOk,'expired-callback':()=>{ window.__captcha=''; },language:'fr',size:box.offsetWidth<300?'compact':'normal'});
+    document.head.appendChild(sc);
+  }).catch(()=>{});
 </script>
 </body>
 </html>
