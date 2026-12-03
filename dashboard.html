@@ -475,6 +475,19 @@
     @keyframes quizBounceIn { 0% { transform: scale(0); } 55% { transform: scale(1.25); } 75% { transform: scale(0.92); } 100% { transform: scale(1); } }
     @keyframes quizFloatUp { 0% { opacity: 0; transform: translateY(4px) scale(0.8); } 20% { opacity: 1; transform: translateY(-4px) scale(1.15); } 100% { opacity: 0; transform: translateY(-28px) scale(1); } }
     @keyframes confettiFall { to { transform: translateY(105vh) rotate(720deg); } }
+    .cadeau-ov { position: fixed; inset: 0; z-index: 450; background: rgba(0,0,0,.5); display: flex; align-items: center; justify-content: center; padding: 1.2rem; animation: cadeauFade .25s ease; }
+    .cadeau-box { background: var(--surface); color: var(--text); border-radius: 22px; padding: 2.2rem 1.8rem 1.6rem; max-width: 420px; width: 100%; text-align: center; box-shadow: 0 20px 60px rgba(0,0,0,.3); animation: cadeauPop .45s cubic-bezier(.2,1.4,.4,1); }
+    .cadeau-ic { font-size: 3.6rem; line-height: 1; margin-bottom: .6rem; animation: cadeauWiggle 1.2s ease .4s 2; }
+    .cadeau-box h2 { font-size: 1.6rem; font-weight: 800; margin-bottom: .6rem; }
+    .cadeau-titre { font-size: 1.1rem; font-weight: 700; color: var(--orange); margin: .3rem 0; }
+    .cadeau-mot { font-style: italic; color: var(--text); margin: .7rem 0 .2rem; }
+    .cadeau-sign { color: var(--muted); font-size: .85rem; margin-top: .8rem; }
+    .cadeau-btn { margin-top: 1.3rem; width: 100%; background: var(--orange); color: #fff; border: none; border-radius: 12px; padding: .85rem; font: inherit; font-size: 1rem; font-weight: 700; cursor: pointer; }
+    .cadeau-btn:hover { filter: brightness(1.08); }
+    @keyframes cadeauFade { from { opacity: 0; } }
+    @keyframes cadeauPop { from { transform: scale(.6); opacity: 0; } }
+    @keyframes cadeauWiggle { 0%,100% { transform: rotate(0); } 25% { transform: rotate(-14deg) scale(1.1); } 75% { transform: rotate(14deg) scale(1.1); } }
+    @media (prefers-reduced-motion: reduce) { .cadeau-ov, .cadeau-box, .cadeau-ic { animation: none; } }
     .confetti-piece { position: fixed; top: -14px; width: 8px; height: 14px; border-radius: 2px; z-index: 500; pointer-events: none; animation: confettiFall linear forwards; }
     .quiz-fade { animation: quizFade 0.3s ease; }
     @media (prefers-reduced-motion: reduce) {
@@ -1769,6 +1782,7 @@
       histInfo    = data.historyInfo || histInfo;
       refreshUI();
       initFicheThemePicker();
+      montrerCadeaux();
       // Ouverture directe d'un onglet depuis le menu partagé (?p=study, ?p=credits, …)
       const wantPage = params.get('p');
       if (wantPage) {
@@ -3247,6 +3261,26 @@ async function subscribePlan(plan) {
     s.textContent = '+1';
     badge.appendChild(s);
     setTimeout(() => s.remove(), 900);
+  }
+
+  // Cadeau de l'admin (crédits, offre) : grand message au centre + confettis, une seule fois
+  async function montrerCadeaux() {
+    let liste = [];
+    try { liste = (await api('GET', '/api/cadeaux')).cadeaux || []; } catch (e) { return; }
+    if (!liste.length) return;
+    const ov = document.createElement('div');
+    ov.className = 'cadeau-ov';
+    ov.innerHTML = '<div class="cadeau-box" role="dialog" aria-modal="true" aria-labelledby="cadeau-t">'
+      + '<div class="cadeau-ic">🎁</div><h2 id="cadeau-t">Surprise, ' + escapeHtml(currentUser.prenom || '') + '&nbsp;!</h2>'
+      + liste.map(c => '<p class="cadeau-titre">' + escapeHtml(c.titre || '') + '</p>'
+        + (c.message ? '<p class="cadeau-mot">« ' + escapeHtml(c.message) + ' »</p>' : '')).join('')
+      + '<p class="cadeau-sign">L’équipe LettrePro</p><button class="cadeau-btn">Super, merci ! 🎉</button></div>';
+    const fermer = () => { ov.remove(); api('POST', '/api/cadeaux/vu').catch(() => {}); };
+    ov.querySelector('.cadeau-btn').onclick = fermer;
+    ov.onclick = e => { if (e.target === ov) fermer(); };
+    document.body.appendChild(ov);
+    ov.querySelector('.cadeau-btn').focus();
+    launchConfetti(); setTimeout(launchConfetti, 900);
   }
 
   // Pluie de confettis (sans-faute)
