@@ -2,6 +2,14 @@
 <html lang="fr">
 <head>
 <script src="config.js"></script>
+<script>
+  // Page réservée au super admin : rien ne s'affiche tant que le serveur ne l'a pas confirmé
+  document.documentElement.style.visibility = 'hidden';
+  if (!localStorage.getItem('lp_token')) { window.location.replace('index.html'); }
+  else fetch(window.API_BASE + '/api/admin/signalements', { headers: { 'Authorization': 'Bearer ' + localStorage.getItem('lp_token') } })
+    .then(r => { if (r.ok) document.documentElement.style.visibility = ''; else window.location.replace('index.html'); })
+    .catch(() => window.location.replace('index.html'));
+</script>
 <script src="ui-dialog.js?v=202611303"></script>
 <meta charset="UTF-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
