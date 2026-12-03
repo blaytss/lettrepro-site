@@ -268,7 +268,7 @@
     window.__captchaOk = t => { window.__captcha = t; };
     const sc = document.createElement('script');
     sc.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?onload=__captchaLoad'; sc.async = true;
-    window.__captchaLoad = () => turnstile.render('#captcha-box', { sitekey: c.turnstile_site_key, callback: window.__captchaOk, 'expired-callback': () => { window.__captcha = ''; }, language: 'fr' });
+    window.__captchaLoad = () => turnstile.render('#captcha-box', { sitekey: c.turnstile_site_key, callback: window.__captchaOk, 'expired-callback': () => { window.__captcha = ''; }, language: 'fr', size: document.querySelector('#captcha-box').offsetWidth < 300 ? 'compact' : 'normal' });
     document.head.appendChild(sc);
   }).catch(() => {});
 </script>
