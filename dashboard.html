@@ -175,6 +175,11 @@
     .loading.visible { display: flex; }
     .spinner { width: 18px; height: 18px; border: 2px solid var(--border); border-top-color: var(--orange); border-radius: 50%; animation: spin 0.7s linear infinite; }
     @keyframes spin { to { transform: rotate(360deg); } }
+    .loading { flex-wrap: wrap; }
+    .gen-progress { display: flex; align-items: center; gap: 0.6rem; width: 100%; }
+    .gen-progress-track { flex: 1; height: 8px; background: var(--border); border-radius: 999px; overflow: hidden; }
+    .gen-progress-fill { height: 100%; width: 0; background: var(--orange); border-radius: 999px; transition: width 0.3s; }
+    .gen-progress-pct { font-weight: 800; color: var(--orange); min-width: 3.2em; text-align: right; font-variant-numeric: tabular-nums; }
 
     .msg { padding: 0.75rem 1rem; border-radius: 8px; font-size: 0.85rem; margin-bottom: 1rem; display: none; }
     .msg.error { background: rgba(220,50,50,0.1); border: 1px solid rgba(220,50,50,0.3); color: #FF6B6B; display: block; }
@@ -867,6 +872,7 @@
             <div style="flex:1"><label class="cv-label">Centres d'intérêt</label><input class="cv-in" id="cv-interets" placeholder="Sport, musique…"/></div></div>
           <label class="cv-label">Coordonnées (optionnel)</label><input class="cv-in" id="cv-coordonnees" placeholder="Ville, email, téléphone"/>
           <button class="cv-btn" id="cv-gen" style="margin-top:.9rem" onclick="cvGenerate()">✦ Générer mon CV</button>
+          <div class="loading" id="cv-loading"><div class="spinner"></div><span>L'IA rédige ton CV...</span></div>
         </div>
         <div class="cv-col">
           <div class="cv-card">
@@ -1137,7 +1143,7 @@
           <button class="gen-btn" id="study-btn" onclick="generateStudy()">
             <span>📚</span> <span id="study-btn-text">Générer tout — 4 crédits</span>
           </button>
-          <div class="loading" id="study-loading">
+          <div class="loading" id="study-loading" data-secs="18">
             <div class="spinner"></div>
             <span id="study-loading-text">L'IA analyse ton cours...</span>
           </div>
@@ -2057,6 +2063,29 @@
     const plein = t >= histInfo.limite;
     return `<div class="hist-jauge${plein?' plein':''}">📂 ${Math.min(t, histInfo.limite)} / ${histInfo.limite} éléments dans ton espace${plein?' — espace plein':''} <span style="opacity:.75">(${quoi})</span></div>`;
   }
+  // ── Barre de progression des créations ──
+  // Le serveur ne dit pas où il en est : on estime (monte vite puis ralentit, plafonne à 95 %) jusqu'à la réponse.
+  // Chaque bloc .loading affiché reçoit sa barre ; data-secs = durée typique de la création (12 s par défaut).
+  function genPct(ms, secs) { return Math.min(95, Math.round(95 * (1 - Math.exp(-ms / 1000 / (secs || 12))))); }
+  setInterval(function () {
+    document.querySelectorAll('.loading').forEach(function (el) {
+      let bar = el.querySelector('.gen-progress');
+      if (getComputedStyle(el).display === 'none') { if (bar) { bar.remove(); delete el.dataset.genStart; } return; }
+      if (!bar) {
+        el.insertAdjacentHTML('beforeend', '<div class="gen-progress"><div class="gen-progress-track"><div class="gen-progress-fill"></div></div><span class="gen-progress-pct">0 %</span></div>');
+        bar = el.querySelector('.gen-progress'); el.dataset.genStart = Date.now();
+      }
+      const p = genPct(Date.now() - el.dataset.genStart, +el.dataset.secs);
+      bar.querySelector('.gen-progress-fill').style.width = p + '%';
+      bar.querySelector('.gen-progress-pct').textContent = p + ' %';
+    });
+    // Cahiers générés en tâche de fond (1 à 3 min)
+    document.querySelectorAll('[data-gen-since]').forEach(function (el) {
+      const t = Date.parse(el.dataset.genSince);
+      if (t) el.textContent = genPct(Date.now() - t, 60) + ' %';
+    });
+  }, 300);
+
   // Après une génération (lettre, CV, fiche, quiz) : met à jour l'espace et prévient s'il est plein.
   function histAfterGeneration(data) {
     if (!data) return;
@@ -2838,7 +2867,7 @@ async function subscribePlan(plan) {
       experiences: cvVal('cv-experiences'), competences: cvVal('cv-competences'), langues: cvVal('cv-langues'),
       interets: cvVal('cv-interets'), coordonnees: cvVal('cv-coordonnees') };
     if (!body.objectif && !body.formation) { showToast('Renseigne au moins un objectif ou ta formation.', 'error'); return; }
-    g.disabled = true; g.textContent = 'Génération…';
+    g.disabled = true; g.textContent = 'Génération…'; document.getElementById('cv-loading').classList.add('visible');
     try {
       var r = await api('POST', '/api/generate-cv', body);
       cvState.id = r.id; cvState.sub = body.objectif; cvState.pos = {};
@@ -2846,7 +2875,7 @@ async function subscribePlan(plan) {
       if (typeof r.creditsLeft === 'number') { currentUser.credits = r.creditsLeft; refreshUI(); }
       showToast('CV généré ✓', 'success'); cvLoadList(); histAfterGeneration(r);
     } catch (e) { showToast('Erreur : ' + e.message, 'error'); }
-    finally { g.disabled = false; g.textContent = '✦ Générer mon CV'; }
+    finally { g.disabled = false; g.textContent = '✦ Générer mon CV'; document.getElementById('cv-loading').classList.remove('visible'); }
   }
   async function cvLoadList() {
     try {
@@ -3036,6 +3065,7 @@ async function subscribePlan(plan) {
         const ok = await uiConfirm(`Ce fichier est trop lourd pour un seul quiz : il faut au minimum ${n} quiz (« Chapitre 1 » à « Chapitre ${n} »). Coût total : ${e.data.cost} crédits (tu en as ${getCredits()}).`, `Créer les ${n} quiz`);
         if (!ok) throw new Error('génération annulée.');
         if (getCredits() < e.data.cost) throw new Error(`crédits insuffisants (${e.data.cost} requis).`);
+        document.getElementById('study-loading').dataset.secs = 25 * Math.ceil(n / 4);   // 4 chapitres générés en même temps
         document.getElementById('study-loading').classList.add('visible');
         cost = e.data.cost;
         // On renvoie le texte déjà lu par le serveur : photos et fichiers ne sont pas relus
@@ -3065,6 +3095,7 @@ async function subscribePlan(plan) {
       msg.className = 'msg error'; msg.textContent = 'Erreur : ' + e.message;
     }
     document.getElementById('study-loading').classList.remove('visible');
+    document.getElementById('study-loading').dataset.secs = 18;
     document.getElementById('study-loading-text').textContent = "L'IA analyse ton cours...";
     document.getElementById('study-btn').disabled = false;
   }
@@ -3555,9 +3586,10 @@ async function subscribePlan(plan) {
     if ((currentUser.credits || 0) < 2) { showToast('Il te faut 2 crédits pour refaire un quiz.', 'error'); return; }
     if (!confirm('Refaire un quiz sur le même sujet, avec de nouvelles questions ? Cela coûte 2 crédits, et tu peux en regagner 2 au maximum.')) return;
     const btn = document.getElementById('refaire-btn');
-    if (btn) { btn.disabled = true; btn.textContent = '⏳ Génération du nouveau quiz…'; }
+    if (btn) { btn.disabled = true; btn.textContent = '⏳ Génération du nouveau quiz…';
+      btn.insertAdjacentHTML('afterend', '<div class="loading visible" id="refaire-loading"><div class="spinner"></div><span>L\'IA prépare de nouvelles questions...</span></div>'); }
     try {
-      const res = await api('POST', `/api/study/quiz/${activeQuiz.quizId}/refaire`);
+      const res = await api('POST', `/api/study/quiz/${activeQuiz.quizId}/refaire`).finally(() => document.getElementById('refaire-loading')?.remove());
       if (typeof res.creditsLeft === 'number') { currentUser.credits = res.creditsLeft; refreshUI(); }
       showToast('Nouveau quiz prêt ! (−2 crédits)', 'success');
       histAfterGeneration(res);
@@ -5199,7 +5231,7 @@ async function subscribePlan(plan) {
           : 'Cahier 2 semaines';
         const icon = gen ? '⏳' : (err ? '⚠️' : (done ? '✅' : '📖'));
         const pill = gen
-          ? '<span class="cv-progress-pill" style="background:var(--card);color:var(--muted)">génération…</span>'
+          ? `<span class="cv-progress-pill" style="background:var(--card);color:var(--muted)"${c.created_at ? ` data-gen-since="${String(c.created_at).replace(' ', 'T')}Z"` : ''}>génération…</span>`
           : (err
               ? '<span class="cv-progress-pill" style="background:rgba(239,68,68,0.12);color:#EF4444">échec</span>'
               : `<span class="cv-progress-pill">${c.progression.pct}%</span>`);
