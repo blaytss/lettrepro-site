@@ -108,6 +108,8 @@
     <div id="msg" class="msg"></div>
 
     <div id="signup-form">
+    <!-- Piège à robots : invisible pour les humains, rempli par les robots qui créent des comptes en masse -->
+    <div aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden"><label>Site web<input type="text" id="site_web" tabindex="-1" autocomplete="off"/></label></div>
     <div class="fields-row">
       <div class="field"><label>Prénom</label><input type="text" id="prenom" maxlength="50" placeholder="Léa" /></div>
       <div class="field"><label>Nom</label><input type="text" id="nom" maxlength="100" placeholder="Martin" /></div>
@@ -202,7 +204,7 @@
       const res  = await fetch(API_BASE + '/api/register', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ prenom, nom, email, password, date_naissance, parent_email, ref: (window.getRefCode ? window.getRefCode() : '') })
+        body: JSON.stringify({ prenom, nom, email, password, date_naissance, parent_email, site_web: document.getElementById('site_web').value, ref: (window.getRefCode ? window.getRefCode() : '') })
       });
       const data = await res.json();
 

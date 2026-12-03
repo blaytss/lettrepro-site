@@ -114,6 +114,23 @@
     .ns-btn { border: none; border-radius: 8px; padding: 0.5rem 1.1rem; font-size: 0.83rem; font-weight: 700; cursor: pointer; font-family: 'Figtree', sans-serif; }
     .ns-btn.refund { background: rgba(16,185,129,0.15); border: 1px solid rgba(16,185,129,0.4); color: #047857; }
     .ns-btn.reject { background: transparent; border: 1px solid var(--border); color: var(--muted); }
+    /* Noms / emails trop longs : coupés avec « … » (texte complet au survol), la ligne ne déborde plus */
+    .table-wrap { overflow-x: auto; }
+    td.cut { max-width: 180px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    /* Boutons (Activer / Email / Suppr.) collés au bord droit : toujours visibles, même si le tableau défile */
+    td.acts { white-space: nowrap; position: sticky; right: 0; background: var(--surface); box-shadow: -8px 0 10px -8px rgba(0,0,0,.25); }
+    .table-wrap thead th:last-child { position: sticky; right: 0; }
+    .mod-card { overflow-wrap: anywhere; }
+    .sel-bar { display: flex; align-items: center; gap: .6rem; flex-wrap: wrap; margin: 0 0 .7rem; font-size: .86rem; color: var(--muted); }
+    .sel-bar label { display: inline-flex; align-items: center; gap: .4rem; cursor: pointer; color: var(--text); font-weight: 600; }
+    .sel-bar button:disabled { opacity: .45; cursor: not-allowed; }
+    input.sel { width: 17px; height: 17px; accent-color: var(--orange); cursor: pointer; vertical-align: middle; }
+    .spam-box { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 1.2rem 1.4rem; margin-bottom: 2rem; }
+    .spam-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 1rem; margin-top: .9rem; }
+    .spam-grid h4 { font-size: .78rem; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); margin-bottom: .4rem; }
+    .spam-row { display: flex; justify-content: space-between; align-items: center; gap: .5rem; padding: .35rem 0; border-bottom: 1px solid var(--border); font-size: .85rem; }
+    .spam-row span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+    .spam-row .b { display: flex; gap: .3rem; flex-shrink: 0; }
   </style>
 </head>
 <body>
@@ -202,18 +219,38 @@
     <div id="mail-test-out" style="margin-top:1rem;font-size:.9rem;line-height:1.6"></div>
   </div>
 
+  <!-- INSCRIPTIONS SUSPECTES -->
+  <div class="section-title">🛡️ Inscriptions suspectes</div>
+  <div class="spam-box">
+    <div style="display:flex;align-items:center;gap:.7rem;flex-wrap:wrap;font-size:.9rem">
+      Comptes <b>non activés</b> créés ces
+      <select id="spam-h" onchange="loadSpam()" style="background:var(--card);color:var(--text);border:1px solid var(--border);border-radius:8px;padding:.3rem .5rem;font:inherit">
+        <option value="6">6 h</option><option value="24">24 h</option><option value="48" selected>48 h</option><option value="168">7 jours</option><option value="720">30 jours</option>
+      </select> : <b id="spam-total" style="font-size:1.1rem">—</b>
+      <button class="refresh-btn" style="border-color:rgba(239,68,68,0.4);color:#EF4444" onclick="nettoyer({})">🗑️ Tout supprimer</button>
+      <button class="refresh-btn" onclick="loadSpam()">↻</button>
+    </div>
+    <p style="color:var(--muted);font-size:.8rem;margin-top:.5rem">Les comptes activés par email, payants ou créés par un établissement ne sont jamais supprimés ici. Un vrai élève supprimé par erreur peut simplement se réinscrire.</p>
+    <div id="spam-out"></div>
+  </div>
+
   <!-- UTILISATEURS -->
   <div class="section-title" style="display:flex;align-items:baseline;justify-content:space-between;gap:1rem;flex-wrap:wrap">
     <span>Utilisateurs</span>
     <span id="credits-summary" style="font-size:0.85rem;font-weight:500;color:var(--muted)"></span>
   </div>
+  <div class="sel-bar">
+    <label><input type="checkbox" class="sel" id="users-all" onchange="toutCocher('users', this.checked)"/> Tout sélectionner</label>
+    <span id="users-nb">0 sélectionné</span>
+    <button class="refresh-btn" id="users-del" disabled style="border-color:rgba(239,68,68,0.4);color:#EF4444" onclick="supprimerSelection()">🗑️ Supprimer la sélection</button>
+  </div>
   <div class="table-wrap">
     <table>
       <thead>
-        <tr><th>Nom</th><th>Email</th><th>Plan</th><th>Inscrit le</th><th>Dernière connexion</th><th>Temps total</th><th>Crédits dépensés</th><th>Coût €</th><th></th></tr>
+        <tr><th></th><th>Nom</th><th>Email</th><th>Plan</th><th>Inscrit le</th><th>Dernière connexion</th><th>Temps total</th><th>Crédits dépensés</th><th>Coût €</th><th></th></tr>
       </thead>
       <tbody id="recent-body">
-        <tr><td colspan="9" style="text-align:center;color:var(--muted);padding:2rem"><span class="loader"></span> Chargement…</td></tr>
+        <tr><td colspan="10" style="text-align:center;color:var(--muted);padding:2rem"><span class="loader"></span> Chargement…</td></tr>
       </tbody>
     </table>
   </div>
@@ -230,6 +267,12 @@
   <div class="mod-section">
     <div class="section-title">⚑ Signalements reçus <span id="sig-count" class="mod-count-badge" style="display:none">0</span></div>
     <p style="color:var(--muted);font-size:.82rem;margin:-.6rem 0 .8rem">Apple demande de traiter chaque signalement sous 24 h.</p>
+    <div class="sel-bar">
+      <label><input type="checkbox" class="sel" id="sig-all" onchange="toutCocher('sig', this.checked)"/> Tout sélectionner</label>
+      <span id="sig-nb">0 sélectionné</span>
+      <button class="mod-btn dismiss" id="sig-classer" disabled onclick="sigGroupe('traite')">✓ Classer la sélection</button>
+      <button class="mod-btn ban" id="sig-suppr" disabled onclick="sigGroupe('supprimer')">🗑 Supprimer les messages sélectionnés</button>
+    </div>
     <div id="sig-list"><p style="color:var(--muted);font-size:0.88rem">Chargement…</p></div>
   </div>
 
@@ -359,7 +402,7 @@
           + '<span style="opacity:.7">(' + cpc.toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €/crédit)</span>';
       }
       if (!recent.length) {
-        body.innerHTML = '<tr><td colspan="9" style="text-align:center;color:var(--muted);padding:2rem">Aucun inscrit pour l\'instant.</td></tr>';
+        body.innerHTML = '<tr><td colspan="10" style="text-align:center;color:var(--muted);padding:2rem">Aucun inscrit pour l\'instant.</td></tr>';
       } else {
         body.innerHTML = recent.map(u => {
           const nom = ((u.prenom || '') + ' ' + (u.nom || '')).trim() || '—';
@@ -372,15 +415,16 @@
           const used = u.credits_used || 0;
           const cout = (used * cpc).toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
           return `<tr>
-            <td>${esc(nom)}</td>
-            <td style="color:var(--muted)">${esc(u.email || '')}${u.email_verified === 0 ? ' <span style="color:#B45309;font-weight:600;white-space:nowrap">· non activé</span>' : ''}</td>
+            <td><input type="checkbox" class="sel" data-users="${u.id}" ${SEL.users.has(u.id) ? 'checked' : ''} onchange="cocher('users', ${u.id}, this.checked)" aria-label="Sélectionner ${esc(nom)}"/></td>
+            <td class="cut" title="${esc(nom)}">${esc(nom)}</td>
+            <td class="cut" style="color:var(--muted)" title="${esc(u.email || '')}">${esc(u.email || '')}${u.email_verified === 0 ? ' <span style="color:#B45309;font-weight:600;white-space:nowrap">· non activé</span>' : ''}</td>
             <td><span class="plan-chip ${planKey}">${planLabel}</span></td>
             <td style="color:var(--muted)">${date}</td>
             <td style="color:var(--muted)">${lastLogin}</td>
             <td style="color:var(--muted)">${formatDuration(u.total_time)}</td>
             <td style="font-weight:600">${num(used)}</td>
             <td style="color:#B45309;font-weight:600">${cout} €</td>
-            <td style="text-align:right">
+            <td class="acts" style="text-align:right">
               ${u.email_verified === 0 ? `<button class="refresh-btn" style="margin-right:0.4rem" onclick="activerUser(${u.id}, ${jsArg(u.email || '')})">Activer</button>` : ''}
               <button class="refresh-btn" onclick="editEmail(${u.id}, ${jsArg(u.email || '')})">✏️ Email</button>
               <button class="refresh-btn" style="border-color:rgba(239,68,68,0.4);color:#EF4444;margin-left:0.4rem" onclick="deleteUser(${u.id}, ${jsArg(u.email || '')})">🗑️ Suppr.</button>
@@ -388,6 +432,8 @@
           </tr>`;
         }).join('');
       }
+      VISIBLES.users = recent.map(u => u.id);
+      majSelection('users');
 
       const now = new Date();
       document.getElementById('updated-line').textContent =
@@ -445,6 +491,7 @@
   setInterval(loadFlagged, 20000);  // rafraîchit toutes les 20 s
   loadSignalements();
   setInterval(loadSignalements, 60000);
+  loadSpam();
   startAuto();
 async function activerUser(id, email) {
     if (!confirm("Activer le compte " + email + " sans le lien reçu par email ?")) return;
@@ -522,12 +569,14 @@ async function loadSignalements() {
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'Erreur');
       badge.style.display = data.length ? 'inline-block' : 'none'; badge.textContent = data.length;
+      VISIBLES.sig = data.map(s => s.id);
+      majSelection('sig');
       if (!data.length) { el.innerHTML = '<p style="color:var(--muted);font-size:0.88rem">✓ Aucun signalement à traiter.</p>'; return; }
       el.innerHTML = data.map(s => {
         const qui = ((s.prenom || '') + ' ' + (s.nom || '')).trim() || s.email || 'anonyme';
         const supprimable = (s.cible_type === 'discussion' || s.cible_type === 'annonce') && s.cible_id;
         return `<div class="mod-card high"><div style="display:flex;justify-content:space-between;gap:1rem;flex-wrap:wrap">
-            <b>${esc(SIG_TYPE[s.cible_type] || s.cible_type || 'Signalement')} · ${esc(s.motif)}</b>
+            <b><input type="checkbox" class="sel" data-sig="${s.id}" ${SEL.sig.has(s.id) ? 'checked' : ''} onchange="cocher('sig', ${s.id}, this.checked)" aria-label="Sélectionner ce signalement" style="margin-right:.45rem"/>${esc(SIG_TYPE[s.cible_type] || s.cible_type || 'Signalement')} · ${esc(s.motif)}</b>
             <span style="color:var(--muted);font-size:.8rem">${esc((s.created_at || '').slice(0, 16))} · par ${esc(qui)}</span></div>
           <div style="white-space:pre-wrap;background:var(--card);border:1px solid var(--border);border-radius:9px;padding:.6rem .8rem;margin:.6rem 0;font-size:.88rem">${esc(s.message || s.details)}</div>
           ${s.details && s.details !== s.message ? `<div style="font-size:.84rem;color:var(--muted)">Précisions : ${esc(s.details)}</div>` : ''}
@@ -537,6 +586,82 @@ async function loadSignalements() {
       }).join('');
     } catch (e) { el.innerHTML = '<p style="color:var(--red)">' + esc(e.message) + '</p>'; }
 }
+// ── Sélection multiple (comptes et signalements), conservée pendant l'actualisation automatique ──
+const SEL = { users: new Set(), sig: new Set() };
+const VISIBLES = { users: [], sig: [] };
+function cocher(liste, id, oui) { oui ? SEL[liste].add(id) : SEL[liste].delete(id); majSelection(liste); }
+function toutCocher(liste, oui) {
+  VISIBLES[liste].forEach(id => oui ? SEL[liste].add(id) : SEL[liste].delete(id));
+  document.querySelectorAll('input[data-' + liste + ']').forEach(c => { c.checked = oui; });
+  majSelection(liste);
+}
+function majSelection(liste) {
+  [...SEL[liste]].forEach(id => { if (!VISIBLES[liste].includes(id)) SEL[liste].delete(id); });   // disparus de la liste
+  const n = SEL[liste].size, tous = document.getElementById(liste + '-all');
+  document.getElementById(liste + '-nb').textContent = n + (n > 1 ? ' sélectionnés' : ' sélectionné');
+  tous.checked = n > 0 && n === VISIBLES[liste].length;
+  tous.indeterminate = n > 0 && n < VISIBLES[liste].length;
+  (liste === 'users' ? ['users-del'] : ['sig-classer', 'sig-suppr']).forEach(b => { document.getElementById(b).disabled = !n; });
+}
+async function adminPost(path, body) {
+  const res = await fetch(API_BASE + path, { method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + localStorage.getItem('lp_token') }, body: JSON.stringify(body) });
+  const d = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(d.error || 'Erreur');
+  return d;
+}
+async function supprimerSelection() {
+  const ids = [...SEL.users];
+  if (!ids.length || !confirm('Supprimer définitivement ' + ids.length + ' compte(s) et toutes leurs données ? Impossible à annuler.')) return;
+  try { const d = await adminPost('/api/admin/users/supprimer', { ids }); SEL.users.clear(); alert(d.supprimes + ' compte(s) supprimé(s).'); loadStats(true); }
+  catch (e) { alert(e.message); }
+}
+async function sigGroupe(action) {
+  const ids = [...SEL.sig];
+  if (!ids.length) return;
+  if (action === 'supprimer' && !confirm('Supprimer définitivement les messages visés par ces ' + ids.length + ' signalement(s) ?')) return;
+  try { await adminPost('/api/admin/signalements/groupe', { ids, action }); SEL.sig.clear(); loadSignalements(); }
+  catch (e) { alert(e.message); }
+}
+
+// ── Inscriptions suspectes (spam de création de comptes) ──
+async function loadSpam() {
+  const h = document.getElementById('spam-h').value, out = document.getElementById('spam-out');
+  try {
+    const r = await fetch(API_BASE + '/api/admin/inscriptions-suspectes?heures=' + h, { headers: { 'Authorization': 'Bearer ' + localStorage.getItem('lp_token') } });
+    const d = await r.json(); if (!r.ok) throw new Error(d.error || 'Erreur');
+    document.getElementById('spam-total').textContent = d.total;
+    const ligne = (txt, nb, boutons) => `<div class="spam-row"><span title="${esc(txt)}">${esc(txt)} · <b>${nb}</b></span><span class="b">${boutons}</span></div>`;
+    out.innerHTML = `<div class="spam-grid">
+      <div><h4>Par adresse IP</h4>${d.par_ip.map(x => ligne(x.ip, x.nb, x.ip === '(inconnue)' ? '' :
+          `<button class="mod-btn ban" onclick="bannirIp(${jsArg(x.ip)})">Bannir</button><button class="mod-btn dismiss" onclick="nettoyer({ip:${jsArg(x.ip)}})">Supprimer</button>`)).join('') || '<p style="color:var(--muted)">—</p>'}</div>
+      <div><h4>Par domaine d'email</h4>${d.par_domaine.map(x => ligne('@' + x.domaine, x.nb,
+          `<button class="mod-btn dismiss" onclick="nettoyer({domaine:${jsArg(x.domaine)}})">Supprimer</button>`)).join('') || '<p style="color:var(--muted)">—</p>'}</div>
+      <div><h4>Derniers créés</h4>${d.exemples.map(x => ligne((x.prenom || '') + ' ' + (x.nom || '') + ' — ' + x.email, '', '')).join('') || '<p style="color:var(--muted)">—</p>'}</div>
+      <div><h4>IP bannies</h4>${d.bans.map(x => ligne(x.ip, '', `<button class="mod-btn dismiss" onclick="debannirIp(${jsArg(x.ip)})">Débannir</button>`)).join('') || '<p style="color:var(--muted)">Aucune</p>'}</div>
+    </div>`;
+  } catch (e) { out.innerHTML = '<p style="color:var(--red)">' + esc(e.message) + '</p>'; }
+}
+async function nettoyer(filtre) {
+  const h = document.getElementById('spam-h').value;
+  const quoi = filtre.ip ? ' venant de ' + filtre.ip : filtre.domaine ? ' en @' + filtre.domaine : '';
+  if (!confirm('Supprimer définitivement tous les comptes NON ACTIVÉS créés ces ' + h + ' dernières heures' + quoi + ' ?\n(Les comptes activés, payants ou créés par un établissement ne sont jamais touchés.)')) return;
+  try { const d = await adminPost('/api/admin/faux-comptes/supprimer', Object.assign({ heures: h }, filtre)); alert(d.supprimes + ' faux compte(s) supprimé(s).'); loadSpam(); loadStats(true); }
+  catch (e) { alert(e.message); }
+}
+async function bannirIp(ip) {
+  if (!confirm('Bannir ' + ip + ' ? Cette adresse ne pourra plus rien faire sur LettrePro.')) return;
+  try { await adminPost('/api/admin/ip-bans', { ip, raison: 'spam d\'inscriptions' }); loadSpam(); } catch (e) { alert(e.message); }
+}
+async function debannirIp(ip) {
+  try {
+    const res = await fetch(API_BASE + '/api/admin/ip-bans', { method: 'DELETE',
+      headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + localStorage.getItem('lp_token') }, body: JSON.stringify({ ip }) });
+    if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error || 'Erreur');
+    loadSpam();
+  } catch (e) { alert(e.message); }
+}
+
 async function traiterSig(id, action) {
     if (action === 'supprimer' && !confirm('Supprimer définitivement ce message ?')) return;
     const res = await fetch(API_BASE + '/api/admin/signalements/' + id, { method: 'POST',
