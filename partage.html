@@ -28,6 +28,25 @@ h1{font-weight:800;font-size:1.4rem;margin-bottom:1.2rem;line-height:1.3}
 .opt.ok{border-color:var(--green);background:rgba(34,160,107,.12)}
 .opt.ko{border-color:var(--red);background:rgba(229,72,77,.1)}
 .opt:disabled{cursor:default}
+.qo{display:flex;align-items:center;gap:.75rem;width:100%;text-align:left;padding:1rem 1.1rem;margin-bottom:.6rem;background:var(--card);border:2px solid var(--border);border-radius:12px;color:var(--text);font:inherit;font-size:.95rem;cursor:pointer;transition:all .2s ease;animation:qSlide .35s ease backwards}
+.qo:hover:not(:disabled){border-color:var(--orange);transform:translateY(-2px)}
+.qo:disabled{cursor:default}
+.qo-l{flex-shrink:0;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:.85rem;background:var(--border);color:var(--text);transition:all .2s ease}
+.qo.selected{border-color:var(--orange);background:var(--orange-glow);box-shadow:0 0 0 3px var(--orange-glow)}
+.qo.selected .qo-l{background:var(--orange);color:#fff}
+.qo.correct{border-color:#10B981;background:rgba(16,185,129,.12);color:#10B981;font-weight:600;animation:qPop .4s ease}
+.qo.correct .qo-l{background:#10B981;color:#fff}
+.qo.wrong{border-color:#EF4444;background:rgba(239,68,68,.1);color:#EF4444;animation:qShake .4s ease}
+.qo.wrong .qo-l{background:#EF4444;color:#fff}
+.verdict{font-weight:700;font-size:.92rem;margin-bottom:.35rem}
+.expl.good{border-left-color:#10B981}.expl.good .verdict{color:#10B981}
+.expl.bad{border-left-color:#EF4444}.expl.bad .verdict{color:#EF4444}
+.q-actions{margin-top:1rem;display:flex;justify-content:flex-end}
+.btn:disabled{opacity:.4;cursor:not-allowed;filter:none}
+@keyframes qPop{0%{transform:scale(.9)}50%{transform:scale(1.04)}100%{transform:scale(1)}}
+@keyframes qShake{0%,100%{transform:translateX(0)}25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+@keyframes qSlide{from{opacity:0;transform:translateY(14px) scale(.97)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion: reduce){.qo{animation:none!important;transition:none}}
 .expl{background:var(--card);border-left:3px solid var(--orange);border-radius:8px;padding:.8rem 1rem;margin:.6rem 0 1rem;font-size:.9rem;line-height:1.6}
 .btn{display:inline-block;background:var(--orange);color:#fff;text-decoration:none;border:none;border-radius:10px;padding:.8rem 1.6rem;font:inherit;font-size:.95rem;font-weight:700;cursor:pointer}
 .btn:hover{filter:brightness(1.08)}
@@ -152,22 +171,35 @@ h1{font-weight:800;font-size:1.4rem;margin-bottom:1.2rem;line-height:1.3}
       <div class="muted" style="font-size:.85rem;font-weight:600">Question ${cur + 1} / ${n} · ${score} bonne${score > 1 ? 's' : ''} réponse${score > 1 ? 's' : ''}</div>
       <div class="bar"><div style="width:${cur / n * 100}%"></div></div>
       <div class="q">${esc(q.q)}</div>
-      <div id="opts">${(q.options || []).map((o, i) => `<button class="opt" data-i="${i}">${'ABCD'[i]}. ${esc(o)}</button>`).join('')}</div>
-      <div id="after"></div>`;
-    app.querySelectorAll('.opt').forEach(b => b.onclick = () => answer(+b.dataset.i));
+      <div id="opts">${(q.options || []).map((o, i) => `<button class="qo" data-i="${i}" style="animation-delay:${i * 70}ms"><span class="qo-l">${'ABCD'[i]}</span><span>${esc(o)}</span></button>`).join('')}</div>
+      <div id="after"></div>
+      <div class="q-actions"><button class="btn" id="valider" disabled>Valider</button></div>`;
+    // Comme dans le tableau de bord : on choisit (on peut changer d'avis), puis on valide
+    let choix = null;
+    app.querySelectorAll('.qo').forEach(b => b.onclick = () => {
+      choix = +b.dataset.i;
+      app.querySelectorAll('.qo').forEach(o => o.classList.toggle('selected', o === b));
+      document.getElementById('valider').disabled = false;
+    });
+    document.getElementById('valider').onclick = () => { if (choix !== null) answer(choix); };
+  }
+  // Mêmes sons que le quiz du tableau de bord (sounds/)
+  function playSound(file) {
+    try { const a = new Audio('sounds/' + file); a.volume = 0.5; a.play().catch(() => {}); } catch (e) {}
   }
   function answer(i) {
-    const q = quiz.questions[cur], good = +q.correct || 0;
-    if (i === good) score++;
-    app.querySelectorAll('.opt').forEach(b => {
-      b.disabled = true;
-      if (+b.dataset.i === good) b.classList.add('ok');
-      else if (+b.dataset.i === i) b.classList.add('ko');
+    const q = quiz.questions[cur], good = +q.correct || 0, ok = i === good;
+    if (ok) score++;
+    playSound(ok ? 'son-bonne-reponse.wav' : 'son-mauvaise-reponse.wav');
+    app.querySelectorAll('.qo').forEach(b => {
+      b.disabled = true; b.classList.remove('selected');
+      if (+b.dataset.i === good) b.classList.add('correct');
+      else if (+b.dataset.i === i) b.classList.add('wrong');
     });
     const last = cur === quiz.questions.length - 1;
     document.getElementById('after').innerHTML =
-      `<div class="expl">${i === good ? '✅ Bonne réponse !' : '❌ Raté.'}${q.explication ? ' ' + esc(q.explication) : ''}</div>
-       <button class="btn" id="next">${last ? 'Voir mon score' : 'Question suivante →'}</button>`;
+      `<div class="expl ${ok ? 'good' : 'bad'}"><div class="verdict">${ok ? '✓ Bonne réponse !' : '✗ Pas tout à fait'}</div>${q.explication ? esc(q.explication) : ''}</div>`;
+    document.querySelector('.q-actions').innerHTML = `<button class="btn" id="next">${last ? 'Voir mon score' : 'Question suivante →'}</button>`;
     document.getElementById('next').onclick = () => { if (last) showEnd(); else { cur++; showQuestion(); } };
   }
   function showEnd() {
