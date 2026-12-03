@@ -1080,19 +1080,19 @@
           <p style="font-size:0.82rem;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:0.05em;margin-bottom:0.75rem">Que veux-tu générer ?</p>
           <div class="mode-selector">
             <div class="mode-card selected" id="mode-resume" onclick="toggleMode('resume')">
-              <input type="checkbox" id="cb-resume" checked onchange="toggleMode('resume')" />
+              <input type="checkbox" id="cb-resume" checked onclick="event.stopPropagation()" onchange="toggleMode('resume')" />
               <div class="mode-icon">📝</div>
               <div class="mode-name">Résumé</div>
               <div class="mode-cost">1 crédit</div>
             </div>
             <div class="mode-card selected" id="mode-fiche" onclick="toggleMode('fiche')">
-              <input type="checkbox" id="cb-fiche" checked onchange="toggleMode('fiche')" />
+              <input type="checkbox" id="cb-fiche" checked onclick="event.stopPropagation()" onchange="toggleMode('fiche')" />
               <div class="mode-icon">📋</div>
               <div class="mode-name">Fiche de révision</div>
               <div class="mode-cost">1 crédit</div>
             </div>
             <div class="mode-card selected" id="mode-quiz" onclick="toggleMode('quiz')">
-              <input type="checkbox" id="cb-quiz" checked onchange="toggleMode('quiz')" />
+              <input type="checkbox" id="cb-quiz" checked onclick="event.stopPropagation()" onchange="toggleMode('quiz')" />
               <div class="mode-icon">🎯</div>
               <div class="mode-name">Quiz (10 questions)</div>
               <div class="mode-cost">3 crédits</div>
@@ -2965,7 +2965,7 @@ async function subscribePlan(plan) {
     }
 
     const hasAll = selectedModes.has('resume') && selectedModes.has('fiche') && selectedModes.has('quiz');
-    const mode   = hasAll ? 'all' : [...selectedModes][0];
+    const mode   = hasAll ? 'all' : [...selectedModes].join('+');   // toutes les cases cochées (ex. « fiche+quiz »)
     let cost     = updateCostPreview();
 
     if (getCredits() < cost) {
