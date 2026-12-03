@@ -180,7 +180,7 @@ h1{font-weight:800;font-size:1.4rem;margin-bottom:1.2rem;line-height:1.3}
       <h1>${esc(quiz.titre || 'Quiz')}</h1>
       <div class="score">${score} / ${n}</div>
       <p class="center muted" style="margin-bottom:1rem">${msg}</p>
-      <div class="center"><button class="btn ghost" id="again">🔄 Recommencer</button></div>` + CTA('quiz et en fiches de révision');
+      <div class="center">${quiz.fiche_token ? `<a class="btn" href="partage.html?fiche=${encodeURIComponent(quiz.fiche_token)}" style="margin:0 .4rem .5rem">📄 Revoir la fiche de révision</a>` : ''}<button class="btn ghost" id="again" style="margin:0 .4rem .5rem">🔄 Recommencer</button></div>` + CTA('quiz et en fiches de révision');
     document.getElementById('again').onclick = () => { cur = 0; score = 0; showQuestion(); };
   }
 
