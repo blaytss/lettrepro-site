@@ -711,6 +711,7 @@
     <button class="sidebar-item" data-page="cahiers" onclick="showPage('cahiers', this)"><span class="icon"><img src="icons/menu/vacances.svg" alt=""></span> Cahier de vacances</button>
     <a class="sidebar-item" id="salles-link" href="salles.html"><span class="icon"><img src="icons/menu/salles.svg" alt=""></span> Salles de travail</a>
     <button class="sidebar-item" data-page="history" onclick="showPage('history', this)"><span class="icon"><img src="icons/menu/lettres.svg" alt=""></span> Mes lettres</button>
+    <button class="sidebar-item" data-page="mescv" onclick="showPage('mescv', this)"><span class="icon"><img src="icons/menu/cv.svg" alt=""></span> Mes CV</button>
     <a class="sidebar-item" href="ambassadeur.html"><span class="icon"><img src="icons/menu/ambassadeur.svg" alt=""></span> Ambassadeur</a>
 
     <div class="sidebar-sep"></div>
@@ -867,7 +868,7 @@
               <button class="cv-btn cv-small cv-ghost" id="cv-reset" onclick="cvResetPos()" style="display:none">↺ Remettre en place</button>
             </div>
             <input type="file" id="cv-photo-in" accept="image/*" style="display:none" onchange="cvPickPhoto(this)"/>
-            <div class="cv-saved"><h2 class="cv-h2" style="margin-top:1rem;font-size:.95rem">Mes CV</h2><div id="cv-list"><div class="cv-empty">…</div></div></div>
+            <div class="cv-saved" style="margin-top:1rem"><a onclick="showPage('mescv', document.querySelector('[data-page=mescv]'))">📂 Voir tous mes CV →</a></div>
           </div>
           <div class="cv-card" style="margin-top:1rem">
             <h2 class="cv-h2">Modèles de présentation</h2>
@@ -1300,6 +1301,11 @@
     <div class="page" id="page-history">
       <div class="page-header"><h1>Mes lettres</h1><p>Toutes tes lettres sauvegardées.</p></div>
       <div id="history-content"></div>
+    </div>
+
+    <div class="page" id="page-mescv">
+      <div class="page-header"><h1>Mes CV</h1><p>Tous les CV que tu as créés.</p></div>
+      <div id="mescv-content"></div>
     </div>
 
     <!-- PAGE CREDITS -->
@@ -2643,7 +2649,8 @@ async function subscribePlan(plan) {
     if (name === 'credits') { renderCreditsPage(); renderVisioPacks(); document.getElementById('visio-balance').textContent = (currentUser.visio_credits||0) + ' crédits'; }
     if (name === 'abonnement') { renderAbonnement(); }
     if (name === 'study')      { updateCostPreview(); loadStudyDossiers(); }
-    if (name === 'cv')         { cvLoadList(); cvRenderTpls(); cvMoveLabel(); }
+    if (name === 'cv')         { cvRenderTpls(); cvMoveLabel(); }
+    if (name === 'mescv')      { cvLoadList(); }
     if (name === 'apparence')  { initThemePage(); }
     if (name === 'classes')    { loadMyClasses(); startChatPolling(); }
     if (name === 'myprofs')    { loadMyProfs(); }
@@ -2829,11 +2836,16 @@ async function subscribePlan(plan) {
   }
   async function cvLoadList() {
     try {
-      var d = await api('GET', '/api/cvs'); var L = document.getElementById('cv-list'); if (!L) return;
-      L.innerHTML = (d.cvs || []).map(function (c) {
-        return '<div class="it"><span>' + escapeHtml(c.titre || 'CV') + ' <span style="color:var(--muted);font-size:.76rem">' + (c.created_at || '').slice(0, 10) + '</span></span><span><a data-open="' + c.id + '">ouvrir</a> · <a data-del="' + c.id + '">suppr.</a></span></div>';
-      }).join('') || '<div class="cv-empty">Aucun CV enregistré.</div>';
-      L.querySelectorAll('[data-open]').forEach(function (a) { a.onclick = async function () { var c = await api('GET', '/api/cvs/' + a.getAttribute('data-open')); var lay = {}; try { lay = JSON.parse(c.layout || '{}'); } catch (e) {} cvState.id = c.id; cvState.sub = c.poste || ''; cvShow(c.content, lay); window.scrollTo({ top: 0, behavior: 'smooth' }); }; });
+      var d = await api('GET', '/api/cvs'); var L = document.getElementById('mescv-content'); if (!L) return;
+      var cvs = d.cvs || [];
+      L.innerHTML = cvs.length ? '<div class="history-grid">' + cvs.map(function (c) {
+        var date = ''; try { date = new Date(c.created_at).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' }); } catch (e) {}
+        return '<div class="history-item"><div class="history-meta"><h3>📄 ' + escapeHtml(c.titre || 'CV') + '</h3><p>'
+          + (c.poste && c.poste !== c.titre ? escapeHtml(c.poste) + ' · ' : '') + date + '</p></div>'
+          + '<div class="history-actions"><button class="hist-btn" data-open="' + c.id + '">👁 Ouvrir</button><button class="hist-btn" data-del="' + c.id + '">🗑 Suppr.</button></div></div>';
+      }).join('') + '</div>'
+        : '<div class="history-empty"><div class="icon">📄</div><p>Aucun CV pour l’instant.<br>Crée ton premier CV !</p></div>';
+      L.querySelectorAll('[data-open]').forEach(function (a) { a.onclick = async function () { var c = await api('GET', '/api/cvs/' + a.getAttribute('data-open')); var lay = {}; try { lay = JSON.parse(c.layout || '{}'); } catch (e) {} showPage('cv', document.querySelector('[data-page=cv]')); cvState.id = c.id; cvState.sub = c.poste || ''; cvShow(c.content, lay); window.scrollTo({ top: 0, behavior: 'smooth' }); }; });
       L.querySelectorAll('[data-del]').forEach(function (a) { a.onclick = async function () { if (!confirm('Supprimer ce CV ?')) return; await api('DELETE', '/api/cvs/' + a.getAttribute('data-del')); cvLoadList(); }; });
     } catch (e) {}
   }
