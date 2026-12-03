@@ -204,9 +204,10 @@
       const res  = await fetch(API_BASE + '/api/register', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ prenom, nom, email, password, date_naissance, parent_email, site_web: document.getElementById('site_web').value, ref: (window.getRefCode ? window.getRefCode() : '') })
+        body: JSON.stringify({ prenom, nom, email, password, date_naissance, parent_email, site_web: document.getElementById('site_web').value, captcha: window.__captcha || '', ref: (window.getRefCode ? window.getRefCode() : '') })
       });
       const data = await res.json();
+      if (data.captcha && window.turnstile) { try { turnstile.reset(); } catch (e) {} window.__captcha = ''; }
 
       if (!res.ok) {
         msg.className = 'msg error'; msg.textContent = data.error || 'Erreur lors de la création.';
@@ -220,7 +221,7 @@
         var parentNote = (data.consent_status === 'attente_parent')
           ? '<br>👪 <b>On a aussi envoyé une demande d\'autorisation à ton parent</b> — ton compte pourra générer des fiches une fois qu\'il aura confirmé.'
           : '';
-        msg.innerHTML = '📧 <b>Compte créé !</b> On vient d\'envoyer un lien d\'activation à <b>' + email.replace(/[&<>"']/g, function (c) { return '&#' + c.charCodeAt(0) + ';'; }) + '</b>.<br>Clique dessus pour activer ton compte, puis connecte-toi.' + parentNote + '<br><br>' +
+        msg.innerHTML = '📧 <b>Compte créé !</b> On vient d\'envoyer un lien d\'activation à <b>' + email.replace(/[&<>"']/g, function (c) { return '&#' + c.charCodeAt(0) + ';'; }) + '</b>.<br>Clique dessus <b>dans les 3 heures</b> pour activer ton compte (sinon il est supprimé), puis connecte-toi.' + parentNote + '<br><br>' +
           '<a href="login.html" style="color:#E8692A;font-weight:700">Aller à la connexion →</a><br>' +
           '<a href="#" id="resend-link" style="color:#76695A;font-size:.85rem">Je n\'ai pas reçu l\'email — renvoyer</a>';
         const rl = document.getElementById('resend-link');
@@ -257,5 +258,19 @@
 </script>
 <script src="social-auth.js"></script>
 <script src="legal-footer.js"></script>
+<script>
+  // Vérification anti-robot Cloudflare Turnstile : seulement si le serveur l'a activée
+  fetch(window.API_BASE + '/api/inscription/config').then(r => r.json()).then(c => {
+    if (!c.turnstile_site_key) return;
+    const box = document.createElement('div'); box.id = 'captcha-box'; box.style.margin = '.4rem 0 1rem';
+    const btn = document.querySelector('#signup-form button[onclick], #signup-form .btn, #signup-form button');
+    (btn ? btn.parentNode.insertBefore(box, btn) : document.getElementById('signup-form').appendChild(box));
+    window.__captchaOk = t => { window.__captcha = t; };
+    const sc = document.createElement('script');
+    sc.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?onload=__captchaLoad'; sc.async = true;
+    window.__captchaLoad = () => turnstile.render('#captcha-box', { sitekey: c.turnstile_site_key, callback: window.__captchaOk, 'expired-callback': () => { window.__captcha = ''; }, language: 'fr' });
+    document.head.appendChild(sc);
+  }).catch(() => {});
+</script>
 </body>
 </html>
