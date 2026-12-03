@@ -3230,6 +3230,12 @@ async function subscribePlan(plan) {
   ========================================================= */
 
   function renderQuizHTML(quizData, quizId, ficheId) {
+    // Un seul quiz actif à la fois (activeQuiz est global) : l'ancien (résultat de génération, quête…) garderait
+    // les mêmes id (#quiz-stage…) et recevrait les questions du nouveau, qui resterait vide.
+    document.querySelectorAll('#quiz-container').forEach(el => {
+      el.removeAttribute('id');
+      el.innerHTML = '<div class="quiz-empty">🎯 Tu as ouvert un autre quiz. Rouvre celui-ci depuis Mes cours pour le refaire.</div>';
+    });
     const questions = shuffleArray(quizData.questions || []);   // ordre aléatoire à chaque partie
     activeQuiz = {
       questions,
