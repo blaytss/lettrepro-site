@@ -1585,7 +1585,7 @@
       <div class="plans-grid" id="plans-grid"></div>
       <div id="manage-sub-row" class="web-only" style="display:none;margin-bottom:2rem;text-align:center">
         <button class="plan-action-btn outline" style="max-width:320px;margin:0 auto" onclick="openPortal()">⚙️ Gérer mon abonnement</button>
-        <button class="plan-action-btn outline" style="max-width:320px;margin:.6rem auto 0;border-color:#EF4444;color:#EF4444" onclick="openPortal(true)">Résilier mon abonnement</button>
+        <button id="resil-btn" class="plan-action-btn outline" style="max-width:320px;margin:.6rem auto 0;border-color:#EF4444;color:#EF4444" onclick="resilierAbo()">Résilier mon abonnement</button>
       </div>
       <h2 style="font-family:'Figtree',sans-serif;font-weight:700;color:var(--text);margin-bottom:1.25rem;font-size:1.1rem">Comparaison complète</h2>
       <div class="compare-wrap">
@@ -2342,6 +2342,7 @@
     }).join('');
     const manageRow = document.getElementById('manage-sub-row');
     if (manageRow) manageRow.style.display = (userPlan === 'starter' || userPlan === 'premium' || userPlan === 'pro') ? 'block' : 'none';
+    if (manageRow && manageRow.style.display === 'block') majBoutonResiliation();
   }
 
   async function downgradePlan(plan) {
@@ -3443,13 +3444,40 @@ async function subscribePlan(plan, essai = false) {
     launchConfetti(); setTimeout(launchConfetti, 900);
   }
 
+  // Bouton Résilier : devient « Renouveler » si l'abonnement est déjà résilié (mais encore actif jusqu'à sa date de fin)
+  let etatAbo;   // undefined = pas encore lu ; null = aucun abonnement chez Stripe
+  const dateFr = d => d ? new Date(d + 'T12:00:00').toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' }) : '';
+  async function majBoutonResiliation() {
+    const b = document.getElementById('resil-btn');
+    try { etatAbo = (await api('GET', '/api/stripe/abonnement')).abonnement; } catch (e) { return; }
+    if (!b) return;
+    const renouv = !!(etatAbo && etatAbo.resilie && etatAbo.statut !== 'canceled');
+    b.textContent = renouv ? '🔄 Renouveler mon abonnement' : 'Résilier mon abonnement';
+    b.style.borderColor = b.style.color = renouv ? '#10B981' : '#EF4444';
+  }
+  async function resilierAbo() {
+    if (etatAbo === undefined) await majBoutonResiliation();
+    if (!etatAbo || etatAbo.statut === 'canceled') { showToast("Tu n'as pas d'abonnement en cours.", 'error'); return; }
+    if (etatAbo.resilie) {
+      if (!confirm('Tu as déjà résilié ton abonnement' + (etatAbo.fin ? ' (il reste actif jusqu\'au ' + dateFr(etatAbo.fin) + ')' : '')
+        + '.\n\nVeux-tu le renouveler ? Il continuera normalement' + (etatAbo.essai ? ', et tu seras prélevé à la fin de l\'essai.' : '.'))) return;
+      try {
+        await api('POST', '/api/stripe/renouveler');
+        showToast('🔄 Ton abonnement est renouvelé, il continue normalement.', 'success');
+        await majBoutonResiliation();
+      } catch (e) { showToast('Erreur : ' + e.message, 'error'); }
+      return;
+    }
+    openPortal(true);
+  }
+
   // Retour du portail Stripe : si l'abonnement vient d'être résilié, on le confirme avec la date de fin
   async function montrerResiliation() {
     let a = null;
     try { a = (await api('GET', '/api/stripe/abonnement')).abonnement; } catch (e) { return; }
     if (!a || !a.resilie) return;
     const nom = (PLANS[a.plan] || {}).name || 'Pro';
-    const date = a.fin ? new Date(a.fin + 'T12:00:00').toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' }) : '';
+    const date = dateFr(a.fin);
     const detail = a.essai
       ? `Ta période d'essai prendra fin le <b>${date}</b>. Tu gardes le ${nom} jusque-là, et tu ne seras pas prélevé.`
       : (date ? `Tu gardes ton abonnement ${nom} jusqu'au <b>${date}</b>. Aucun nouveau prélèvement ne sera fait.` : 'Aucun nouveau prélèvement ne sera fait.');
