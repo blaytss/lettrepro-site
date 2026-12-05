@@ -4,6 +4,7 @@
 <script src="config.js"></script>
 <script src="ui-dialog.js?v=202611303"></script>
   <meta charset="UTF-8" />
+  <meta http-equiv="Content-Security-Policy" content="script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://challenges.cloudflare.com https://accounts.google.com https://www.gstatic.com https://appleid.cdn-apple.com https://meet.jit.si https://www.paypal.com https://www.paypalobjects.com; object-src 'none'; base-uri 'self'" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>LettrePro — Connexion</title>
   <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
@@ -89,6 +90,7 @@
     .msg { padding: 0.75rem 1rem; border-radius: 8px; font-size: 0.85rem; margin-bottom: 1rem; display: none; }
     .msg.error { background: rgba(220,50,50,0.1); border: 1px solid rgba(220,50,50,0.3); color: #FF6B6B; display: block; }
     .msg.success { background: rgba(50,200,100,0.1); border: 1px solid rgba(50,200,100,0.3); color: #15803D; display: block; }
+    @media (pointer: coarse) { .nav-link, .field-row a, .auth-footer a { display: inline-block; padding: .6rem 0; } }   /* liens assez hauts pour le doigt */
   </style>
 </head>
 <body>
@@ -104,17 +106,17 @@
       <small>Bienvenue 👋</small>
     </div>
     <h1 class="auth-title">Connexion</h1>
-    <p class="auth-sub">Accède à ton espace et génère des lettres illimitées.</p>
+    <p class="auth-sub">Accède à ton espace pour réviser avec tes quiz et tes fiches.</p>
 
     <div id="msg" class="msg"></div>
 
     <div class="field">
-      <label>Adresse email</label>
+      <label for="email">Adresse email</label>
       <input type="email" id="email" placeholder="toi@email.com" />
     </div>
     <div class="field">
       <div class="field-row">
-        <label>Mot de passe</label>
+        <label for="password">Mot de passe</label>
         <a href="forgot.html">Mot de passe oublié ?</a>
       </div>
       <input type="password" id="password" placeholder="••••••••" />

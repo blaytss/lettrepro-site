@@ -11,12 +11,13 @@
     .catch(() => window.location.replace('index.html'));
 </script>
 <meta charset="UTF-8"/>
+  <meta http-equiv="Content-Security-Policy" content="script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://challenges.cloudflare.com https://accounts.google.com https://www.gstatic.com https://appleid.cdn-apple.com https://meet.jit.si https://www.paypal.com https://www.paypalobjects.com; object-src 'none'; base-uri 'self'" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
 <title>LettrePro — Coût max d'un élève (Super Admin)</title>
 <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap" rel="stylesheet"/>
 <link rel="stylesheet" href="theme.css?v=202611303"/>
 <script src="theme.js?v=202611303"></script>
-<script src="cout-max.js?v=202612054"></script>
+<script src="cout-max.js?v=202612055"></script>
 <style>
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
 :root{--bg:#0F0D0A;--surface:#1A1612;--card:#231E17;--border:#3A2F22;--orange:#C2501A;--orange-glow:rgba(232,105,42,0.15);--text:#F5F0E8;--muted:#9A8A78;--green:#5CDB95;--red:#FF6B6B;--gold:#FFB400}
@@ -167,7 +168,7 @@ function afficherPlans() {
 // Chaque demande qui appelle l'IA. max = pire cas en centimes de $, calculé sur le plafond de réponse de l'IA
 // (Sonnet 3 $ / 15 $ le million de tokens, Haiku 1 $ / 5 $). Les mesures réelles s'affichent dès qu'il y en a.
 const DEMANDES = [
-  { k: 'etude', n: 'Quiz + fiche + résumé', cr: 4, max: 7.5, why: 'cours collé jusqu’à 15 000 caractères' },
+  { k: 'etude', n: 'Quiz + fiche + résumé', cr: 4, max: 11.4, why: 'cours collé jusqu’à 15 000 caractères' },
   { k: null, n: '… depuis des photos ou un PDF', cr: 0, max: 8.6, why: 'en plus : lecture de 5 photos maximum (incluse dans la mesure ci-dessus)' },
   { k: 'quiz_refaire', n: 'Refaire un quiz', cr: 2, max: 3 },
   { k: 'approfondir', n: '« Approfondir » une question', cr: 0, max: 6.7, why: 'une seule fois par question, gardé ensuite pour tout le monde' },

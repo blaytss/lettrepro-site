@@ -9,7 +9,7 @@
     ['cgu-cgv.html', 'CGU / CGV'],
     ['signalement.html', '⚠️ Signaler un problème']
   ];
-  var muted = 'color:inherit;opacity:.85;margin:0 .55rem;text-decoration:underline;white-space:nowrap';
+  var muted = 'color:inherit;opacity:.85;margin:0 .55rem;text-decoration:underline;white-space:nowrap;display:inline-block;padding:.4rem 0'   // zone de tap assez haute au doigt;
   var f = document.createElement('footer');
   f.id = 'lp-legal-footer';
   f.setAttribute('style',
