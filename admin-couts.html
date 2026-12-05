@@ -59,6 +59,15 @@ td input:focus{outline:none;border-color:#E8692A}
   </div>
 
   <div class="card">
+    <h2>Ce que te coûte chaque demande</h2>
+    <table>
+      <thead><tr><th>Demande</th><th>L'élève paie</th><th>Coût max estimé</th><th>Coût réel mesuré</th><th>Rapporte au minimum</th><th>Marge au pire</th></tr></thead>
+      <tbody id="demandes"></tbody>
+    </table>
+    <div class="sub" style="margin-top:.6rem" id="demandes-note"></div>
+  </div>
+
+  <div class="card">
     <h2>Par abonnement</h2>
     <table>
       <thead><tr><th>Abonnement</th><th>Prix / mois</th><th>Crédits / mois</th><th>Gains max</th><th>Quiz / mois</th><th>Coût max</th><th>Marge au pire</th></tr></thead>
@@ -122,7 +131,43 @@ function afficherPlans() {
   const pro = coutMaxEleve(PLANS[3], hyp);
   document.getElementById('alerte').innerHTML = pro.coutApprofondir > pro.total / 2
     ? `<div class="alert">⚠️ <b>« Approfondir » est le plus gros coût au pire cas</b> : il est gratuit et appelle l'IA jusqu'à ${hyp.questions_quiz} fois par quiz. Pour le limiter : un nombre d'« Approfondir » par mois, ou le faire payer 1 crédit.</div>` : '';
-  afficherEtabs();
+  afficherEtabs(); afficherDemandes();
+}
+
+// Chaque demande qui appelle l'IA. max = pire cas en centimes de $, calculé sur le plafond de réponse de l'IA
+// (Sonnet 3 $ / 15 $ le million de tokens, Haiku 1 $ / 5 $). Les mesures réelles s'affichent dès qu'il y en a.
+const DEMANDES = [
+  { k: 'etude', n: 'Quiz + fiche + résumé', cr: 4, max: 7.5, why: 'cours collé jusqu’à 15 000 caractères' },
+  { k: null, n: '… depuis des photos ou un PDF', cr: 0, max: 8.6, why: 'en plus : lecture de 5 photos maximum (incluse dans la mesure ci-dessus)' },
+  { k: 'quiz_refaire', n: 'Refaire un quiz', cr: 2, max: 3 },
+  { k: 'approfondir', n: '« Approfondir » une question', cr: 0, max: 6.7, why: 'une seule fois par question, gardé ensuite pour tout le monde' },
+  { k: 'enregistrement', n: 'Cours enregistré (notes + quiz)', cr: 10, max: 10 },
+  { k: 'lettre', n: 'Lettre de motivation', cr: 1, max: 2 },
+  { k: 'lettre_amelioree', n: 'Améliorer une lettre', cr: 1, max: 2.1 },
+  { k: 'cv', n: 'CV', cr: 2, max: 2.8 },
+  { k: 'eval_correction', n: 'Correction d’une copie en photo', cr: 0, max: 8.6 },
+  { k: 'eval_exercices', n: 'Exercices après une évaluation', cr: '0 à 9', crMin: 0, max: 6.3, why: 'coûte jusqu’à 9 crédits si la note est basse, en fait gagner jusqu’à 9 si elle est bonne' },
+  { k: 'cahier', n: 'Cahier de vacances (par lot de 3 jours)', cr: 0, max: 7.6, why: 'le cahier est vendu 2 € : un cahier de 2 semaines ≈ 5 lots' },
+  { k: 'cahier_correction', n: 'Correction d’un exercice du cahier (photo)', cr: 0, max: 8.6 },
+  { k: 'cahier_indice', n: 'Indice dans le cahier', cr: 0, max: 0.75, why: '3 indices maximum par exercice' },
+  { k: null, n: 'Vérification d’un message élève ↔ prof', cr: 0, max: 0.6, why: 'chaque message est relu par l’IA (pas encore mesuré)' },
+  { k: 'emploi_du_temps', n: 'Import d’un emploi du temps (établissement)', cr: 0, max: 8.6 },
+  { k: 'creation_comptes', n: 'Création de comptes depuis une liste (établissement)', cr: 0, max: 13 },
+];
+let MESURES = {};
+function afficherDemandes() {
+  const pro = PLANS[3], prixCredit = pro.prix && pro.credits_mois ? pro.prix / pro.credits_mois : 0;
+  const ce = cents => cents / 100 * hyp.dollar_euro;
+  document.getElementById('demandes').innerHTML = DEMANDES.map(d => {
+    const m = d.k && MESURES[d.k], pire = Math.max(d.max, m ? +m.max : 0);
+    const recette = (d.crMin ?? d.cr) * prixCredit, marge = recette - ce(pire);
+    return `<tr><td><b>${esc(d.n)}</b>${d.why ? `<span class="why">${esc(d.why)}</span>` : ''}</td>
+      <td>${d.cr ? esc(d.cr) + ' crédit' + (d.cr === 1 ? '' : 's') : '<span class="sub">gratuit</span>'}</td>
+      <td>${eur(ce(d.max))}</td>
+      <td>${m ? `${eur(ce(+m.moyen))} <span class="why">en moyenne, max ${eur(ce(+m.max))} (${m.n} fois)</span>` : '<span class="sub">pas encore mesuré</span>'}</td>
+      <td>${recette ? eur(recette) : '—'}</td><td class="${marge >= 0 ? 'pos' : 'neg'}">${eur(marge)}</td></tr>`;
+  }).join('');
+  document.getElementById('demandes-note').innerHTML = `« Rapporte au minimum » = crédits × le crédit le moins cher (Pro : ${eur(prixCredit)} le crédit). La marge au pire prend le plus élevé du coût estimé et du coût mesuré. Les demandes gratuites sont payées par l'abonnement.`;
 }
 
 let ETABS = [];
@@ -153,7 +198,8 @@ async function charger() {
     const PLAN_SRV = d.plans || {};
     PLANS.forEach(p => { if (PLAN_SRV[p.k]) { p.credits_mois = PLAN_SRV[p.k].credits_mois; p.quiz_mois = PLAN_SRV[p.k].quiz_mois ?? p.quiz_mois; p.generations_max = PLAN_SRV[p.k].generations_max; } });
     PLANS[4].gains_max_mois = d.gains_max_etab;
-    const NOMS = { etude: 'quiz + fiche', approfondir: 'Approfondir', lettre: 'lettre', cv: 'CV', quiz_refaire: 'quiz refait', enregistrement: 'cours enregistré', emploi_du_temps: 'emploi du temps', creation_comptes: 'comptes établissement' };
+    const NOMS = { etude: 'quiz + fiche', approfondir: 'Approfondir', lettre: 'lettre', cv: 'CV', quiz_refaire: 'quiz refait', enregistrement: 'cours enregistré', emploi_du_temps: 'emploi du temps', creation_comptes: 'comptes établissement', lettre_amelioree: 'lettre améliorée', eval_correction: 'correction de copie', eval_exercices: 'exercices d’évaluation', cahier: 'cahier (lot)', cahier_correction: 'correction cahier', cahier_indice: 'indice cahier' };
+    (d.actions || []).forEach(a => { if (a.n) MESURES[a.action] = a; });
     const m = (d.actions || []).filter(a => a.n).map(a => `${esc(NOMS[a.action] || a.action)} : moyenne ${(+a.moyen).toFixed(2)} ¢, max ${(+a.max).toFixed(2)} ¢ (${a.n} fois)`);
     document.getElementById('mesures').innerHTML = m.length ? '📏 <b>Coûts réellement mesurés</b> (90 derniers jours, centimes de $) : ' + m.join(' · ') : 'Aucun coût mesuré pour l\'instant : les valeurs ci-dessus sont des estimations.';
   } catch (_) {}
@@ -167,7 +213,7 @@ async function charger() {
       return { ...e, reglages: reg, prixEleve: actif ? mensuel / e.nb_eleves : 0 };
     }));
   } catch (err) { document.getElementById('etabs').textContent = 'Impossible de charger les établissements : ' + err.message; return; }
-  afficherEtabs();
+  afficherEtabs(); afficherDemandes();
 }
 afficherHyp();
 charger();
