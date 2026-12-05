@@ -4671,7 +4671,7 @@ async function subscribePlan(plan) {
 <script>
   (function () {
     // ⚠️ Mets ici le MÊME email que dans ADMIN_EMAILS de app.py (en minuscules)
-    const ADMIN_EMAILS_FRONT = ["sacha@alphabot.com"];
+    const ADMIN_EMAILS_FRONT = ["lettrepro.sg@gmail.com"];
     window.isAdminFront = () => typeof currentUser !== 'undefined' && !!currentUser
       && ADMIN_EMAILS_FRONT.map(e => e.toLowerCase()).includes((currentUser.email || '').toLowerCase());
 

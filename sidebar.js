@@ -57,7 +57,7 @@
     });
 
     // Lien Admin (mêmes emails que le dashboard) + solde "Salles" selon la config.
-    var ADMIN_EMAILS_FRONT = ['sacha@alphabot.com'];
+    var ADMIN_EMAILS_FRONT = ['lettrepro.sg@gmail.com'];
     fetch(API + '/api/me', { headers: { Authorization: 'Bearer ' + tok } })
       .then(function (r) { return r.json(); }).then(function (d) {
         var email = ((d.user || {}).email || '').toLowerCase();

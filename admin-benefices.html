@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<script src="config.js"></script>
+<script>
+  // Page réservée au super admin : rien ne s'affiche tant que le serveur ne l'a pas confirmé
+  document.documentElement.style.visibility = 'hidden';
+  if (!localStorage.getItem('lp_token')) { window.location.replace('index.html'); }
+  else fetch(window.API_BASE + '/api/admin/stats', { headers: { 'Authorization': 'Bearer ' + localStorage.getItem('lp_token') } })
+    .then(r => { if (r.ok) document.documentElement.style.visibility = ''; else window.location.replace('index.html'); })
+    .catch(() => window.location.replace('index.html'));
+</script>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>LettrePro — Bénéfices (Super Admin)</title>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap" rel="stylesheet"/>
+<link rel="stylesheet" href="theme.css?v=202611303"/>
+<script src="theme.js?v=202611303"></script>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{--bg:#0F0D0A;--surface:#1A1612;--card:#231E17;--border:#3A2F22;--orange:#C2501A;--orange-glow:rgba(232,105,42,0.15);--text:#F5F0E8;--muted:#9A8A78;--green:#5CDB95;--red:#FF6B6B;--gold:#FFB400;--blue:#5B9BD5}
+body{background:var(--bg);color:var(--text);font-family:'Figtree',sans-serif;min-height:100vh}
+nav{display:flex;align-items:center;justify-content:space-between;padding:1rem 2rem;border-bottom:1px solid var(--border);background:var(--surface);position:sticky;top:0;z-index:100;flex-wrap:wrap;gap:.75rem}
+.nav-logo{font-weight:800;font-size:1.2rem;color:var(--text);text-decoration:none}
+.nav-logo span{color:#E8692A}
+.nav-tag{font-size:.7rem;font-weight:700;text-transform:uppercase;letter-spacing:.06em;background:var(--orange-glow);border:1px solid rgba(232,105,42,.4);color:var(--orange);padding:.2rem .6rem;border-radius:999px;margin-left:.5rem}
+.back-link{color:var(--muted);text-decoration:none;font-size:.82rem}
+.wrap{max-width:1150px;margin:0 auto;padding:2rem}
+.page-header{margin-bottom:1.25rem}
+.page-header h1{font-weight:800;font-size:1.6rem;margin-bottom:.25rem}
+.page-header p{color:var(--muted);font-size:.9rem;max-width:75ch}
+.grid{display:grid;grid-template-columns:1fr 1.05fr;gap:1.25rem;align-items:start}
+@media(max-width:900px){.grid{grid-template-columns:1fr}.wrap{padding:1.1rem}nav{padding:.8rem 1.1rem}}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:1.1rem 1.25rem;margin-bottom:1rem}
+.card h2{font-size:.78rem;font-weight:800;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);margin-bottom:.7rem;display:flex;align-items:center;gap:.5rem}
+.card h2 .r{margin-left:auto;text-transform:none;letter-spacing:0;font-weight:600}
+.row{display:flex;align-items:center;justify-content:space-between;gap:.8rem;padding:.32rem 0}
+.row label{font-size:.9rem}
+.row .hint{display:block;font-size:.74rem;color:var(--muted)}
+.f{display:flex;align-items:center;gap:.3rem;background:var(--card);border:1px solid var(--border);border-radius:9px;padding:.1rem .5rem;flex:0 0 auto}
+.f input{width:84px;border:none;background:transparent;color:var(--text);font:inherit;font-weight:700;text-align:right;padding:.4rem 0;font-variant-numeric:tabular-nums}
+.f input:focus{outline:none}.f:focus-within{border-color:#E8692A}
+.f .u{font-size:.75rem;color:var(--muted);white-space:nowrap}
+.plan{display:grid;grid-template-columns:1fr auto auto;gap:.5rem;align-items:center;padding:.32rem 0}
+.plan .pn{font-weight:700;font-size:.92rem}.plan .pn small{display:block;font-weight:400;font-size:.72rem;color:var(--muted)}
+.f.s input{width:62px}
+.btn{border:none;border-radius:9px;padding:.55rem 1rem;font-size:.85rem;font-weight:700;cursor:pointer;font-family:inherit;background:var(--orange);color:#fff}
+.btn.ghost{background:transparent;border:1px solid var(--border);color:var(--text)}
+.presets{display:flex;gap:.45rem;flex-wrap:wrap;margin-bottom:1rem}
+.big{font-size:clamp(2.2rem,6vw,3rem);font-weight:800;letter-spacing:-.03em;line-height:1.05;font-variant-numeric:tabular-nums}
+.k{font-size:.74rem;font-weight:800;letter-spacing:.07em;text-transform:uppercase;color:var(--muted)}
+.sub{color:var(--muted);font-size:.88rem}.sub b{color:var(--text)}
+.pos{color:var(--green)}.neg{color:var(--red)}
+.tag{display:inline-block;font-size:.7rem;font-weight:800;padding:.22rem .65rem;border-radius:999px;text-transform:uppercase;letter-spacing:.04em;margin-top:.5rem;background:var(--card);border:1px solid var(--border)}
+.line{display:flex;justify-content:space-between;gap:1rem;padding:.38rem 0;font-size:.9rem;border-bottom:1px solid var(--border)}
+.line:last-child{border-bottom:none}
+.line .v{font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+.line.minus .v{color:var(--red)}.line.plus .v{color:var(--green)}
+.line.total{border-top:2px solid var(--border);border-bottom:none;margin-top:.2rem;padding-top:.6rem;font-weight:800;font-size:1rem}
+.line .why{display:block;font-size:.74rem;color:var(--muted);font-weight:400}
+.alert{border-radius:11px;padding:.75rem .95rem;font-size:.86rem;line-height:1.5;margin-top:.7rem;border:1px solid var(--border);background:var(--card)}
+.alert.warn{border-color:var(--gold)}.alert.bad{border-color:var(--red)}.alert.good{border-color:var(--green)}
+.opts{display:grid;grid-template-columns:repeat(3,1fr);gap:.6rem;margin-top:.3rem}
+@media(max-width:600px){.opts{grid-template-columns:1fr}}
+.opt{border:1px solid var(--border);border-radius:12px;padding:.8rem;background:var(--card)}
+.opt.best{border-color:var(--green)}
+.opt .t{font-size:.72rem;font-weight:800;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}
+.opt .v{font-size:1.35rem;font-weight:800;font-variant-numeric:tabular-nums;margin:.2rem 0}
+.opt .d{font-size:.76rem;color:var(--muted);line-height:1.45}
+details summary{cursor:pointer;font-weight:700;font-size:.9rem;color:var(--muted);list-style:none}
+details summary::-webkit-details-marker{display:none}
+details[open] summary{margin-bottom:.5rem}
+footer{color:var(--muted);font-size:.78rem;line-height:1.6;margin-top:1rem}
+footer b{color:var(--text)}
+</style>
+</head>
+<body>
+<nav>
+  <div><a href="admin.html" class="nav-logo">Lettre<span>Pro</span></a><span class="nav-tag">Super Admin</span></div>
+  <div><a href="admin.html" class="back-link">← Admin</a></div>
+</nav>
+<div class="wrap">
+  <div class="page-header">
+    <h1>Mes bénéfices</h1>
+    <p>Change le nombre d'utilisateurs : les coûts suivent tout seuls (IA, serveur Railway, emails, Stripe, TVA, URSSAF…). Au-dessus du plafond de la micro-entreprise, la page calcule ce qui reste dans ta société et ce que tu touches si tu te verses tout.</p>
+  </div>
+
+  <div class="presets">
+    <button class="btn" id="vrais" type="button">📊 Mettre mes vrais chiffres</button>
+    <button class="btn ghost" type="button" data-p="0">Lancement</button>
+    <button class="btn ghost" type="button" data-p="1">1 lycée (2 000 élèves)</button>
+    <button class="btn ghost" type="button" data-p="2">Croissance (77 000 € de CA)</button>
+    <button class="btn ghost" type="button" data-p="3">Grand (10 lycées)</button>
+  </div>
+  <div id="msg" class="sub" role="status" style="margin:-.4rem 0 1rem"></div>
+
+  <div class="grid">
+    <!-- ═══════════ ENTRÉES ═══════════ -->
+    <div>
+      <div class="card">
+        <h2>👥 Mes utilisateurs <span class="r" id="nbtot"></span></h2>
+        <div class="plan"><div class="pn">Gratuit <small>5 crédits/mois</small></div>
+          <div class="f s"><input id="n_free" type="number" min="0" step="10" aria-label="Utilisateurs gratuits"><span class="u">👤</span></div><div></div></div>
+        <div class="plan"><div class="pn">Starter <small>15 crédits/mois</small></div>
+          <div class="f s"><input id="n_starter" type="number" min="0" step="1" aria-label="Abonnés Starter"><span class="u">👤</span></div>
+          <div class="f s"><input id="p_starter" type="number" min="0" step="0.5" aria-label="Prix Starter"><span class="u">€</span></div></div>
+        <div class="plan"><div class="pn">Premium <small>30 crédits/mois</small></div>
+          <div class="f s"><input id="n_premium" type="number" min="0" step="1" aria-label="Abonnés Premium"><span class="u">👤</span></div>
+          <div class="f s"><input id="p_premium" type="number" min="0" step="0.5" aria-label="Prix Premium"><span class="u">€</span></div></div>
+        <div class="plan"><div class="pn">Pro <small>70 crédits/mois</small></div>
+          <div class="f s"><input id="n_pro" type="number" min="0" step="1" aria-label="Abonnés Pro"><span class="u">👤</span></div>
+          <div class="f s"><input id="p_pro" type="number" min="0" step="0.5" aria-label="Prix Pro"><span class="u">€</span></div></div>
+        <div class="plan"><div class="pn">Élèves d'établissement <small id="prixEtab">prix dégressif selon la taille</small></div>
+          <div class="f s"><input id="n_etab" type="number" min="0" step="100" aria-label="Élèves d'établissement"><span class="u">🎓</span></div>
+          <div class="f s"><input id="nb_ecoles" type="number" min="0" step="1" aria-label="Nombre d'établissements"><span class="u">🏫</span></div></div>
+        <div class="row"><label for="autres">Autres revenus / mois <span class="hint">packs de crédits, cahiers de vacances…</span></label>
+          <div class="f"><input id="autres" type="number" min="0" step="10"><span class="u">€</span></div></div>
+      </div>
+
+      <div class="card">
+        <h2>🏛️ Statut</h2>
+        <div class="row"><label for="plafond">Plafond micro-entreprise <span class="hint">chiffre d'affaires annuel, prestations de services</span></label>
+          <div class="f"><input id="plafond" type="number" step="100"><span class="u">€/an</span></div></div>
+        <div class="row"><label for="cot">Cotisations URSSAF (micro) <span class="hint">BNC 2026 : 26,1 % · BIC services : 21,2 %</span></label>
+          <div class="f"><input id="cot" type="number" step="0.1"><span class="u">%</span></div></div>
+        <div class="row"><label for="vl">Versement libératoire de l'impôt <span class="hint">0 si tu ne l'as pas choisi (BNC : 2,2 %)</span></label>
+          <div class="f"><input id="vl" type="number" step="0.1"><span class="u">%</span></div></div>
+        <div class="row"><label for="tvaSeuil">Seuil de TVA <span class="hint">au-delà, 20 % de tes prix partent à l'État</span></label>
+          <div class="f"><input id="tvaSeuil" type="number" step="500"><span class="u">€/an</span></div></div>
+      </div>
+
+      <div class="card">
+        <details>
+          <summary>⚙️ Hypothèses de coûts (cliquer pour modifier)</summary>
+          <div class="row"><label for="cc">Coût IA (Claude) par crédit utilisé</label><div class="f"><input id="cc" type="number" step="0.005"><span class="u">€</span></div></div>
+          <div class="row"><label for="u_free">Crédits réellement utilisés · gratuits</label><div class="f"><input id="u_free" type="number" step="5"><span class="u">%</span></div></div>
+          <div class="row"><label for="u_paid">Crédits réellement utilisés · abonnés</label><div class="f"><input id="u_paid" type="number" step="5"><span class="u">%</span></div></div>
+          <div class="row"><label for="u_etab">Crédits utilisés · élèves d'établissement <span class="hint">15 de base + jusqu'à 15 gagnés</span></label><div class="f"><input id="u_etab" type="number" step="5"><span class="u">%</span></div></div>
+          <div class="row"><label for="par_serveur">Comptes tenus par un serveur <span class="hint">test de charge : ~600 en ligne en même temps</span></label><div class="f"><input id="par_serveur" type="number" step="500"><span class="u">comptes</span></div></div>
+          <div class="row"><label for="cout_serveur">Coût d'un serveur Railway plein / mois <span class="hint">facturé à l'usage : la moitié des comptes = la moitié du prix</span></label><div class="f"><input id="cout_serveur" type="number" step="1"><span class="u">€</span></div></div>
+          <div class="row"><label for="emails_u">Emails par compte / mois <span class="hint">activation, codes, rapports parents</span></label><div class="f"><input id="emails_u" type="number" step="0.5"><span class="u">emails</span></div></div>
+          <div class="row"><label for="brevo">Brevo payant (par tranche de 20 000 emails) <span class="hint">gratuit jusqu'à 9 000 / mois</span></label><div class="f"><input id="brevo" type="number" step="1"><span class="u">€</span></div></div>
+          <div class="row"><label for="elec">Électricité / ordinateur</label><div class="f"><input id="elec" type="number" step="1"><span class="u">€/mois</span></div></div>
+          <div class="row"><label for="fixes">Domaine, Apple Developer, autres abonnements</label><div class="f"><input id="fixes" type="number" step="1"><span class="u">€/mois</span></div></div>
+          <div class="row"><label for="cfe">CFE (impôt local des entreprises)</label><div class="f"><input id="cfe" type="number" step="1"><span class="u">€/mois</span></div></div>
+          <div class="row"><label for="frais_soc">Frais de société <span class="hint">comptable, banque pro, assurance</span></label><div class="f"><input id="frais_soc" type="number" step="5"><span class="u">€/mois</span></div></div>
+          <div class="row"><label for="pfu">Flat tax sur les dividendes <span class="hint">2026 : 31,4 % (12,8 % impôt + 18,6 % prélèvements sociaux)</span></label><div class="f"><input id="pfu" type="number" step="0.1"><span class="u">%</span></div></div>
+          <div class="row"><label for="tns">Cotisations du gérant d'EURL <span class="hint">% de la rémunération nette</span></label><div class="f"><input id="tns" type="number" step="1"><span class="u">%</span></div></div>
+          <div style="margin-top:.6rem"><button class="btn ghost" type="button" id="reset">Remettre les valeurs par défaut</button></div>
+        </details>
+      </div>
+    </div>
+
+    <!-- ═══════════ RÉSULTATS ═══════════ -->
+    <div>
+      <div class="card">
+        <div class="k" id="titreNet">Ce qui te reste / mois</div>
+        <div class="big" id="net">0 €</div>
+        <div class="sub">soit <b id="netAn">0 €</b> par an · chiffre d'affaires <b id="caMois">0 €</b>/mois, <b id="caAn">0 €</b>/an</div>
+        <span class="tag" id="regime">Micro-entreprise</span>
+        <div id="alertes"></div>
+      </div>
+
+      <div class="card" id="carteSociete" hidden>
+        <h2>🏢 En société (au-delà du plafond)</h2>
+        <div class="opts">
+          <div class="opt" id="o_reste"><div class="t">Reste dans la société</div><div class="v" id="v_reste"></div><div class="d">Bénéfice après impôt sur les sociétés. Tu ne te verses rien : l'argent sert à investir ou plus tard.</div></div>
+          <div class="opt" id="o_sasu"><div class="t">Tout te verser · SASU</div><div class="v" id="v_sasu"></div><div class="d">En dividendes, après impôt sur les sociétés et flat tax. Pas de cotisation retraite.</div></div>
+          <div class="opt" id="o_eurl"><div class="t">Tout te verser · EURL</div><div class="v" id="v_eurl"></div><div class="d">En rémunération de gérant, après cotisations (retraite, maladie). Avant ton impôt sur le revenu.</div></div>
+        </div>
+        <div class="alert good" id="conseil"></div>
+      </div>
+
+      <div class="card">
+        <h2>🧾 Le détail du mois</h2>
+        <div id="detail"></div>
+      </div>
+
+      <footer>
+        <b>Comment c'est calculé.</b> Coût IA = crédits du plan × part réellement utilisée × coût d'un crédit. Serveurs Railway = un serveur par tranche de comptes (réglable), Redis en plus dès qu'il en faut plusieurs, abonnement Pro au-delà de 500 comptes. Emails = gratuits jusqu'à 9 000 par mois puis par tranches de 20 000. Stripe = 1,5 % + 0,25 € par paiement (un par abonné et par établissement). TVA = au-delà du seuil, tes prix restent les mêmes et 1/6 part à l'État.<br>
+        ⚠️ <b>Ce sont des estimations, pas un conseil fiscal.</b> Les taux 2026 (URSSAF, flat tax, plafonds) changent souvent : vérifie-les sur urssaf.fr et impots.gouv.fr, et fais valider le passage en société par un expert-comptable. L'impôt sur le revenu n'est compté que dans le versement libératoire et la flat tax.
+      </footer>
+    </div>
+  </div>
+</div>
+
+<script>
+// Valeurs par défaut = prix et réglages actuels du site (backend/app.py : PLANS, FACT_TIERS, COST_PER_CREDIT_EUR)
+const DEFAUTS = {
+  n_free: 500, n_starter: 40, p_starter: 3.99, n_premium: 20, p_premium: 6.99, n_pro: 5, p_pro: 10.99,
+  n_etab: 0, nb_ecoles: 0, autres: 0,
+  plafond: 77700, cot: 26.1, vl: 0, tvaSeuil: 37500,
+  cc: 0.04, u_free: 40, u_paid: 60, u_etab: 60,
+  par_serveur: 3000, cout_serveur: 15, emails_u: 2, brevo: 19,
+  elec: 10, fixes: 10, cfe: 25, frais_soc: 150, pfu: 31.4, tns: 45
+};
+const PRESETS = [
+  { n_free: 300, n_starter: 15, n_premium: 5, n_pro: 1, n_etab: 0, nb_ecoles: 0 },
+  { n_free: 800, n_starter: 60, n_premium: 25, n_pro: 6, n_etab: 2000, nb_ecoles: 1 },
+  { n_free: 3000, n_starter: 300, n_premium: 150, n_pro: 40, n_etab: 3500, nb_ecoles: 3 },
+  { n_free: 15000, n_starter: 1500, n_premium: 700, n_pro: 200, n_etab: 20000, nb_ecoles: 10 },
+];
+// Prix par élève / mois selon la taille de l'établissement (même grille que FACT_TIERS)
+const TIERS = [[300, 1.80], [800, 1.50], [1500, 1.20], [Infinity, 1.00]];
+const prixEleve = n => TIERS.find(t => n <= t[0])[1];
+
+// ── Calcul pur (testable) : p = toutes les valeurs du formulaire, en nombres ──
+function calculer(p) {
+  const ecoles = Math.max(p.nb_ecoles, p.n_etab > 0 ? 1 : 0);
+  const taille = ecoles ? p.n_etab / ecoles : 0;
+  const prixEtab = p.n_etab ? prixEleve(taille) : 0;
+  const payants = p.n_starter + p.n_premium + p.n_pro;
+  const comptes = p.n_free + payants + p.n_etab;
+
+  const caAbos = p.n_starter * p.p_starter + p.n_premium * p.p_premium + p.n_pro * p.p_pro;
+  const caEtab = p.n_etab * prixEtab;
+  const ca = caAbos + caEtab + p.autres;                 // ce que les clients paient (prix affichés)
+  const caAn = ca * 12;
+
+  const tva = caAn > p.tvaSeuil ? ca * 20 / 120 : 0;     // franchise dépassée : les prix restent, 1/6 part à l'État
+  const caHT = ca - tva;
+
+  const credits = p.n_free * 5 * p.u_free / 100
+    + (p.n_starter * 15 + p.n_premium * 30 + p.n_pro * 70) * p.u_paid / 100
+    + p.n_etab * 30 * p.u_etab / 100;
+  const ia = credits * p.cc;
+
+  const serveurs = Math.max(1, Math.ceil(comptes / p.par_serveur));
+  const redis = serveurs > 1 ? 5 : 0;
+  const ressources = Math.max(3, comptes / p.par_serveur * p.cout_serveur) + redis;   // Railway facture à l'usage réel
+  const proRailway = comptes > 500;
+  const abo = proRailway ? 20 : 5;                       // Hobby 5 $ / Pro 20 $, chacun inclut autant de ressources
+  const railway = abo + Math.max(0, ressources - abo);
+
+  const emails = comptes * p.emails_u;
+  const brevo = emails <= 9000 ? 0 : Math.ceil(emails / 20000) * p.brevo;
+
+  const nbPaiements = payants + ecoles;
+  const stripe = ca ? ca * 0.015 + nbPaiements * 0.25 : 0;
+  const fixes = p.elec + p.fixes + p.cfe;
+  const couts = ia + railway + brevo + stripe + fixes;
+
+  const micro = caAn <= p.plafond;
+  const r = { prixEtab, comptes, payants, ca, caAn, tva, caHT, credits, ia, serveurs, redis, railway, proRailway,
+              emails, brevo, stripe, fixes, couts, micro };
+
+  // Micro-entreprise : cotisations sur le chiffre d'affaires (HT), pas sur le bénéfice
+  r.cotis = caHT * p.cot / 100;
+  r.impotVL = caHT * p.vl / 100;
+  r.netMicro = caHT - r.cotis - r.impotVL - couts;
+
+  // Société : impôt sur les sociétés sur le bénéfice (15 % jusqu'à 42 500 €/an, 25 % au-delà)
+  r.resultat = caHT - couts - p.frais_soc;
+  const resAn = r.resultat * 12;
+  const isAn = resAn <= 0 ? 0 : Math.min(resAn, 42500) * 0.15 + Math.max(0, resAn - 42500) * 0.25;
+  r.is = isAn / 12;
+  r.reste = r.resultat - r.is;
+  r.sasu = r.reste > 0 ? r.reste * (1 - p.pfu / 100) : r.reste;
+  r.eurl = r.resultat > 0 ? r.resultat / (1 + p.tns / 100) : r.resultat;   // la rémunération du gérant n'est pas soumise à l'IS
+  r.net = micro ? r.netMicro : Math.max(r.sasu, r.eurl);
+  return r;
+}
+
+// ── Affichage ──
+const $ = id => document.getElementById(id);
+const CHAMPS = Object.keys(DEFAUTS);
+const eur = (n, d = 0) => (n < 0 ? '−' : '') + Math.abs(n).toLocaleString('fr-FR', { minimumFractionDigits: d, maximumFractionDigits: d }) + ' €';
+const nb = n => Math.round(n).toLocaleString('fr-FR');
+function lire() { const p = {}; CHAMPS.forEach(k => p[k] = Math.max(0, parseFloat($(k).value) || 0)); return p; }
+function remplir(v) { Object.entries(v).forEach(([k, x]) => { if ($(k)) $(k).value = x; }); afficher(); }
+const ligne = (txt, v, cls = 'minus', why = '') =>
+  `<div class="line ${cls}"><span>${txt}${why ? `<span class="why">${why}</span>` : ''}</span><span class="v">${eur(v)}</span></div>`;
+
+function afficher() {
+  const p = lire(), r = calculer(p);
+  localStorage.setItem('lp_benefices', JSON.stringify(p));
+  $('nbtot').textContent = nb(r.comptes) + ' comptes · ' + nb(r.payants) + ' payants';
+  $('prixEtab').textContent = p.n_etab ? `${r.prixEtab.toFixed(2).replace('.', ',')} €/élève/mois (prix dégressif) · élèves · lycées` : 'élèves · lycées';
+  $('net').textContent = eur(r.net);
+  $('net').className = 'big ' + (r.net >= 0 ? 'pos' : 'neg');
+  $('netAn').textContent = eur(r.net * 12);
+  $('caMois').textContent = eur(r.ca);
+  $('caAn').textContent = eur(r.caAn);
+  $('regime').textContent = r.micro ? 'Micro-entreprise' : 'Société (plafond micro dépassé)';
+  $('titreNet').textContent = r.micro ? 'Ce qui te reste / mois (micro-entreprise)' : 'Le mieux pour toi / mois (en société, tout versé)';
+
+  const al = [];
+  if (!r.micro) al.push(['bad', `🚫 Ton chiffre d'affaires (${eur(r.caAn)}/an) dépasse le plafond de la micro-entreprise (${eur(p.plafond)}). Si ça dure 2 années de suite, tu dois passer en société : voir le calcul ci-dessous.`]);
+  else if (r.caAn > p.plafond * 0.8) al.push(['warn', `⚠️ Tu es à ${Math.round(r.caAn / p.plafond * 100)} % du plafond micro. Commence à préparer le passage en société avec un expert-comptable.`]);
+  if (r.tva) al.push(['warn', `🧾 Au-delà de ${eur(p.tvaSeuil)}/an, tu factures la TVA : ${eur(r.tva)}/mois partent à l'État (déjà enlevés). Tu peux monter tes prix de 20 % pour la compenser.`]);
+  if (r.serveurs > 1) al.push(['warn', `🖥️ ${r.serveurs} serveurs Railway nécessaires (+ Redis pour les partager) : il faudra adapter le serveur à plusieurs copies avant d'atteindre ce nombre.`]);
+  if (r.brevo) al.push(['warn', `📧 ${nb(r.emails)} emails/mois : au-delà des 9 000 gratuits, il faut un forfait Brevo payant.`]);
+  $('alertes').innerHTML = al.map(([c, t]) => `<div class="alert ${c}">${t}</div>`).join('');
+
+  let d = ligne('Chiffre d\'affaires (ce que paient tes clients)', r.ca, 'plus',
+    `abonnements, ${nb(p.n_etab)} élèves d'établissement, autres`);
+  if (r.tva) d += ligne('− TVA reversée à l\'État', r.tva);
+  d += ligne('− IA (Claude)', r.ia, 'minus', `${nb(r.credits)} crédits utilisés × ${p.cc} €`);
+  d += ligne('− Serveur Railway', r.railway, 'minus', `${r.serveurs} serveur${r.serveurs > 1 ? 's' : ''}${r.redis ? ' + Redis' : ''} · plan ${r.proRailway ? 'Pro' : 'Hobby'}`);
+  d += ligne('− Emails (Brevo)', r.brevo, 'minus', `${nb(r.emails)} emails/mois`);
+  d += ligne('− Frais Stripe', r.stripe, 'minus', `1,5 % + 0,25 € × ${nb(r.payants + Math.max(p.nb_ecoles, p.n_etab ? 1 : 0))} paiements`);
+  d += ligne('− Électricité, abonnements, CFE', r.fixes);
+  if (r.micro) {
+    d += ligne(`− Cotisations URSSAF (${p.cot} % du CA)`, r.cotis);
+    if (r.impotVL) d += ligne(`− Impôt (versement libératoire ${p.vl} %)`, r.impotVL);
+    d += `<div class="line total"><span>= Ce qui te reste</span><span class="v ${r.netMicro >= 0 ? 'pos' : 'neg'}">${eur(r.netMicro)}</span></div>`;
+  } else {
+    d += ligne('− Frais de société (comptable, banque…)', p.frais_soc);
+    d += `<div class="line total"><span>= Bénéfice de la société avant impôt</span><span class="v">${eur(r.resultat)}</span></div>`;
+    d += ligne('− Impôt sur les sociétés', r.is, 'minus', '15 % jusqu\'à 42 500 €/an, 25 % au-delà');
+    d += `<div class="line total"><span>= Reste dans la société</span><span class="v">${eur(r.reste)}</span></div>`;
+  }
+  $('detail').innerHTML = d;
+
+  $('carteSociete').hidden = r.micro;
+  if (!r.micro) {
+    $('v_reste').textContent = eur(r.reste) + '/mois';
+    $('v_sasu').textContent = eur(r.sasu) + '/mois';
+    $('v_eurl').textContent = eur(r.eurl) + '/mois';
+    const best = r.sasu >= r.eurl ? 'o_sasu' : 'o_eurl';
+    ['o_sasu', 'o_eurl'].forEach(id => $(id).classList.toggle('best', id === best));
+    const ecart = Math.abs(r.sasu - r.eurl);
+    $('conseil').innerHTML = best === 'o_sasu'
+      ? `💡 <b>Mon conseil : une SASU.</b> En te versant tout en dividendes, tu touches <b>${eur(r.sasu)}/mois</b>, soit ${eur(ecart)} de plus qu'en EURL. Contrepartie : les dividendes ne cotisent pas pour ta retraite ni tes indemnités maladie. Beaucoup de fondateurs mélangent un petit salaire (pour la protection) et des dividendes. En micro, tu aurais eu ${eur(r.netMicro)}/mois, mais ce n'est plus possible au-delà du plafond.`
+      : `💡 <b>Mon conseil : une EURL.</b> En te versant tout en rémunération de gérant, tu touches <b>${eur(r.eurl)}/mois</b> (avant ton impôt sur le revenu), soit ${eur(ecart)} de plus qu'en SASU, et tu cotises pour ta retraite et ta santé. En micro, tu aurais eu ${eur(r.netMicro)}/mois, mais ce n'est plus possible au-delà du plafond.`;
+  }
+}
+
+async function vraisChiffres() {
+  const H = { Authorization: 'Bearer ' + localStorage.getItem('lp_token') };
+  try {
+    const s = await (await fetch(window.API_BASE + '/api/admin/stats', { headers: H })).json();
+    const bp = s.by_plan || {}, n = k => (bp[k] || {}).users || 0;
+    let ecoles = 0;
+    try { const e = await (await fetch(window.API_BASE + '/api/admin/etablissements', { headers: H })).json(); ecoles = Array.isArray(e) ? e.length : (e.etablissements || []).length; } catch (_) {}
+    remplir({ n_free: n('free'), n_starter: n('starter'), n_premium: n('premium'), n_pro: n('pro'), n_etab: n('etablissement'), nb_ecoles: ecoles });
+    $('msg').textContent = 'Chiffres réels chargés (comptes actuels par abonnement).';
+  } catch (e) { $('msg').textContent = 'Impossible de charger les vrais chiffres : ' + e.message; }
+}
+
+CHAMPS.forEach(k => $(k).addEventListener('input', afficher));
+document.querySelectorAll('[data-p]').forEach(b => b.onclick = () => remplir(PRESETS[+b.dataset.p]));
+$('vrais').onclick = vraisChiffres;
+$('reset').onclick = () => remplir(DEFAUTS);
+let sauve = {}; try { sauve = JSON.parse(localStorage.getItem('lp_benefices') || '{}'); } catch (_) {}
+remplir({ ...DEFAUTS, ...sauve });
+</script>
+<script src="admin-tabs.js?v=202612051"></script>
+</body>
+</html>
