@@ -8,11 +8,23 @@
    - il s'arrête quand la limite de quiz du mois, la limite de générations ou ses crédits le bloquent ;
    - les crédits qui restent servent à des générations à 1 crédit (fiches) ;
    - « Approfondir » (gratuit) est cliqué sur toutes les questions de chaque quiz. */
+// Modèles IA : Haiku coûte 3 fois moins que Sonnet (1 $ / 5 $ contre 3 $ / 15 $ le million de tokens)
+window.MODELES_IA = { sonnet: { n: 'Sonnet 4.6', facteur: 1 }, haiku: { n: 'Haiku 4.5', facteur: 1 / 3 } };
+window.TACHES_IA = {   // tâche : [libellé, modèle par défaut du site]
+  resume: ['Résumé', 'haiku'], fiche: ['Fiche (+ titre et matière)', 'sonnet'], quiz: ['Quiz (et quiz refaits)', 'haiku'],
+  approfondir: ['« Approfondir »', 'sonnet'], photos: ['Lecture de photos / correction de copies', 'sonnet'],
+  exercices: ['Exercices d’évaluation', 'sonnet'], enregistrement: ['Cours enregistré', 'sonnet'],
+  lettre: ['Lettres et CV', 'sonnet'], cahier: ['Cahier de vacances', 'sonnet']
+};
+window.modelesParDefaut = () => Object.fromEntries(Object.entries(window.TACHES_IA).map(([k, v]) => [k, v[1]]));
 window.COUT_MAX_DEFAUTS = {
-  cout_quiz: 7.5,        // centimes de $ : une génération « tout » au pire (cours de 15 000 caractères)
-  cout_autre: 3,         // centimes de $ : une génération à 1 crédit (fiche, lettre…) au pire
-  cout_approfondir: 6.7, // centimes de $ : une explication « Approfondir »
-  cout_eval: 14.9,       // centimes de $ : exercices d'une évaluation (6,3) + correction de la copie en photo (8,6)
+  // Coût au pire de chaque génération AU PRIX SONNET, en centimes de $ (divisé par 3 si la tâche tourne sur Haiku)
+  c_resume: 3,           // résumé d'un cours de 15 000 caractères
+  c_fiche: 3.6,          // fiche + titre + matière
+  c_quiz: 7.9,           // quiz de 20 questions
+  c_approfondir: 6.7,    // une explication « Approfondir »
+  c_exercices: 6.3,      // exercices d'une évaluation
+  c_photo: 8.6,          // correction d'une copie en photo (5 photos max)
   questions_quiz: 20,    // questions par quiz au maximum (difficile)
   generations_max: 100,  // limite anti-abus de générations IA / mois (abonnés)
   credits_quiz: 4,       // crédits d'un quiz en mode « tout »
@@ -24,9 +36,17 @@ window.COUT_MAX_DEFAUTS = {
   fixe_eleve: 0.02       // € : part du serveur, des emails, du stockage
 };
 
-// r = { credits_mois, gains_max_mois (null = illimité), quiz_mois }, h = hypothèses (COUT_MAX_DEFAUTS modifiées)
+// r = { credits_mois, gains_max_mois (null = illimité), quiz_mois, modeles ({tâche: 'haiku'|'sonnet'}, facultatif) },
+// h = hypothèses (COUT_MAX_DEFAUTS modifiées, + h.modeles pour simuler d'autres modèles)
 window.coutMaxEleve = function (r, h) {
   h = Object.assign({}, window.COUT_MAX_DEFAUTS, h || {});
+  const mod = Object.assign(window.modelesParDefaut(), h.modeles || {}, r.modeles || {});
+  const prix = (t, base) => base * ((window.MODELES_IA[mod[t]] || window.MODELES_IA.sonnet).facteur);
+  // Coût (centimes de $) de chaque action selon les modèles choisis
+  h.cout_quiz = prix('resume', h.c_resume) + prix('fiche', h.c_fiche) + prix('quiz', h.c_quiz);   // mode « tout »
+  h.cout_autre = prix('fiche', h.c_fiche);
+  h.cout_approfondir = prix('approfondir', h.c_approfondir);
+  h.cout_eval = prix('exercices', h.c_exercices) + prix('photos', h.c_photo);
   const plafond = (r.gains_max_mois === null || r.gains_max_mois === undefined || r.gains_max_mois === '') ? Infinity : +r.gains_max_mois;
   const quizMax = Math.max(0, Math.min(+r.quiz_mois || 0, h.generations_max));
   const cq = Math.max(1, h.credits_quiz);
@@ -66,7 +86,7 @@ window.coutMaxEleve = function (r, h) {
   return {
     quiz, autres, approfondir, evals: evalsTotal, creditsGagnes: gagnes, creditsTotal: (+r.credits_mois || 0) + gagnes,
     creditsRestants: credits - autres, parSource, etapes, bloque,
-    coutQuiz, coutAutres, coutApprofondir, coutEval,
+    coutQuiz, coutAutres, coutApprofondir, coutEval, modeles: mod,
     total: coutQuiz + coutAutres + coutApprofondir + coutEval + h.fixe_eleve
   };
 };

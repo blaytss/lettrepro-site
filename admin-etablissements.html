@@ -17,7 +17,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap" rel="stylesheet"/>
 <link rel="stylesheet" href="theme.css?v=202611303"/>
 <script src="theme.js?v=202611303"></script>
-<script src="cout-max.js?v=202612053"></script>
+<script src="cout-max.js?v=202612054"></script>
 <style>
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
 :root{--bg:#0F0D0A;--surface:#1A1612;--card:#231E17;--border:#3A2F22;--orange: #C2501A;--orange-glow:rgba(232,105,42,0.15);--text:#F5F0E8;--muted:#9A8A78;--green:#5CDB95;--red:#FF6B6B;--gold:#FFB400;--blue:#5B9BD5}
@@ -156,6 +156,12 @@ input:focus{outline:none;border-color:var(--orange)}
             `<label style="display:flex;align-items:center;gap:.4rem;font-size:.85rem">${l} <input type="number" min="0" max="1000" id="reg-${k}-${id}" value="${reg.perso[k] ?? ''}" placeholder="${reg.defaut[k] ?? '∞'}" oninput="majCout(${id})"/></label>`).join('')}
           <button class="btn" onclick="saveReglages(${id})">Enregistrer</button></div>
         <div style="color:var(--muted);font-size:.78rem;margin-top:.3rem">Vide = valeur par défaut (affichée en gris). Les crédits du mois sont versés à chaque recharge mensuelle des élèves.</div>
+        <div style="font-weight:700;font-size:.85rem;margin:.8rem 0 .3rem">Modèle IA de chaque génération <span style="color:var(--muted);font-weight:400">(Haiku coûte 3 fois moins cher que Sonnet ; bouton Enregistrer ci-dessus)</span></div>
+        <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(min(260px,100%),1fr));gap:.35rem 1rem">
+          ${Object.entries(TACHES_IA).map(([k, [n, def]]) => `<label style="display:flex;align-items:center;justify-content:space-between;gap:.5rem;font-size:.84rem">${esc(n)}
+            <select id="mod-${k}-${id}" onchange="majCout(${id})" style="background:var(--card);border:1px solid var(--border);border-radius:8px;color:var(--text);font:inherit;padding:.3rem .4rem">${Object.entries(MODELES_IA).map(([m, x]) =>
+              `<option value="${m}" ${(reg.effectif.modeles || {})[k] === m ? 'selected' : ''}>${x.n}${m === def ? ' (défaut)' : ''}</option>`).join('')}</select></label>`).join('')}
+        </div>
         <div id="cout-${id}" style="margin-top:.5rem;font-size:.88rem"></div>
         <h4>Hiérarchie</h4>
         ${d.roles.map(r => `<div class="role-b"><b>${r.est_proviseur ? '👑 ' : ''}${esc(r.est_proviseur ? "Chef d'établissement" : r.nom)}</b> <span style="color:var(--muted);font-size:.8rem">· ${r.membres.length}</span>
@@ -173,6 +179,8 @@ input:focus{outline:none;border-color:var(--orange)}
       const v = document.getElementById('reg-' + k + '-' + id).value.trim();
       r[k] = v === '' ? REG[id].defaut[k] : +v;
     }
+    r.modeles = {};
+    for (const k of Object.keys(TACHES_IA)) r.modeles[k] = document.getElementById('mod-' + k + '-' + id).value;
     return r;
   }
   function majCout(id) {
@@ -189,6 +197,7 @@ input:focus{outline:none;border-color:var(--orange)}
   async function saveReglages(id) {
     const body = {};
     for (const k of ['credits_mois', 'gains_max_mois', 'quiz_mois']) body[k] = document.getElementById('reg-' + k + '-' + id).value.trim();
+    body.modeles = lireReglages(id).modeles;
     try {
       REG[id] = await apiJSON('PUT', '/api/admin/etablissements/' + id + '/reglages', body);
       alert('✓ Réglages de l\'abonnement enregistrés');

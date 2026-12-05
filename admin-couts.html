@@ -16,7 +16,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap" rel="stylesheet"/>
 <link rel="stylesheet" href="theme.css?v=202611303"/>
 <script src="theme.js?v=202611303"></script>
-<script src="cout-max.js?v=202612053"></script>
+<script src="cout-max.js?v=202612054"></script>
 <style>
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
 :root{--bg:#0F0D0A;--surface:#1A1612;--card:#231E17;--border:#3A2F22;--orange:#C2501A;--orange-glow:rgba(232,105,42,0.15);--text:#F5F0E8;--muted:#9A8A78;--green:#5CDB95;--red:#FF6B6B;--gold:#FFB400}
@@ -79,6 +79,12 @@ td input:focus{outline:none;border-color:#E8692A}
   </div>
 
   <div class="card">
+    <h2>Modèles IA utilisés pour le calcul</h2>
+    <div class="sub" style="margin-bottom:.6rem">Change un modèle pour voir tout de suite l’effet sur le coût. Haiku coûte 3 fois moins cher que Sonnet, avec des réponses un peu moins fines. Ces choix servent au calcul des abonnements ci-dessous ; chaque établissement a ses propres modèles (onglet Établissements).</div>
+    <div class="grid" id="modeles"></div>
+  </div>
+
+  <div class="card">
     <h2>Le mois d’un élève qui réussit tout, étape par étape</h2>
     <div class="row" style="justify-content:flex-start;flex-wrap:wrap"><label for="sim-plan">Abonnement :</label> <select id="sim-plan" class="btn" style="padding:.4rem .6rem"></select></div>
     <div id="sim"></div>
@@ -119,12 +125,12 @@ const etiqueter = () => document.querySelectorAll('table').forEach(t => {
 });
 
 const LIBELLES = {
-  cout_quiz: ['Coût d\'une génération de quiz (fiche + quiz)', 'centimes $'], cout_autre: ['Coût d\'une génération à 1 crédit', 'centimes $'],
-  cout_approfondir: ['Coût d\'un « Approfondir »', 'centimes $'], questions_quiz: ['Questions par quiz', ''],
-  generations_max: ['Générations IA max / mois', ''], gain_quiz: ['Crédits gagnés par quiz parfait', ''],
-  gain_quete: ['Crédits de la quête du jour / mois', ''], dollar_euro: ['1 $ en €', ''], fixe_eleve: ['Serveur + emails par élève', '€'],
-  cout_eval: ['Coût d’une évaluation (exercices + correction photo)', 'centimes $'], credits_quiz: ['Crédits d’un quiz (mode « tout »)', ''],
-  gain_eval: ['Crédits gagnés par évaluation 30/30', ''], eval_max: ['Évaluations max / mois', '']
+  c_resume: ['Résumé', 'centimes $ (prix Sonnet)'], c_fiche: ['Fiche + titre + matière', 'centimes $ (prix Sonnet)'],
+  c_quiz: ['Quiz de 20 questions', 'centimes $ (prix Sonnet)'], c_approfondir: ['« Approfondir »', 'centimes $ (prix Sonnet)'],
+  c_exercices: ['Exercices d’évaluation', 'centimes $ (prix Sonnet)'], c_photo: ['Correction d’une copie en photo', 'centimes $ (prix Sonnet)'],
+  questions_quiz: ['Questions par quiz', ''], generations_max: ['Générations IA max / mois', ''], credits_quiz: ['Crédits d’un quiz (mode « tout »)', ''],
+  gain_quiz: ['Crédits gagnés par quiz parfait', ''], gain_eval: ['Crédits gagnés par évaluation 30/30', ''], eval_max: ['Évaluations max / mois', ''],
+  gain_quete: ['Crédits de la quête du jour / mois', ''], dollar_euro: ['1 $ en €', ''], fixe_eleve: ['Serveur + emails par élève', '€']
 };
 let hyp = Object.assign({}, COUT_MAX_DEFAUTS, JSON.parse(localStorage.getItem('lp_cout_max_hyp') || '{}'));
 // Prix actuels du site (tarifs.html / dashboard) ; établissement : 1,80 € à 1,00 € selon la taille
@@ -200,6 +206,7 @@ function afficherSimulation() {
     <div class="sub" style="margin:.5rem 0 .7rem;line-height:1.6">
       Il commence le mois avec <b>${r.credits_mois} crédits</b> (gains ${cap}). En réussissant tout et en réutilisant chaque crédit gagné,
       il fait <b>${c.quiz} quiz</b>, <b>${c.evals} évaluations</b> et <b>${c.autres} fiches</b>, puis il est bloqué par ${BLOQUE[c.bloque]}.<br>
+      Modèles : ${Object.entries(c.modeles).filter(([k]) => ['resume','fiche','quiz','approfondir','exercices','photos'].includes(k)).map(([k, m]) => esc(TACHES_IA[k][0]) + ' ' + MODELES_IA[m].n).join(' · ')}.<br>
       Crédits gagnés : <b>${c.creditsGagnes}</b> (quiz ${c.parSource.quiz} · évaluations ${c.parSource.eval} · quête ${c.parSource.quete})${c.creditsRestants ? ` · il lui reste ${c.creditsRestants} crédits inutilisables` : ''}.
     </div>
     <table><thead><tr><th>Ce qu’il fait</th><th>Combien</th><th>Te coûte</th></tr></thead><tbody>
@@ -240,6 +247,15 @@ function afficherEtabs() {
     }).join('') + '</tbody></table>';
 }
 
+function afficherModeles() {
+  hyp.modeles = Object.assign(modelesParDefaut(), hyp.modeles || {});
+  document.getElementById('modeles').innerHTML = Object.entries(TACHES_IA).map(([k, [n, def]]) =>
+    `<div class="row"><label for="m_${k}">${esc(n)}</label><select id="m_${k}" class="btn" style="padding:.35rem .5rem">${Object.entries(MODELES_IA).map(([m, x]) =>
+      `<option value="${m}" ${hyp.modeles[k] === m ? 'selected' : ''}>${x.n}${m === def ? ' (actuel)' : ''}</option>`).join('')}</select></div>`).join('');
+  Object.keys(TACHES_IA).forEach(k => document.getElementById('m_' + k).onchange = e => {
+    hyp.modeles[k] = e.target.value; localStorage.setItem('lp_cout_max_hyp', JSON.stringify(hyp)); afficherPlans();
+  });
+}
 function afficherHyp() {
   document.getElementById('hyp').innerHTML = Object.keys(COUT_MAX_DEFAUTS).map(k =>
     `<div class="row"><label for="h_${k}">${LIBELLES[k][0]}</label><span><input id="h_${k}" type="number" step="any" min="0" value="${hyp[k]}"> <span class="sub">${LIBELLES[k][1]}</span></span></div>`).join('');
@@ -247,7 +263,7 @@ function afficherHyp() {
     hyp[k] = parseFloat(e.target.value) || 0; localStorage.setItem('lp_cout_max_hyp', JSON.stringify(hyp)); afficherPlans();
   });
 }
-document.getElementById('reset').onclick = () => { hyp = Object.assign({}, COUT_MAX_DEFAUTS); localStorage.removeItem('lp_cout_max_hyp'); afficherHyp(); afficherPlans(); };
+document.getElementById('reset').onclick = () => { hyp = Object.assign({}, COUT_MAX_DEFAUTS); localStorage.removeItem('lp_cout_max_hyp'); afficherModeles(); afficherHyp(); afficherPlans(); };
 
 async function charger() {
   try {
@@ -272,6 +288,7 @@ async function charger() {
   } catch (err) { document.getElementById('etabs').textContent = 'Impossible de charger les établissements : ' + err.message; return; }
   afficherEtabs(); afficherDemandes(); afficherSimulation(); etiqueter();
 }
+afficherModeles();
 afficherHyp();
 charger();
 </script>
