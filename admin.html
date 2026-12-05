@@ -697,14 +697,23 @@ async function loadPartages() {
     const d = await r.json(); if (!r.ok) throw new Error(d.error || 'Erreur');
     const L = d.partages || [];
     badge.textContent = L.length; badge.style.display = L.length ? '' : 'none';
-    out.innerHTML = L.length ? L.map(x => `<div class="spam-row">
+    const ligne = x => `<div class="spam-row">
         <span title="${esc(x.titre || '')}">${x.type === 'quiz' ? '🎯 Quiz' : '📄 Fiche'} · <b>${esc(x.titre || 'Sans titre')}</b>${x.matiere ? ' · ' + esc(x.matiere) : ''}${x.type === 'quiz' ? ` · 🎯 fait <b>${(x.joueurs || []).reduce((t, j) => t + (+j.fois || 0), 0)}</b> fois par <b>${(x.joueurs || []).length}</b> personne${(x.joueurs || []).length > 1 ? 's' : ''}` : ''}</span>
         <span class="b">
           <a class="mod-btn dismiss" style="text-decoration:none" href="${esc(shareUrl(x))}" target="_blank" rel="noopener">Ouvrir</a>
           <button class="mod-btn dismiss" onclick="copierPartage(${jsArg(shareUrl(x))})">Copier le lien</button>
           <button class="mod-btn ban" onclick="desactiverPartage(${jsArg(x.type)}, ${+x.id}, ${jsArg(x.titre || '')})">Désactiver</button>
         </span></div>${(x.joueurs || []).length ? `<details style="margin:.2rem 0 .6rem 1.2rem;font-size:.85rem"><summary style="cursor:pointer;color:var(--muted)">Voir qui l'a fait</summary>
-          ${x.joueurs.map(j => `<div class="spam-row"><span>${esc(j.prenom)} ${esc(j.nom)}</span><span class="b"><b>${+j.fois} fois</b> · meilleur score ${+j.meilleur}/${+j.total}</span></div>`).join('')}</details>` : ''}`).join('')
+          ${x.joueurs.map(j => `<div class="spam-row"><span>${esc(j.prenom)} ${esc(j.nom)}</span><span class="b"><b>${+j.fois} fois</b> · meilleur score ${+j.meilleur}/${+j.total}</span></div>`).join('')}</details>` : ''}`;
+    // Regroupés par matière (« maths » et « Maths » vont ensemble) : un clic sur la matière déroule ses quiz et fiches
+    const groupes = {};
+    L.forEach(x => { const m = (x.matiere || '').trim() || 'Sans matière'; (groupes[m.toLowerCase()] = groupes[m.toLowerCase()] || { nom: m, items: [] }).items.push(x); });
+    out.innerHTML = L.length ? Object.values(groupes).sort((a, b) => a.nom.localeCompare(b.nom, 'fr')).map(g => {
+        const nq = g.items.filter(x => x.type === 'quiz').length, nf = g.items.length - nq;
+        return `<details style="margin-bottom:.5rem;border:1px solid var(--border);border-radius:10px;padding:.6rem .8rem">
+          <summary style="cursor:pointer;font-weight:700">📚 ${esc(g.nom)} <span style="color:var(--muted);font-weight:400;font-size:.85rem">· ${nq} quiz · ${nf} fiche${nf > 1 ? 's' : ''}</span></summary>
+          <div style="margin-top:.6rem">${g.items.map(ligne).join('')}</div></details>`;
+      }).join('')
       : '<p style="color:var(--muted);font-size:.88rem">Aucun lien partagé. Ouvre un quiz ou une fiche dans le tableau de bord et clique sur « 🔗 Lien de partage ».</p>';
   } catch (e) { out.innerHTML = '<p style="color:var(--red)">' + esc(e.message) + '</p>'; }
 }
