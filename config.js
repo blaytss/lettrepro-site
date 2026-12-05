@@ -31,3 +31,23 @@
     try { return localStorage.getItem('lp_ref') || ''; } catch (e) { return ''; }
   };
 })();
+
+// Session de 30 min : tant que la personne est active, le jeton est renouvelé toutes les 5 min.
+// 30 min sans rien faire = le jeton expire et il faut se reconnecter.
+(function () {
+  var actif = true;
+  ['pointerdown', 'keydown', 'scroll', 'touchstart'].forEach(function (e) {
+    addEventListener(e, function () { actif = true; }, { passive: true, capture: true });
+  });
+  function renouveler() {
+    var t; try { t = localStorage.getItem('lp_token'); } catch (e) {}
+    if (!t || !actif || !window.API_BASE) return;
+    actif = false;
+    fetch(window.API_BASE + '/api/session/refresh', { method: 'POST', headers: { Authorization: 'Bearer ' + t } })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (d) { if (d && d.token && localStorage.getItem('lp_token') === t) localStorage.setItem('lp_token', d.token); })
+      .catch(function () {});
+  }
+  setInterval(renouveler, 5 * 60 * 1000);
+  addEventListener('load', renouveler);
+})();

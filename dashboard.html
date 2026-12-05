@@ -3531,6 +3531,11 @@ async function subscribePlan(plan) {
     return Number(c);
   }
 
+  // Réponses envoyées au serveur, qui recalcule lui-même la note (questions repérées par leur texte, l'ordre est mélangé)
+  function reponsesChoisies() {
+    return activeQuiz.questions.map((q, i) => ({ q: q.q, r: activeQuiz.answers[i] ?? null }));
+  }
+
   async function finishQuiz() {
     const score = activeQuiz.score;
     const total = activeQuiz.questions.length;
@@ -3552,7 +3557,7 @@ async function subscribePlan(plan) {
           .filter((q, i) => activeQuiz.answers[i] !== getCorrectIndex(q))
           .map(q => q.q).filter(Boolean);
         const duree_secondes = Math.max(0, Math.round((Date.now() - (activeQuiz.startedAt || Date.now())) / 1000));
-        const res = await api('PUT', `/api/study/quiz/${activeQuiz.quizId}/score`, { score, total, notions_ratees, duree_secondes });
+        const res = await api('PUT', `/api/study/quiz/${activeQuiz.quizId}/score`, { score, total, answers: reponsesChoisies(), notions_ratees, duree_secondes });
         reward = res.reward || 0;
         if (typeof res.creditsLeft === 'number') { currentUser.credits = res.creditsLeft; refreshUI(); }
       } catch {}
@@ -5215,7 +5220,7 @@ async function subscribePlan(plan) {
     let extra = '';
     if (perfect) {
       try {
-        const res = await api('POST', '/api/quests/quiz/complete', { quizId: activeQuiz.queteQuizId, score, total });
+        const res = await api('POST', '/api/quests/quiz/complete', { quizId: activeQuiz.queteQuizId, score, total, answers: reponsesChoisies() });
         if (res.perfect && res.reward) {
           if (typeof res.creditsLeft === 'number') { currentUser.credits = res.creditsLeft; refreshUI(); }
           extra = `<div class="quiz-reward">🎁 +${res.reward} crédit gagné !</div>`;
@@ -5887,6 +5892,32 @@ async function subscribePlan(plan) {
 <script src="swipe-espaces.js?v=202612015"></script>
 <script src="annonces-badge.js?v=202611303"></script>
 <script src="visio-guard.js"></script>
+<script>
+// Invitation d'un établissement : rien n'est rattaché tant que la personne n'a pas accepté.
+(async function(){
+  try{
+    const tok=localStorage.getItem('lp_token'); if(!tok) return;
+    const H={Authorization:'Bearer '+tok,'Content-Type':'application/json'};
+    const invs=await (await fetch(window.API_BASE+'/api/etablissement/invitations',{headers:H})).json();
+    if(!Array.isArray(invs)||!invs.length) return;
+    const e=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    const inv=invs[0];
+    const m=document.createElement('div'); m.id='invit-etab-modal';
+    m.style.cssText='position:fixed;inset:0;background:rgba(28,17,7,.55);display:flex;align-items:center;justify-content:center;z-index:9997;padding:1rem';
+    m.innerHTML='<div role="dialog" aria-modal="true" aria-labelledby="invit-etab-titre" style="background:var(--surface,#fff);color:var(--text,#22190F);border:1px solid var(--border,#EADFD2);border-radius:16px;max-width:420px;width:100%;padding:1.6rem;font-family:Inter,sans-serif">'
+      +'<h2 id="invit-etab-titre" style="font-family:Figtree,sans-serif;font-weight:800;font-size:1.2rem;margin-bottom:.5rem">Invitation de '+e(inv.etab_nom)+'</h2>'
+      +'<p style="color:var(--muted,#76695A);font-size:.92rem;line-height:1.5;margin-bottom:1.1rem">Cet établissement veut t’ajouter comme <b>'+e(inv.role_nom)+'</b>. S’il est accepté, il pourra voir ton activité dans ses classes (devoirs, notes, absences). Tu peux refuser si tu ne connais pas cet établissement.</p>'
+      +'<div style="display:flex;gap:.6rem;justify-content:flex-end"><button type="button" data-r="0" style="padding:.65rem 1rem;border-radius:10px;border:1px solid var(--border,#EADFD2);background:transparent;color:inherit;font-weight:600;cursor:pointer">Refuser</button>'
+      +'<button type="button" data-r="1" style="padding:.65rem 1rem;border-radius:10px;border:0;background:var(--accent,#E8590C);color:#fff;font-weight:700;cursor:pointer">Accepter</button></div></div>';
+    document.body.appendChild(m);
+    m.querySelectorAll('button[data-r]').forEach(b=>b.onclick=async()=>{
+      b.disabled=true;
+      await fetch(window.API_BASE+'/api/etablissement/invitations/'+inv.id,{method:'POST',headers:H,body:JSON.stringify({accepter:b.dataset.r==='1'})});
+      location.reload();
+    });
+  }catch(_){}
+})();
+</script>
 <script>
 // Comptes créés via Google / Apple : date de naissance obligatoire à la première connexion
 // (moins de 15 ans -> email d'un parent, compte en attente de son accord).

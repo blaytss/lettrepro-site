@@ -202,7 +202,7 @@ select.role-select{width:auto;margin:0}
         const opts = ROLES.filter(r => !r.est_proviseur)
           .map(r => `<option value="${r.id}" ${r.id === m.role_id ? 'selected' : ''}>${esc(r.nom)}</option>`).join('');
         return `<div class="member-row">
-          <div><div style="font-weight:600">${esc(nom)}${locked ? ' 👑' : ''}</div><div style="color:var(--muted);font-size:.8rem">${esc(m.email)}</div></div>
+          <div><div style="font-weight:600">${esc(nom)}${locked ? ' 👑' : ''}${m.statut === 'invite' ? ' <span class="chip">Invitation envoyée</span>' : ''}</div><div style="color:var(--muted);font-size:.8rem">${esc(m.email)}</div></div>
           <div style="display:flex;gap:.5rem;align-items:center">
             ${locked
               ? `<span class="chip">${esc(m.role_nom)}</span>`
@@ -263,7 +263,11 @@ select.role-select{width:auto;margin:0}
     const email = document.getElementById('i-email').value.trim();
     const role_id = parseInt(document.getElementById('i-role').value, 10);
     if (!email || !role_id) { alert('Email et rôle requis'); return; }
-    try { await apiJSON('POST', '/api/etablissement/membres/invite', { email, role_id }); closeModal('ov-invite'); loadMembres(); loadRoles(); }
+    try {
+      const r = await apiJSON('POST', '/api/etablissement/membres/invite', { email, role_id });
+      closeModal('ov-invite'); loadMembres(); loadRoles();
+      if (r.invitation) alert('Invitation envoyée. La personne doit l’accepter depuis son compte LettrePro avant d’apparaître dans l’établissement.');
+    }
     catch (e) { alert(e.message); }
   }
   function closeModal(id) { document.getElementById(id).classList.remove('show'); }
