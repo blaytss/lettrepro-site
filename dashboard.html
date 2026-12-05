@@ -4212,7 +4212,7 @@ async function subscribePlan(plan) {
     el.innerHTML = resumeHtml + `
       <div class="gen-card">
         <h2>Mode Évaluation 📝</h2>
-        <p style="color:var(--muted);font-size:0.88rem;margin-bottom:1.25rem">30 questions tirées au hasard de 3 chapitres. <strong style="color:var(--orange)">Une seule tentative</strong>, le score est définitif.</p>
+        <p style="color:var(--muted);font-size:0.88rem;margin-bottom:1.25rem">30 questions tirées au hasard de 3 chapitres. <strong style="color:var(--orange)">Une seule tentative</strong>, le score est définitif. 🎁 30/30 du premier coup = +3 crédits.</p>
         <div class="field">
           <label>Matière</label>
           <select id="eval-matiere-select" onchange="onEvalMatiere(this.value)">
@@ -4293,6 +4293,7 @@ async function subscribePlan(plan) {
       current: 0,
       answers: {},
       matiere: evalMatiere,
+      quizIds: chosen.flatMap(c => c.quizzes.map(qz => qz.id)),
       chapKey,
       titre: 'Éval — ' + chosen.map(c => c.titre).join(', ').slice(0, 60)
     };
@@ -4357,12 +4358,20 @@ async function subscribePlan(plan) {
     });
     const pct = Math.round(score / total * 100);
 
-    // Enregistrement serveur (non-rejouable)
+    // Enregistrement serveur (non-rejouable) : le serveur recalcule la note et donne 3 crédits pour 30/30 du premier coup
+    let evalReward = 0;
     try {
-      await api('POST', '/api/study/eval', {
+      const r = await api('POST', '/api/study/eval', {
         titre: activeEval.titre, matiere: activeEval.matiere,
-        chapters: activeEval.chapKey, score, total
+        chapters: activeEval.chapKey, score, total,
+        quiz_ids: activeEval.quizIds, reponses: recap.map(x => ({ q: x.q, r: x.chosen }))
       });
+      evalReward = r.reward || 0;
+      if (evalReward > 0) {
+        currentUser.credits = r.creditsLeft;
+        creditLog.unshift({ type: 'credit', amount: evalReward, description: 'Évaluation 30/30 du premier coup', date: new Date().toISOString() });
+        refreshUI();
+      }
     } catch(e) { /* on affiche le résultat même si la sauvegarde échoue */ }
 
     // Niveau estimé automatiquement à partir du score
@@ -4382,11 +4391,7 @@ async function subscribePlan(plan) {
 
     // Barème dynamique (affichage) : plus le score est haut, moins ça coûte / plus ça rapporte
     const delta = evalCreditDelta(pct);
-    const deltaTxt = delta > 0
-      ? `ça te <strong style="color:#10B981">rapporte +${delta} crédits</strong> 🎁`
-      : (delta < 0
-          ? `ça coûte <strong style="color:#EF4444">${-delta} crédits</strong>`
-          : 'c\'est gratuit');
+    const deltaTxt = delta < 0 ? `ça coûte <strong style="color:#EF4444">${-delta} crédits</strong>` : 'c\'est gratuit';
 
     const el = document.getElementById('eval-content');
     el.innerHTML = `
@@ -4395,6 +4400,7 @@ async function subscribePlan(plan) {
         <div class="quiz-score-big">${score}/${total}</div>
         <div class="quiz-score-pct">${pct}% · Niveau : ${niveau}</div>
         <div class="quiz-score-phrase">Évaluation terminée — elle ne peut pas être refaite.</div>
+        ${evalReward > 0 ? `<div class="quiz-score-phrase" style="color:#10B981;font-weight:700">🎁 +${evalReward} crédits pour ton sans-faute !</div>` : ''}
       </div>
       <div class="gen-card" style="margin-top:1.5rem">
         <h2>✏️ 2 exercices type bac</h2>
@@ -4436,11 +4442,7 @@ async function subscribePlan(plan) {
     if (pct <= 29) return -5;
     if (pct <= 39) return -3;
     if (pct <= 49) return -1;
-    if (pct <= 59) return 1;
-    if (pct <= 69) return 3;
-    if (pct <= 79) return 5;
-    if (pct <= 89) return 7;
-    return 9;
+    return 0;   // les exercices ne rapportent plus de crédits (seul le 30/30 du QCM en donne)
   }
 
   // Génère les 2 exercices type bac (appel serveur, crédits gérés côté serveur)
@@ -4462,7 +4464,7 @@ async function subscribePlan(plan) {
 
   function renderEvalExercises(exos, delta) {
     const el = document.getElementById('eval-content');
-    const deltaTxt = delta > 0 ? ` (+${delta} crédits gagnés 🎁)` : (delta < 0 ? ` (${delta} crédits)` : '');
+    const deltaTxt = delta < 0 ? ` (${delta} crédits)` : '';
     el.innerHTML = `
       <div class="quiz-final" style="display:block">
         <div class="quiz-medal">✏️</div>
