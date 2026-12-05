@@ -1584,7 +1584,8 @@
       </div>
       <div class="plans-grid" id="plans-grid"></div>
       <div id="manage-sub-row" class="web-only" style="display:none;margin-bottom:2rem;text-align:center">
-        <button class="plan-action-btn outline" style="max-width:320px;margin:0 auto" onclick="openPortal()">⚙️ Gérer / résilier mon abonnement</button>
+        <button class="plan-action-btn outline" style="max-width:320px;margin:0 auto" onclick="openPortal()">⚙️ Gérer mon abonnement</button>
+        <button class="plan-action-btn outline" style="max-width:320px;margin:.6rem auto 0;border-color:#EF4444;color:#EF4444" onclick="openPortal(true)">Résilier mon abonnement</button>
       </div>
       <h2 style="font-family:'Figtree',sans-serif;font-weight:700;color:var(--text);margin-bottom:1.25rem;font-size:1.1rem">Comparaison complète</h2>
       <div class="compare-wrap">
@@ -1824,6 +1825,7 @@
       initFicheThemePicker();
       montrerCadeaux();
       montrerEssaiPro();
+      if (params.get('portail') === '1') { window.history.replaceState({}, '', 'dashboard.html'); montrerResiliation(); }
       // Ouverture directe d'un onglet depuis le menu partagé (?p=study, ?p=credits, …)
       const wantPage = params.get('p');
       if (wantPage) {
@@ -2359,10 +2361,10 @@ async function subscribePlan(plan, essai = false) {
     } catch(e) { showToast('Erreur : ' + e.message, 'error'); }
   }
 
-  async function openPortal() {
+  async function openPortal(resilier = false) {
     if (window.LP_NATIF) return;
     try {
-      const data = await api('POST', '/api/stripe/portal');
+      const data = await api('POST', '/api/stripe/portal', { resilier });
       window.location.href = data.url;
     } catch(e) { showToast('Erreur : ' + e.message, 'error'); }
   }
@@ -3439,6 +3441,28 @@ async function subscribePlan(plan, essai = false) {
     document.body.appendChild(ov);
     ov.querySelector('#essai-go').focus();
     launchConfetti(); setTimeout(launchConfetti, 900);
+  }
+
+  // Retour du portail Stripe : si l'abonnement vient d'être résilié, on le confirme avec la date de fin
+  async function montrerResiliation() {
+    let a = null;
+    try { a = (await api('GET', '/api/stripe/abonnement')).abonnement; } catch (e) { return; }
+    if (!a || !a.resilie) return;
+    const nom = (PLANS[a.plan] || {}).name || 'Pro';
+    const date = a.fin ? new Date(a.fin + 'T12:00:00').toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' }) : '';
+    const detail = a.essai
+      ? `Ta période d'essai prendra fin le <b>${date}</b>. Tu gardes le ${nom} jusque-là, et tu ne seras pas prélevé.`
+      : (date ? `Tu gardes ton abonnement ${nom} jusqu'au <b>${date}</b>. Aucun nouveau prélèvement ne sera fait.` : 'Aucun nouveau prélèvement ne sera fait.');
+    const ov = document.createElement('div');
+    ov.className = 'cadeau-ov';
+    ov.innerHTML = '<div class="cadeau-box" role="dialog" aria-modal="true" aria-labelledby="resil-t"><div class="cadeau-ic" style="animation:none">✅</div>'
+      + '<h2 id="resil-t">Ton abonnement a bien été résilié</h2><p class="cadeau-mot" style="font-style:normal">' + detail + '</p>'
+      + '<p class="cadeau-sign">Tu peux te réabonner quand tu veux depuis l\'onglet Abonnement.</p><button class="cadeau-btn">OK</button></div>';
+    const fermer = () => ov.remove();
+    ov.querySelector('.cadeau-btn').onclick = fermer;
+    ov.onclick = e => { if (e.target === ov) fermer(); };
+    document.body.appendChild(ov);
+    ov.querySelector('.cadeau-btn').focus();
   }
 
   // Pluie de confettis (sans-faute)
