@@ -16,7 +16,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap" rel="stylesheet"/>
 <link rel="stylesheet" href="theme.css?v=202611303"/>
 <script src="theme.js?v=202611303"></script>
-<script src="cout-max.js?v=202612052"></script>
+<script src="cout-max.js?v=202612053"></script>
 <style>
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
 :root{--bg:#0F0D0A;--surface:#1A1612;--card:#231E17;--border:#3A2F22;--orange:#C2501A;--orange-glow:rgba(232,105,42,0.15);--text:#F5F0E8;--muted:#9A8A78;--green:#5CDB95;--red:#FF6B6B;--gold:#FFB400}
@@ -79,6 +79,12 @@ td input:focus{outline:none;border-color:#E8692A}
   </div>
 
   <div class="card">
+    <h2>Le mois d’un élève qui réussit tout, étape par étape</h2>
+    <div class="row" style="justify-content:flex-start;flex-wrap:wrap"><label for="sim-plan">Abonnement :</label> <select id="sim-plan" class="btn" style="padding:.4rem .6rem"></select></div>
+    <div id="sim"></div>
+  </div>
+
+  <div class="card">
     <h2>Par abonnement</h2>
     <table>
       <thead><tr><th>Abonnement</th><th>Prix / mois</th><th>Crédits / mois</th><th>Gains max</th><th>Quiz / mois</th><th>Coût max</th><th>Marge au pire</th></tr></thead>
@@ -116,7 +122,9 @@ const LIBELLES = {
   cout_quiz: ['Coût d\'une génération de quiz (fiche + quiz)', 'centimes $'], cout_autre: ['Coût d\'une génération à 1 crédit', 'centimes $'],
   cout_approfondir: ['Coût d\'un « Approfondir »', 'centimes $'], questions_quiz: ['Questions par quiz', ''],
   generations_max: ['Générations IA max / mois', ''], gain_quiz: ['Crédits gagnés par quiz parfait', ''],
-  gain_quete: ['Crédits de la quête du jour / mois', ''], dollar_euro: ['1 $ en €', ''], fixe_eleve: ['Serveur + emails par élève', '€']
+  gain_quete: ['Crédits de la quête du jour / mois', ''], dollar_euro: ['1 $ en €', ''], fixe_eleve: ['Serveur + emails par élève', '€'],
+  cout_eval: ['Coût d’une évaluation (exercices + correction photo)', 'centimes $'], credits_quiz: ['Crédits d’un quiz (mode « tout »)', ''],
+  gain_eval: ['Crédits gagnés par évaluation 30/30', ''], eval_max: ['Évaluations max / mois', '']
 };
 let hyp = Object.assign({}, COUT_MAX_DEFAUTS, JSON.parse(localStorage.getItem('lp_cout_max_hyp') || '{}'));
 // Prix actuels du site (tarifs.html / dashboard) ; établissement : 1,80 € à 1,00 € selon la taille
@@ -129,7 +137,7 @@ let PLANS = [
 ];
 
 function ligneCout(c) {
-  return `<span class="why">${c.quiz} quiz · ${c.autres} autres générations · ${c.approfondir} « Approfondir »</span>`;
+  return `<span class="why">${c.quiz} quiz · ${c.evals} évaluations · ${c.autres} autres générations · ${c.approfondir} « Approfondir »</span>`;
 }
 function afficherPlans() {
   const lignes = PLANS.map((p, i) => {
@@ -147,7 +155,7 @@ function afficherPlans() {
   const pro = coutMaxEleve(PLANS[3], hyp);
   document.getElementById('alerte').innerHTML = pro.coutApprofondir > pro.total / 2
     ? `<div class="alert">⚠️ <b>« Approfondir » est le plus gros coût au pire cas</b> : il est gratuit et appelle l'IA jusqu'à ${hyp.questions_quiz} fois par quiz. Pour le limiter : un nombre d'« Approfondir » par mois, ou le faire payer 1 crédit.</div>` : '';
-  afficherEtabs(); afficherDemandes(); etiqueter();
+  afficherEtabs(); afficherDemandes(); afficherSimulation(); etiqueter();
 }
 
 // Chaque demande qui appelle l'IA. max = pire cas en centimes de $, calculé sur le plafond de réponse de l'IA
@@ -171,6 +179,39 @@ const DEMANDES = [
   { k: 'creation_comptes', n: 'Création de comptes depuis une liste (établissement)', cr: 0, max: 13 },
 ];
 let MESURES = {};
+// Simulation détaillée d'un mois pour l'abonnement choisi
+function afficherSimulation() {
+  const sel = document.getElementById('sim-plan');
+  const choix = [...PLANS.map((p, i) => ({ v: 'p' + i, n: p.n, r: p, gen: p.generations_max })),
+                 ...ETABS.map((e, i) => ({ v: 'e' + i, n: '🏫 ' + e.nom, r: e.reglages }))];
+  const avant = sel.value || 'p0';
+  sel.innerHTML = choix.map(c => `<option value="${c.v}">${esc(c.n)}</option>`).join('');
+  sel.value = choix.some(c => c.v === avant) ? avant : 'p0';
+  sel.onchange = afficherSimulation;
+  const c0 = choix.find(c => c.v === sel.value), h = c0.gen ? { ...hyp, generations_max: Math.min(hyp.generations_max, c0.gen) } : hyp;
+  const r = c0.r, c = coutMaxEleve(r, h);
+  const cap = r.gains_max_mois === '' || r.gains_max_mois == null ? 'sans plafond' : r.gains_max_mois + ' max';
+  const BLOQUE = { quiz_mois: `sa limite de <b>${r.quiz_mois} quiz par mois</b>`, generations: `sa limite de <b>${h.generations_max} générations IA par mois</b>`, credits: '<b>le manque de crédits</b>' };
+  const ligne = e => e.t === 'quiz' ? `📝 Quiz n°${e.n} : −${e.cout} crédits, sans-faute ${e.gain ? '+' + e.gain : '(plafond de gains atteint : +0)'} → <b>${e.reste}</b> crédits`
+    : e.t === 'eval' ? `🎯 Évaluation n°${e.n} (30/30) : ${e.gain ? '+' + e.gain : '+0 (plafond atteint)'} → <b>${e.reste}</b> crédits`
+    : e.t === 'quete' ? `⭐ Quête${e.fin ? 's restantes' : ' du jour'} : +${e.gain} → <b>${e.reste}</b> crédits`
+    : `📄 ${e.n} fiches / lettres à 1 crédit → <b>${e.reste}</b> crédits`;
+  document.getElementById('sim').innerHTML = `
+    <div class="sub" style="margin:.5rem 0 .7rem;line-height:1.6">
+      Il commence le mois avec <b>${r.credits_mois} crédits</b> (gains ${cap}). En réussissant tout et en réutilisant chaque crédit gagné,
+      il fait <b>${c.quiz} quiz</b>, <b>${c.evals} évaluations</b> et <b>${c.autres} fiches</b>, puis il est bloqué par ${BLOQUE[c.bloque]}.<br>
+      Crédits gagnés : <b>${c.creditsGagnes}</b> (quiz ${c.parSource.quiz} · évaluations ${c.parSource.eval} · quête ${c.parSource.quete})${c.creditsRestants ? ` · il lui reste ${c.creditsRestants} crédits inutilisables` : ''}.
+    </div>
+    <table><thead><tr><th>Ce qu’il fait</th><th>Combien</th><th>Te coûte</th></tr></thead><tbody>
+      <tr><td>Quiz (fiche + résumé + quiz)</td><td>${c.quiz}</td><td>${eur(c.coutQuiz)}</td></tr>
+      <tr><td>« Approfondir » sur chaque question</td><td>${c.approfondir}</td><td>${eur(c.coutApprofondir)}</td></tr>
+      <tr><td>Évaluations (exercices + correction photo)</td><td>${c.evals}</td><td>${eur(c.coutEval)}</td></tr>
+      <tr><td>Fiches / lettres avec les crédits restants</td><td>${c.autres}</td><td>${eur(c.coutAutres)}</td></tr>
+      <tr><td><b>Total du mois (serveur compris)</b></td><td></td><td><b>${eur(c.total)}</b></td></tr>
+    </tbody></table>
+    <details style="margin-top:.6rem"><summary>Voir les ${c.etapes.length} étapes du mois</summary>
+      <ol style="margin:.5rem 0 0 1.2rem;font-size:.84rem;line-height:1.7">${c.etapes.map(e => `<li>${ligne(e)}</li>`).join('')}</ol></details>`;
+}
 function afficherDemandes() {
   const pro = PLANS[3], prixCredit = pro.prix && pro.credits_mois ? pro.prix / pro.credits_mois : 0;
   const ce = cents => cents / 100 * hyp.dollar_euro;
@@ -229,11 +270,11 @@ async function charger() {
       return { ...e, reglages: reg, prixEleve: actif ? mensuel / e.nb_eleves : 0 };
     }));
   } catch (err) { document.getElementById('etabs').textContent = 'Impossible de charger les établissements : ' + err.message; return; }
-  afficherEtabs(); afficherDemandes(); etiqueter();
+  afficherEtabs(); afficherDemandes(); afficherSimulation(); etiqueter();
 }
 afficherHyp();
 charger();
 </script>
-<script src="admin-tabs.js?v=202612052"></script>
+<script src="admin-tabs.js?v=202612053"></script>
 </body>
 </html>

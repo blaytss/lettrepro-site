@@ -31,6 +31,8 @@ nav{display:flex;align-items:center;justify-content:space-between;padding:1rem 2
 .page-header p{color:var(--muted);font-size:.9rem;max-width:75ch}
 .grid{display:grid;grid-template-columns:1fr 1.05fr;gap:1.25rem;align-items:start}
 @media(max-width:900px){.grid{grid-template-columns:1fr}.wrap{padding:1.1rem}nav{padding:.8rem 1.1rem}}
+.grid>*{min-width:0}
+@media(max-width:480px){.row{flex-wrap:wrap}.plan{grid-template-columns:1fr 1fr}.plan .pn{grid-column:1/-1}.f input{width:64px}.card h2{flex-wrap:wrap}}
 .card{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:1.1rem 1.25rem;margin-bottom:1rem}
 .card h2{font-size:.78rem;font-weight:800;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);margin-bottom:.7rem;display:flex;align-items:center;gap:.5rem}
 .card h2 .r{margin-left:auto;text-transform:none;letter-spacing:0;font-weight:600}
@@ -345,6 +347,6 @@ $('reset').onclick = () => remplir(DEFAUTS);
 let sauve = {}; try { sauve = JSON.parse(localStorage.getItem('lp_benefices') || '{}'); } catch (_) {}
 remplir({ ...DEFAUTS, ...sauve });
 </script>
-<script src="admin-tabs.js?v=202612052"></script>
+<script src="admin-tabs.js?v=202612053"></script>
 </body>
 </html>

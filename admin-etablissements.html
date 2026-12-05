@@ -17,7 +17,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap" rel="stylesheet"/>
 <link rel="stylesheet" href="theme.css?v=202611303"/>
 <script src="theme.js?v=202611303"></script>
-<script src="cout-max.js?v=202612052"></script>
+<script src="cout-max.js?v=202612053"></script>
 <style>
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
 :root{--bg:#0F0D0A;--surface:#1A1612;--card:#231E17;--border:#3A2F22;--orange: #C2501A;--orange-glow:rgba(232,105,42,0.15);--text:#F5F0E8;--muted:#9A8A78;--green:#5CDB95;--red:#FF6B6B;--gold:#FFB400;--blue:#5B9BD5}
@@ -182,7 +182,7 @@ input:focus{outline:none;border-color:var(--orange)}
     const prix = paie ? e.abo_montant_cents / 100 / (e.abo_frequence === 'annuel' ? 12 : 1) / e.nb_eleves : 0;
     const f = n => n.toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €';
     const m = prix - c.total;
-    el.innerHTML = `💸 <b>Coût max d'un élève : ${f(c.total)} / mois</b> <span style="color:var(--muted)">(${c.quiz} quiz, ${c.autres} autres générations, ${c.approfondir} « Approfondir » dont ${f(c.coutApprofondir)})</span>`
+    el.innerHTML = `💸 <b>Coût max d'un élève : ${f(c.total)} / mois</b> <span style="color:var(--muted)">(${c.quiz} quiz, ${c.evals} évaluations, ${c.autres} autres générations, ${c.approfondir} « Approfondir » dont ${f(c.coutApprofondir)})</span>`
       + (paie ? `<br>L'établissement paie <b>${f(prix)}</b> par élève et par mois → marge au pire : <b style="color:${m >= 0 ? 'var(--green)' : 'var(--red)'}">${f(m)}</b> par élève, ${f(m * e.nb_eleves)} pour tout l'établissement.`
               : `<br><span style="color:var(--muted)">L'établissement ne paie pas encore : chaque élève peut te coûter jusqu'à ${f(c.total)} par mois.</span>`);
   }
@@ -259,6 +259,6 @@ input:focus{outline:none;border-color:var(--orange)}
   loadLots();
   loadList();
 </script>
-<script src="admin-tabs.js?v=202612052"></script>
+<script src="admin-tabs.js?v=202612053"></script>
 </body>
 </html>
