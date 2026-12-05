@@ -507,6 +507,15 @@
     @keyframes cadeauPop { from { transform: scale(.6); opacity: 0; } }
     @keyframes cadeauWiggle { 0%,100% { transform: rotate(0); } 25% { transform: rotate(-14deg) scale(1.1); } 75% { transform: rotate(14deg) scale(1.1); } }
     @media (prefers-reduced-motion: reduce) { .cadeau-ov, .cadeau-box, .cadeau-ic { animation: none; } }
+    .essai-box { position: relative; overflow: hidden; border: 2px solid transparent; background: linear-gradient(var(--surface), var(--surface)) padding-box, linear-gradient(135deg, #E8692A, #C084FC, #60A5FA, #E8692A) border-box; background-size: 100% 100%, 300% 300%; animation: cadeauPop .45s cubic-bezier(.2,1.4,.4,1), essaiBord 4s linear infinite; }
+    .essai-ruban { display: inline-block; background: linear-gradient(90deg, #E8692A, #C084FC); color: #fff; font-weight: 800; font-size: .78rem; letter-spacing: .12em; padding: .35rem .9rem; border-radius: 999px; margin-bottom: .9rem; position: relative; overflow: hidden; }
+    .essai-ruban::after { content: ''; position: absolute; inset: 0; background: linear-gradient(100deg, transparent 30%, rgba(255,255,255,.6) 50%, transparent 70%); transform: translateX(-100%); animation: essaiBrille 2.4s ease-in-out infinite; }
+    .essai-liste { text-align: left; list-style: none; margin: .9rem auto .2rem; max-width: 300px; font-size: .92rem; line-height: 1.9; }
+    .essai-note { font-size: .78rem; color: var(--muted); line-height: 1.5; margin-top: .9rem; }
+    .essai-plus-tard { margin-top: .5rem; background: none; border: none; color: var(--muted); font: inherit; font-size: .88rem; cursor: pointer; text-decoration: underline; }
+    @keyframes essaiBord { to { background-position: 0 0, 300% 0; } }
+    @keyframes essaiBrille { 60%, 100% { transform: translateX(100%); } }
+    @media (prefers-reduced-motion: reduce) { .essai-box, .essai-ruban::after { animation: none; } }
     .confetti-piece { position: fixed; top: -14px; width: 8px; height: 14px; border-radius: 2px; z-index: 500; pointer-events: none; animation: confettiFall linear forwards; }
     .quiz-fade { animation: quizFade 0.3s ease; }
     @media (prefers-reduced-motion: reduce) {
@@ -1794,7 +1803,8 @@
       window.history.replaceState({}, '', 'dashboard.html');
     }
     if (params.get('sub') === 'success') {
-      showToast(`⚡ Abonnement ${params.get('plan') || ''} activé !`, 'success');
+      if (params.get('essai') === '1') { showToast('🎁 Essai Pro activé : profite de tout pendant 14 jours !', 'success'); setTimeout(launchConfetti, 600); }
+      else showToast(`⚡ Abonnement ${params.get('plan') || ''} activé !`, 'success');
       window.history.replaceState({}, '', 'dashboard.html');
     }
     try {
@@ -1813,6 +1823,7 @@
       refreshUI();
       initFicheThemePicker();
       montrerCadeaux();
+      montrerEssaiPro();
       // Ouverture directe d'un onglet depuis le menu partagé (?p=study, ?p=credits, …)
       const wantPage = params.get('p');
       if (wantPage) {
@@ -2294,9 +2305,9 @@
   function renderAbonnement() {
     const userPlan = currentUser.plan || 'free';
     const planDefs = [
-      { key:'pro',     price:'10,99€', period:'/mois · sans engagement', visio:20, features:['70 crédits / mois','Toutes les langues','Mise en page libre du CV ✓','Planning : 12 couleurs','Espace illimité ✓','Support prioritaire ✓'] },
-      { key:'premium', price:'6,99€', period:'/mois · sans engagement', visio:8, features:['30 crédits / mois','8 langues','Mise en page libre du CV ✓','Planning : 6 couleurs','Espace : 150 éléments','off:Espace illimité'] },
-      { key:'starter', price:'3,99€', period:'/mois · sans engagement', visio:4,  features:['15 crédits / mois','5 langues','Correction de lettre ✓','Planning : 6 couleurs','Espace : 60 éléments','off:Mise en page libre du CV'] },
+      { key:'pro',     price:'25€', period:'/mois · sans engagement', visio:20, features:['70 crédits / mois','Toutes les langues','Mise en page libre du CV ✓','Planning : 12 couleurs','Espace illimité ✓','Support prioritaire ✓'] },
+      { key:'premium', price:'15€', period:'/mois · sans engagement', visio:8, features:['30 crédits / mois','8 langues','Mise en page libre du CV ✓','Planning : 6 couleurs','Espace : 150 éléments','off:Espace illimité'] },
+      { key:'starter', price:'10€', period:'/mois · sans engagement', visio:4,  features:['15 crédits / mois','5 langues','Correction de lettre ✓','Planning : 6 couleurs','Espace : 60 éléments','off:Mise en page libre du CV'] },
       { key:'free',    price:'0€', period:'Pour toujours',           visio:0,  features:['5 crédits / mois','Français uniquement','Lettre, CV, fiches, quiz','Espace : 15 éléments','off:Correction de lettre','off:Couleurs du planning'] }
     ];
     document.getElementById('plans-grid').innerHTML = planDefs.map(p => {
@@ -2310,7 +2321,9 @@
         ? `<button class="plan-action-btn active-plan" disabled>✓ Plan actuel</button>`
         : p.key === 'free'
           ? `<button class="plan-action-btn outline" onclick="downgradePlan('free')">Repasser en Gratuit</button>`
-          : `<button class="plan-action-btn filled web-only" onclick="subscribePlan('${p.key}')">Passer ${plan.name}</button>`;
+          : (p.key === 'pro' && currentUser.essai_pro && currentUser.essai_pro.dispo)
+            ? `<button class="plan-action-btn filled web-only" onclick="subscribePlan('pro', true)">🎁 Essai gratuit ${currentUser.essai_pro.jours} jours</button>`
+            : `<button class="plan-action-btn filled web-only" onclick="subscribePlan('${p.key}')">Passer ${plan.name}</button>`;
       const visioHTML = p.visio > 0
         ? `<div class="plan-card-credits" data-visio style="color:#3B82F6;background:rgba(59,130,246,0.1)">🎓 ${p.visio} crédits visio / mois</div>`
         : '';
@@ -2318,7 +2331,7 @@
         ${badge}
         <div class="plan-card-name">${plan.name}</div>
         <div class="plan-card-price web-only">${p.price}<sub>${p.key!=='free'?'/mois':''}</sub></div>
-        <div class="plan-card-period web-only">${p.period}</div>
+        <div class="plan-card-period web-only">${isCurrent && currentUser.subscription_status === 'trialing' ? '🎁 Essai gratuit en cours · annule avant la fin pour ne rien payer' : p.period}</div>
         <div class="plan-card-credits">💳 ${plan.monthlyCredits} crédits / mois</div>
         ${visioHTML}
         <ul class="plan-card-features">${featuresHTML}</ul>
@@ -2338,10 +2351,10 @@
       showToast('Plan mis à jour', 'success');
     } catch(e) { showToast('Erreur : ' + e.message, 'error'); }
   }
-async function subscribePlan(plan) {
+async function subscribePlan(plan, essai = false) {
     if (window.LP_NATIF) return;
     try {
-      const data = await api('POST', '/api/stripe/create-subscription', { plan });
+      const data = await api('POST', '/api/stripe/create-subscription', { plan, essai });
       window.location.href = data.url;
     } catch(e) { showToast('Erreur : ' + e.message, 'error'); }
   }
@@ -3398,6 +3411,33 @@ async function subscribePlan(plan) {
     ov.onclick = e => { if (e.target === ov) fermer(); };
     document.body.appendChild(ov);
     ov.querySelector('.cadeau-btn').focus();
+    launchConfetti(); setTimeout(launchConfetti, 900);
+  }
+
+  // Cadeau de bienvenue : essai gratuit du Pro (une fois, aux nouveaux comptes ; reste dispo sur la carte Pro)
+  function montrerEssaiPro() {
+    const e = currentUser && currentUser.essai_pro, cle = 'lp_essai_pro_vu_' + (currentUser && currentUser.id);
+    if (window.LP_NATIF || !e || !e.dispo || localStorage.getItem(cle)) return;
+    if (document.querySelector('.cadeau-ov')) { setTimeout(montrerEssaiPro, 1000); return; }   // après le cadeau de l'admin
+    const prix = (e.prix_cents / 100).toLocaleString('fr-FR', { minimumFractionDigits: e.prix_cents % 100 ? 2 : 0 });
+    const fin = new Date(Date.now() + e.jours * 864e5).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' });
+    const ov = document.createElement('div');
+    ov.className = 'cadeau-ov';
+    ov.innerHTML = '<div class="cadeau-box essai-box" role="dialog" aria-modal="true" aria-labelledby="essai-t">'
+      + '<div class="cadeau-ic">🎁</div><div class="essai-ruban">ESSAI GRATUIT</div>'
+      + '<h2 id="essai-t">Bienvenue' + (currentUser.prenom ? ', ' + escapeHtml(currentUser.prenom) : '') + '&nbsp;!</h2>'
+      + '<p class="cadeau-titre">' + (e.jours === 14 ? '2 semaines' : e.jours + ' jours') + ' de Pro offertes</p>'
+      + '<ul class="essai-liste"><li>⚡ ' + PLANS.pro.monthlyCredits + ' crédits pour tes fiches, quiz et lettres</li><li>🌍 Toutes les langues</li><li>📚 Espace illimité</li><li>⭐ Support prioritaire</li></ul>'
+      + '<button class="cadeau-btn" id="essai-go">Récupérer mon cadeau 🎉</button>'
+      + '<button class="essai-plus-tard" id="essai-non">Plus tard</button>'
+      + '<p class="essai-note">0 € aujourd\'hui. Ta carte bancaire est demandée pour activer l\'essai. Sans annulation avant le ' + fin
+      + ', le Pro continue à ' + prix + ' € par mois. On te prévient par email 3 jours avant, et tu peux annuler à tout moment.</p></div>';
+    const fermer = () => { ov.remove(); localStorage.setItem(cle, '1'); };
+    ov.querySelector('#essai-non').onclick = fermer;
+    ov.onclick = ev => { if (ev.target === ov) fermer(); };
+    ov.querySelector('#essai-go').onclick = ev => { ev.target.disabled = true; ev.target.textContent = 'Ouverture du paiement sécurisé…'; localStorage.setItem(cle, '1'); subscribePlan('pro', true).finally(() => { ev.target.disabled = false; ev.target.textContent = 'Récupérer mon cadeau 🎉'; }); };
+    document.body.appendChild(ov);
+    ov.querySelector('#essai-go').focus();
     launchConfetti(); setTimeout(launchConfetti, 900);
   }
 

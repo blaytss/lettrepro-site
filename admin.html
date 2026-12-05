@@ -180,7 +180,7 @@
     <div class="stat-card">
       <div class="label">💶 Revenu mensuel estimé</div>
       <div class="value" id="s-mrr" style="color:var(--green)">—</div>
-      <div class="sub">Starter ×3,99€ + Premium ×6,99€</div>
+      <div class="sub">Starter ×10€ + Premium ×15€ + Pro ×25€</div>
     </div>
   </div>
 
@@ -194,13 +194,13 @@
       <div class="pbar"><div class="pbar-fill" id="p-free-bar" style="background:var(--muted);width:0%"></div></div>
     </div>
     <div class="plan-box">
-      <div class="pname" style="color:var(--orange)">Starter — 3,99€</div>
+      <div class="pname" style="color:var(--orange)">Starter — 10€</div>
       <div class="pcount" id="p-starter" style="color:var(--orange)">—</div>
       <div class="pcredits" id="p-starter-cr">— crédits cumulés</div>
       <div class="pbar"><div class="pbar-fill" id="p-starter-bar" style="background:var(--orange);width:0%"></div></div>
     </div>
     <div class="plan-box">
-      <div class="pname" style="color:var(--gold)">Premium — 6,99€</div>
+      <div class="pname" style="color:var(--gold)">Premium — 15€</div>
       <div class="pcount" id="p-premium" style="color:var(--gold)">—</div>
       <div class="pcredits" id="p-premium-cr">— crédits cumulés</div>
       <div class="pbar"><div class="pbar-fill" id="p-premium-bar" style="background:var(--gold);width:0%"></div></div>
@@ -372,7 +372,7 @@
 
       const pro     = (bp.pro     || {}).users || 0;
       const paid = starter + premium + pro;
-      const mrr  = Math.round(starter * 3.99 + premium * 6.99 + pro * 10.99);
+      const mrr  = Math.round(starter * 10 + premium * 15 + pro * 25);
 
       // Cartes principales
       document.getElementById('s-total').textContent = num(d.total);
