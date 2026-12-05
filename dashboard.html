@@ -1537,6 +1537,15 @@
         </button>
       </div>
 
+      <!-- DOUBLE AUTHENTIFICATION PAR EMAIL -->
+      <div style="margin-top:1rem;background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:1.75rem;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:1rem;">
+        <div>
+          <p style="font-weight:600;color:var(--text);margin-bottom:0.25rem">Double authentification <span id="etat-2fa" style="font-weight:500;color:var(--muted)"></span></p>
+          <p style="color:var(--muted);font-size:0.82rem;margin:0">À chaque connexion, en plus du mot de passe, un code à 6 chiffres est envoyé à ton adresse email. Même si quelqu'un trouve ton mot de passe, il ne peut pas entrer.</p>
+        </div>
+        <button id="btn-2fa" onclick="basculer2FA()" style="background:transparent;border:1px solid var(--border);color:var(--text);border-radius:9px;padding:0.65rem 1.5rem;font-size:0.88rem;font-weight:600;font-family:'Figtree',sans-serif;cursor:pointer">Activer</button>
+      </div>
+
       <!-- DÉCONNEXION DE TOUS LES APPAREILS -->
       <div style="margin-top:1rem;background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:1.75rem;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:1rem;">
         <div>
@@ -1821,6 +1830,7 @@
   function getCredits() { return currentUser.credits || 0; }
 
   function refreshUI() {
+    try { maj2FA(); } catch (_) {}
     if (!currentUser) return;
     const plan    = getPlan();
     const credits = getCredits();
@@ -4714,6 +4724,26 @@ async function subscribePlan(plan) {
       msg.className = 'msg error'; msg.textContent = 'Erreur : ' + e.message;
     }
     btn.disabled = false;
+  }
+
+  function maj2FA() {
+    const on = !!(currentUser && currentUser.twofa_email);
+    const b = document.getElementById('btn-2fa'), e = document.getElementById('etat-2fa');
+    if (b) b.textContent = on ? 'Désactiver' : 'Activer';
+    if (e) e.textContent = on ? '· activée ✓' : '· désactivée';
+  }
+
+  // Activer comme désactiver demande un code reçu par email (un téléphone volé ne suffit pas à la couper)
+  async function basculer2FA() {
+    const activer = !(currentUser && currentUser.twofa_email);
+    try {
+      const { challenge } = await api('POST', '/api/account/2fa/code');
+      const code = prompt('Un code à 6 chiffres vient d’être envoyé à ' + currentUser.email + '. Tape-le pour ' + (activer ? 'activer' : 'désactiver') + ' la double authentification :');
+      if (!code) return;
+      const r = await api('POST', '/api/account/2fa', { challenge, code: code.trim(), activer });
+      currentUser.twofa_email = r.twofa_email; maj2FA();
+      showToast(activer ? '🔒 Double authentification activée' : 'Double authentification désactivée', 'success');
+    } catch (e) { showToast('Erreur : ' + e.message, 'error'); }
   }
 
   async function logoutAll() {

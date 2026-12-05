@@ -4,6 +4,43 @@
    Google : actif dès que GOOGLE_CLIENT_ID est défini côté serveur.
    Apple  : « Sign in with Apple » (redirection vers Apple, retour sur login.html avec un code).
    ══════════════════════════════════════════════════════════════ */
+/* Double authentification : après le mot de passe (ou Google / Apple), le serveur peut demander
+   le code à 6 chiffres envoyé par email. Utilisé par login.html et ce fichier. */
+window.demanderCode2FA = function (d, onToken) {
+  var API = window.API_BASE, defi = d.challenge;
+  var ov = document.createElement('div');
+  ov.style.cssText = 'position:fixed;inset:0;background:rgba(28,17,7,.55);display:flex;align-items:center;justify-content:center;z-index:9999;padding:1rem';
+  ov.innerHTML = '<form role="dialog" aria-modal="true" aria-labelledby="c2fa-t" style="background:var(--surface,#fff);color:var(--text,#22190F);border-radius:16px;max-width:380px;width:100%;padding:1.5rem;font-family:inherit">' +
+    '<h2 id="c2fa-t" style="font-size:1.2rem;font-weight:800;margin:0 0 .4rem">Code de connexion</h2>' +
+    '<p style="color:var(--muted,#76695A);font-size:.9rem;line-height:1.5;margin:0 0 1rem">On vient d’envoyer un code à 6 chiffres à <b class="c2fa-mail"></b>. Il est valable 10 minutes.</p>' +
+    '<label for="c2fa-code" style="font-size:.85rem;font-weight:600">Code reçu par email</label>' +
+    '<input id="c2fa-code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]*" style="width:100%;box-sizing:border-box;margin:.35rem 0 .6rem;padding:.75rem;font-size:1.4rem;letter-spacing:.4em;text-align:center;border:1px solid var(--border,#EADFD2);border-radius:10px">' +
+    '<div class="c2fa-err" role="alert" style="color:#C0392B;font-size:.85rem;min-height:1.2em;margin-bottom:.5rem"></div>' +
+    '<button type="submit" style="width:100%;padding:.75rem;border:0;border-radius:10px;background:#E8692A;color:#fff;font-weight:700;font-size:1rem;cursor:pointer">Valider</button>' +
+    '<div style="display:flex;justify-content:space-between;margin-top:.8rem;font-size:.85rem">' +
+    '<button type="button" class="c2fa-renv" style="background:none;border:0;color:#E8692A;font-weight:600;cursor:pointer;padding:0">Renvoyer un code</button>' +
+    '<button type="button" class="c2fa-ann" style="background:none;border:0;color:var(--muted,#76695A);cursor:pointer;padding:0">Annuler</button></div></form>';
+  document.body.appendChild(ov);
+  ov.querySelector('.c2fa-mail').textContent = d.email_masque || 'ton adresse email';
+  var champ = ov.querySelector('#c2fa-code'), err = ov.querySelector('.c2fa-err');
+  champ.focus();
+  ov.querySelector('.c2fa-ann').onclick = function () { ov.remove(); };
+  ov.querySelector('.c2fa-renv').onclick = function () {
+    fetch(API + '/api/login/2fa/renvoyer', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ challenge: defi }) })
+      .then(function (r) { return r.json(); })
+      .then(function (r) { if (r.challenge) { defi = r.challenge; err.style.color = '#1E8449'; err.textContent = 'Nouveau code envoyé.'; } else { err.style.color = '#C0392B'; err.textContent = r.error || 'Envoi impossible.'; } })
+      .catch(function () { err.textContent = 'Serveur injoignable.'; });
+  };
+  ov.querySelector('form').onsubmit = function (e) {
+    e.preventDefault();
+    err.style.color = '#C0392B'; err.textContent = '';
+    fetch(API + '/api/login/2fa', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ challenge: defi, code: champ.value.trim() }) })
+      .then(function (r) { return r.json(); })
+      .then(function (r) { if (r.token) { ov.remove(); onToken(r.token, r); } else { err.textContent = r.error || 'Code incorrect.'; champ.select(); } })
+      .catch(function () { err.textContent = 'Serveur injoignable.'; });
+  };
+};
+
 (function () {
   var API = window.API_BASE;
   var box = document.getElementById('social-auth');
@@ -59,7 +96,7 @@
             method: 'POST', headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ access_token: resp.access_token, ref: (window.getRefCode ? window.getRefCode() : '') })
           }).then(function (r) { return r.json(); }).then(function (d) {
-            if (d.token) success(d.token); else alert(d.error || 'Échec de la connexion Google');
+            if (d.token) success(d.token); else if (d.twofa_required) window.demanderCode2FA(d, success); else alert(d.error || 'Échec de la connexion Google');
           }).catch(function () { alert('Serveur injoignable.'); });
         }
       });
@@ -94,7 +131,7 @@
         method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ code: appleCode })
       }).then(function (r) { return r.json(); }).then(function (d) {
-        if (d.token) success(d.token); else alert(d.error || 'Échec de la connexion Apple');
+        if (d.token) success(d.token); else if (d.twofa_required) window.demanderCode2FA(d, success); else alert(d.error || 'Échec de la connexion Apple');
       }).catch(function () { alert('Serveur injoignable.'); });
     }
   }
