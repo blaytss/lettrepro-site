@@ -17,6 +17,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap" rel="stylesheet"/>
 <link rel="stylesheet" href="theme.css?v=202611303"/>
 <script src="theme.js?v=202611303"></script>
+<script src="cout-max.js?v=202612052"></script>
 <style>
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
 :root{--bg:#0F0D0A;--surface:#1A1612;--card:#231E17;--border:#3A2F22;--orange: #C2501A;--orange-glow:rgba(232,105,42,0.15);--text:#F5F0E8;--muted:#9A8A78;--green:#5CDB95;--red:#FF6B6B;--gold:#FFB400;--blue:#5B9BD5}
@@ -142,18 +143,57 @@ input:focus{outline:none;border-color:var(--orange)}
     det.hidden = false; det.innerHTML = '<span class="loader"></span>';
     const e = ETABS.find(x => x.id === id);
     try {
-      const d = await apiJSON('GET', '/api/admin/etablissements/' + id);
+      const [d, reg] = await Promise.all([apiJSON('GET', '/api/admin/etablissements/' + id), apiJSON('GET', '/api/admin/etablissements/' + id + '/reglages')]);
+      REG[id] = reg;
       det.innerHTML = `<h4>Élèves</h4>
         <div class="cap"><span><b>${e.nb_eleves}</b> élève(s) dans les classes · maximum :</span>
           <input type="number" min="1" id="cap-${id}" value="${e.plafond_eleves || ''}" placeholder="sans limite"/>
           <button class="btn" onclick="savePlafond(${id})">Enregistrer</button></div>
         <div style="color:var(--muted);font-size:.78rem;margin-top:.3rem">Au-delà, l'établissement ne peut plus ajouter d'élèves dans ses classes. Vide = pas de limite.</div>
+        <h4>Réglages de l'abonnement</h4>
+        <div class="cap" style="flex-wrap:wrap;gap:.5rem 1rem">
+          ${[['credits_mois', 'Crédits / mois'], ['gains_max_mois', 'Crédits gagnables / mois'], ['quiz_mois', 'Quiz / mois']].map(([k, l]) =>
+            `<label style="display:flex;align-items:center;gap:.4rem;font-size:.85rem">${l} <input type="number" min="0" max="1000" id="reg-${k}-${id}" value="${reg.perso[k] ?? ''}" placeholder="${reg.defaut[k] ?? '∞'}" oninput="majCout(${id})"/></label>`).join('')}
+          <button class="btn" onclick="saveReglages(${id})">Enregistrer</button></div>
+        <div style="color:var(--muted);font-size:.78rem;margin-top:.3rem">Vide = valeur par défaut (affichée en gris). Les crédits du mois sont versés à chaque recharge mensuelle des élèves.</div>
+        <div id="cout-${id}" style="margin-top:.5rem;font-size:.88rem"></div>
         <h4>Hiérarchie</h4>
         ${d.roles.map(r => `<div class="role-b"><b>${r.est_proviseur ? '👑 ' : ''}${esc(r.est_proviseur ? "Chef d'établissement" : r.nom)}</b> <span style="color:var(--muted);font-size:.8rem">· ${r.membres.length}</span>
           <div class="ms">${r.membres.length ? r.membres.map(m => esc(m.prenom + ' ' + m.nom) + ' <span style="opacity:.7">(' + esc(m.email) + ')</span>').join('<br>') : 'Personne'}</div></div>`).join('')}
         <h4>Classes (${d.classes.length})</h4>
         ${d.classes.length ? d.classes.map(c => `<span class="chip" style="margin:0 .3rem .3rem 0">${esc(c.nom)}${c.niveau ? ' · ' + esc(c.niveau) : ''} — ${c.nb_eleves} élève(s), ${c.nb_profs} prof(s)</span>`).join('') : '<span style="color:var(--muted);font-size:.85rem">Aucune classe</span>'}`;
+      majCout(id);
     } catch (err) { det.innerHTML = '<p style="color:var(--red)">' + esc(err.message) + '</p>'; }
+  }
+  // Coût maximum d'un élève avec les réglages tapés (avant même d'enregistrer), comparé à ce que l'établissement paie par élève
+  const REG = {};
+  function lireReglages(id) {
+    const r = {};
+    for (const k of ['credits_mois', 'gains_max_mois', 'quiz_mois']) {
+      const v = document.getElementById('reg-' + k + '-' + id).value.trim();
+      r[k] = v === '' ? REG[id].defaut[k] : +v;
+    }
+    return r;
+  }
+  function majCout(id) {
+    const el = document.getElementById('cout-' + id); if (!el) return;
+    const e = ETABS.find(x => x.id === id), c = coutMaxEleve(lireReglages(id), JSON.parse(localStorage.getItem('lp_cout_max_hyp') || '{}'));
+    const paie = (e.abo_statut === 'actif' || e.abo_statut === 'impaye') && e.abo_montant_cents && e.nb_eleves;
+    const prix = paie ? e.abo_montant_cents / 100 / (e.abo_frequence === 'annuel' ? 12 : 1) / e.nb_eleves : 0;
+    const f = n => n.toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €';
+    const m = prix - c.total;
+    el.innerHTML = `💸 <b>Coût max d'un élève : ${f(c.total)} / mois</b> <span style="color:var(--muted)">(${c.quiz} quiz, ${c.autres} autres générations, ${c.approfondir} « Approfondir » dont ${f(c.coutApprofondir)})</span>`
+      + (paie ? `<br>L'établissement paie <b>${f(prix)}</b> par élève et par mois → marge au pire : <b style="color:${m >= 0 ? 'var(--green)' : 'var(--red)'}">${f(m)}</b> par élève, ${f(m * e.nb_eleves)} pour tout l'établissement.`
+              : `<br><span style="color:var(--muted)">L'établissement ne paie pas encore : chaque élève peut te coûter jusqu'à ${f(c.total)} par mois.</span>`);
+  }
+  async function saveReglages(id) {
+    const body = {};
+    for (const k of ['credits_mois', 'gains_max_mois', 'quiz_mois']) body[k] = document.getElementById('reg-' + k + '-' + id).value.trim();
+    try {
+      REG[id] = await apiJSON('PUT', '/api/admin/etablissements/' + id + '/reglages', body);
+      alert('✓ Réglages de l\'abonnement enregistrés');
+      majCout(id);
+    } catch (err) { alert(err.message); }
   }
   async function savePlafond(id) {
     const v = document.getElementById('cap-' + id).value.trim();
@@ -219,6 +259,6 @@ input:focus{outline:none;border-color:var(--orange)}
   loadLots();
   loadList();
 </script>
-<script src="admin-tabs.js?v=202612051"></script>
+<script src="admin-tabs.js?v=202612052"></script>
 </body>
 </html>

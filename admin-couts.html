@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<script src="config.js"></script>
+<script>
+  // Page réservée au super admin : rien ne s'affiche tant que le serveur ne l'a pas confirmé
+  document.documentElement.style.visibility = 'hidden';
+  if (!localStorage.getItem('lp_token')) { window.location.replace('index.html'); }
+  else fetch(window.API_BASE + '/api/admin/couts-ia', { headers: { 'Authorization': 'Bearer ' + localStorage.getItem('lp_token') } })
+    .then(r => { if (r.ok) document.documentElement.style.visibility = ''; else window.location.replace('index.html'); })
+    .catch(() => window.location.replace('index.html'));
+</script>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>LettrePro — Coût max d'un élève (Super Admin)</title>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap" rel="stylesheet"/>
+<link rel="stylesheet" href="theme.css?v=202611303"/>
+<script src="theme.js?v=202611303"></script>
+<script src="cout-max.js?v=202612052"></script>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{--bg:#0F0D0A;--surface:#1A1612;--card:#231E17;--border:#3A2F22;--orange:#C2501A;--orange-glow:rgba(232,105,42,0.15);--text:#F5F0E8;--muted:#9A8A78;--green:#5CDB95;--red:#FF6B6B;--gold:#FFB400}
+body{background:var(--bg);color:var(--text);font-family:'Figtree',sans-serif;min-height:100vh}
+nav{display:flex;align-items:center;justify-content:space-between;padding:1rem 2rem;border-bottom:1px solid var(--border);background:var(--surface);position:sticky;top:0;z-index:100;flex-wrap:wrap;gap:.75rem}
+.nav-logo{font-weight:800;font-size:1.2rem;color:var(--text);text-decoration:none}.nav-logo span{color:#E8692A}
+.nav-tag{font-size:.7rem;font-weight:700;text-transform:uppercase;letter-spacing:.06em;background:var(--orange-glow);border:1px solid rgba(232,105,42,.4);color:var(--orange);padding:.2rem .6rem;border-radius:999px;margin-left:.5rem}
+.back-link{color:var(--muted);text-decoration:none;font-size:.82rem}
+.wrap{max-width:1150px;margin:0 auto;padding:2rem}
+.page-header{margin-bottom:1.25rem}.page-header h1{font-weight:800;font-size:1.6rem;margin-bottom:.25rem}
+.page-header p{color:var(--muted);font-size:.9rem;max-width:80ch}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:1.1rem 1.25rem;margin-bottom:1rem;overflow-x:auto}
+.card h2{font-size:.78rem;font-weight:800;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);margin-bottom:.8rem}
+table{width:100%;border-collapse:collapse;font-size:.88rem;font-variant-numeric:tabular-nums}
+th,td{padding:.55rem .5rem;text-align:right;border-bottom:1px solid var(--border);white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+th{font-size:.72rem;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);font-weight:700}
+td input{width:64px;background:var(--card);border:1px solid var(--border);border-radius:7px;color:var(--text);font:inherit;font-weight:700;text-align:right;padding:.3rem .4rem}
+td input:focus{outline:none;border-color:#E8692A}
+.pos{color:var(--green);font-weight:800}.neg{color:var(--red);font-weight:800}
+.why{display:block;font-size:.72rem;color:var(--muted);font-weight:400}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:.3rem 1.2rem}
+.row{display:flex;align-items:center;justify-content:space-between;gap:.6rem;padding:.3rem 0;font-size:.86rem}
+.row input{width:72px;background:var(--card);border:1px solid var(--border);border-radius:8px;color:var(--text);font:inherit;font-weight:700;text-align:right;padding:.35rem .45rem}
+.alert{border-radius:11px;padding:.75rem .95rem;font-size:.86rem;line-height:1.5;margin-top:.8rem;border:1px solid var(--gold);background:var(--card)}
+.sub{color:var(--muted);font-size:.82rem}
+.btn{border:none;border-radius:9px;padding:.5rem .9rem;font-size:.82rem;font-weight:700;cursor:pointer;font-family:inherit;background:transparent;border:1px solid var(--border);color:var(--text)}
+@media(max-width:700px){.wrap{padding:1.1rem}nav{padding:.8rem 1.1rem}}
+</style>
+</head>
+<body>
+<nav>
+  <div><a href="admin.html" class="nav-logo">Lettre<span>Pro</span></a><span class="nav-tag">Super Admin</span></div>
+  <div><a href="admin.html" class="back-link">← Admin</a></div>
+</nav>
+<div class="wrap">
+  <div class="page-header">
+    <h1>Coût maximum d'un élève</h1>
+    <p>Ce que te coûte un élève par mois s'il utilise <b>absolument tout</b> : tous ses quiz du mois, tous ses crédits (y compris ceux qu'il gagne), et « Approfondir » sur chaque question. C'est le pire cas, pas la moyenne.</p>
+  </div>
+
+  <div class="card">
+    <h2>Par abonnement</h2>
+    <table>
+      <thead><tr><th>Abonnement</th><th>Prix / mois</th><th>Crédits / mois</th><th>Gains max</th><th>Quiz / mois</th><th>Coût max</th><th>Marge au pire</th></tr></thead>
+      <tbody id="plans"></tbody>
+    </table>
+    <div class="sub" style="margin-top:.6rem">« Gains max » vide = pas de plafond. Les cases modifiables ici servent à simuler ; pour changer vraiment un établissement, utilise l'onglet Établissements.</div>
+    <div id="alerte"></div>
+  </div>
+
+  <div class="card">
+    <h2>Par établissement (réglages réels)</h2>
+    <div id="etabs" class="sub">Chargement…</div>
+  </div>
+
+  <div class="card">
+    <h2>Hypothèses du pire cas</h2>
+    <div class="grid" id="hyp"></div>
+    <div class="sub" id="mesures" style="margin-top:.7rem"></div>
+    <div style="margin-top:.7rem"><button class="btn" type="button" id="reset">Remettre les valeurs par défaut</button></div>
+  </div>
+</div>
+
+<script>
+const H = { Authorization: 'Bearer ' + localStorage.getItem('lp_token') };
+const api = p => fetch(window.API_BASE + p, { headers: H }).then(r => r.ok ? r.json() : Promise.reject(new Error('Erreur ' + r.status)));
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const eur = n => (n < 0 ? '−' : '') + Math.abs(n).toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €';
+
+const LIBELLES = {
+  cout_quiz: ['Coût d\'une génération de quiz (fiche + quiz)', 'centimes $'], cout_autre: ['Coût d\'une génération à 1 crédit', 'centimes $'],
+  cout_approfondir: ['Coût d\'un « Approfondir »', 'centimes $'], questions_quiz: ['Questions par quiz', ''],
+  generations_max: ['Générations IA max / mois', ''], gain_quiz: ['Crédits gagnés par quiz parfait', ''],
+  gain_quete: ['Crédits de la quête du jour / mois', ''], dollar_euro: ['1 $ en €', ''], fixe_eleve: ['Serveur + emails par élève', '€']
+};
+let hyp = Object.assign({}, COUT_MAX_DEFAUTS, JSON.parse(localStorage.getItem('lp_cout_max_hyp') || '{}'));
+// Prix actuels du site (tarifs.html / dashboard) ; établissement : 1,80 € à 1,00 € selon la taille
+let PLANS = [
+  { k: 'free', n: 'Gratuit', prix: 0, credits_mois: 5, gains_max_mois: '', quiz_mois: 5 },
+  { k: 'starter', n: 'Starter', prix: 3.99, credits_mois: 15, gains_max_mois: '', quiz_mois: 10 },
+  { k: 'premium', n: 'Premium', prix: 6.99, credits_mois: 30, gains_max_mois: '', quiz_mois: 20 },
+  { k: 'pro', n: 'Pro', prix: 10.99, credits_mois: 70, gains_max_mois: '', quiz_mois: 40 },
+  { k: 'etablissement', n: 'Établissement (par défaut)', prix: 1.80, credits_mois: 15, gains_max_mois: 15, quiz_mois: 10 },
+];
+
+function ligneCout(c) {
+  return `<span class="why">${c.quiz} quiz · ${c.autres} autres générations · ${c.approfondir} « Approfondir »</span>`;
+}
+function afficherPlans() {
+  const lignes = PLANS.map((p, i) => {
+    const c = coutMaxEleve(p, p.generations_max ? { ...hyp, generations_max: Math.min(hyp.generations_max, p.generations_max) } : hyp), m = p.prix - c.total;
+    const inp = (f, w) => `<input type="number" min="0" step="${f === 'prix' ? 0.5 : 1}" data-i="${i}" data-f="${f}" value="${p[f]}" aria-label="${esc(p.n)} ${f}">`;
+    return `<tr><td><b>${esc(p.n)}</b>${ligneCout(c)}</td><td>${inp('prix')}</td><td>${inp('credits_mois')}</td><td>${inp('gains_max_mois')}</td><td>${inp('quiz_mois')}</td>
+      <td><b>${eur(c.total)}</b><span class="why">dont Approfondir ${eur(c.coutApprofondir)}</span></td><td class="${m >= 0 ? 'pos' : 'neg'}">${eur(m)}</td></tr>`;
+  });
+  document.getElementById('plans').innerHTML = lignes.join('');
+  document.querySelectorAll('#plans input').forEach(el => el.oninput = () => {
+    const p = PLANS[+el.dataset.i]; p[el.dataset.f] = el.value === '' ? '' : +el.value;
+    const pos = el.selectionStart; afficherPlans();
+    const n = document.querySelector(`#plans input[data-i="${el.dataset.i}"][data-f="${el.dataset.f}"]`); n.focus(); try { n.setSelectionRange(pos, pos); } catch (_) {}
+  });
+  const pro = coutMaxEleve(PLANS[3], hyp);
+  document.getElementById('alerte').innerHTML = pro.coutApprofondir > pro.total / 2
+    ? `<div class="alert">⚠️ <b>« Approfondir » est le plus gros coût au pire cas</b> : il est gratuit et appelle l'IA jusqu'à ${hyp.questions_quiz} fois par quiz. Pour le limiter : un nombre d'« Approfondir » par mois, ou le faire payer 1 crédit.</div>` : '';
+  afficherEtabs();
+}
+
+let ETABS = [];
+function afficherEtabs() {
+  const el = document.getElementById('etabs');
+  if (!ETABS.length) { el.textContent = 'Aucun établissement pour l\'instant.'; return; }
+  el.innerHTML = `<table><thead><tr><th>Établissement</th><th>Élèves</th><th>Prix / élève / mois</th><th>Crédits</th><th>Gains max</th><th>Quiz</th><th>Coût max / élève</th><th>Marge au pire / mois</th></tr></thead><tbody>`
+    + ETABS.map(e => {
+      const r = e.reglages, c = coutMaxEleve(r, hyp), m = e.prixEleve - c.total;
+      return `<tr><td><b>${esc(e.nom)}</b>${ligneCout(c)}</td><td>${e.nb_eleves}</td><td>${e.prixEleve ? eur(e.prixEleve) : '<span class="sub">ne paie pas</span>'}</td>
+        <td>${r.credits_mois}</td><td>${r.gains_max_mois ?? '∞'}</td><td>${r.quiz_mois}</td><td><b>${eur(c.total)}</b></td>
+        <td class="${m >= 0 ? 'pos' : 'neg'}">${eur(m)}<span class="why">${e.nb_eleves ? 'tout l\'établissement : ' + eur(m * e.nb_eleves) : ''}</span></td></tr>`;
+    }).join('') + '</tbody></table>';
+}
+
+function afficherHyp() {
+  document.getElementById('hyp').innerHTML = Object.keys(COUT_MAX_DEFAUTS).map(k =>
+    `<div class="row"><label for="h_${k}">${LIBELLES[k][0]}</label><span><input id="h_${k}" type="number" step="any" min="0" value="${hyp[k]}"> <span class="sub">${LIBELLES[k][1]}</span></span></div>`).join('');
+  Object.keys(COUT_MAX_DEFAUTS).forEach(k => document.getElementById('h_' + k).oninput = e => {
+    hyp[k] = parseFloat(e.target.value) || 0; localStorage.setItem('lp_cout_max_hyp', JSON.stringify(hyp)); afficherPlans();
+  });
+}
+document.getElementById('reset').onclick = () => { hyp = Object.assign({}, COUT_MAX_DEFAUTS); localStorage.removeItem('lp_cout_max_hyp'); afficherHyp(); afficherPlans(); };
+
+async function charger() {
+  try {
+    const d = await api('/api/admin/couts-ia');
+    const PLAN_SRV = d.plans || {};
+    PLANS.forEach(p => { if (PLAN_SRV[p.k]) { p.credits_mois = PLAN_SRV[p.k].credits_mois; p.quiz_mois = PLAN_SRV[p.k].quiz_mois ?? p.quiz_mois; p.generations_max = PLAN_SRV[p.k].generations_max; } });
+    PLANS[4].gains_max_mois = d.gains_max_etab;
+    const NOMS = { etude: 'quiz + fiche', approfondir: 'Approfondir', lettre: 'lettre', cv: 'CV', quiz_refaire: 'quiz refait', enregistrement: 'cours enregistré', emploi_du_temps: 'emploi du temps', creation_comptes: 'comptes établissement' };
+    const m = (d.actions || []).filter(a => a.n).map(a => `${esc(NOMS[a.action] || a.action)} : moyenne ${(+a.moyen).toFixed(2)} ¢, max ${(+a.max).toFixed(2)} ¢ (${a.n} fois)`);
+    document.getElementById('mesures').innerHTML = m.length ? '📏 <b>Coûts réellement mesurés</b> (90 derniers jours, centimes de $) : ' + m.join(' · ') : 'Aucun coût mesuré pour l\'instant : les valeurs ci-dessus sont des estimations.';
+  } catch (_) {}
+  afficherPlans();
+  try {
+    const list = await api('/api/admin/etablissements');
+    ETABS = await Promise.all(list.map(async e => {
+      const reg = (await api('/api/admin/etablissements/' + e.id + '/reglages')).effectif;
+      const actif = (e.abo_statut === 'actif' || e.abo_statut === 'impaye') && e.abo_montant_cents && e.nb_eleves;
+      const mensuel = actif ? e.abo_montant_cents / 100 / (e.abo_frequence === 'annuel' ? 12 : 1) : 0;
+      return { ...e, reglages: reg, prixEleve: actif ? mensuel / e.nb_eleves : 0 };
+    }));
+  } catch (err) { document.getElementById('etabs').textContent = 'Impossible de charger les établissements : ' + err.message; return; }
+  afficherEtabs();
+}
+afficherHyp();
+charger();
+</script>
+<script src="admin-tabs.js?v=202612052"></script>
+</body>
+</html>

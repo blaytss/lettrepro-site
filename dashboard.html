@@ -1157,6 +1157,7 @@
           <button class="gen-btn" id="study-btn" onclick="generateStudy()">
             <span>📚</span> <span id="study-btn-text">Générer tout — 4 crédits</span>
           </button>
+          <div id="study-quiz-quota" style="font-size:.8rem;color:var(--muted);margin-top:.4rem;text-align:center"></div>
           <div class="loading" id="study-loading" data-secs="18">
             <div class="spinner"></div>
             <span id="study-loading-text">L'IA analyse ton cours...</span>
@@ -1832,6 +1833,8 @@
   function refreshUI() {
     try { maj2FA(); } catch (_) {}
     if (!currentUser) return;
+    const _qq = document.getElementById('study-quiz-quota'), _qm = currentUser.quiz_mois;
+    if (_qq && _qm) _qq.textContent = `Quiz ce mois-ci : ${_qm.utilises} / ${_qm.limite}` + (_qm.utilises >= _qm.limite ? ' — limite atteinte, ça repart le 1er du mois' : '');
     const plan    = getPlan();
     const credits = getCredits();
     const maxC    = plan.monthlyCredits;
@@ -3150,6 +3153,7 @@ async function subscribePlan(plan) {
       }
       clearInterval(interval);
 
+      if (currentUser.quiz_mois && (selectedModes.has('quiz'))) currentUser.quiz_mois.utilises += (Array.isArray(data.chapitres) && data.chapitres.length) || (data.quizId ? 1 : 0);
       currentUser.credits = data.creditsLeft;
       currentUser.credits_used = (currentUser.credits_used || 0) + cost;
       creditLog.unshift({ type:'debit', amount:-cost, description:`Étude — ${mode} (${titre})`, date: new Date().toISOString() });
