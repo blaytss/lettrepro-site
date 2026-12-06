@@ -2359,6 +2359,7 @@ async function subscribePlan(plan, essai = false) {
     if (window.LP_NATIF) return;
     try {
       const data = await api('POST', '/api/stripe/create-subscription', { plan, essai });
+      if (data.parent_demande) { document.querySelector('.cadeau-ov')?.remove(); showToast(data.message, 'success'); return; }   // mineur : le parent paie
       window.location.href = data.url;
     } catch(e) { showToast('Erreur : ' + e.message, 'error'); }
   }
@@ -3432,10 +3433,12 @@ async function subscribePlan(plan, essai = false) {
       + '<h2 id="essai-t">Bienvenue' + (currentUser.prenom ? ', ' + escapeHtml(currentUser.prenom) : '') + '&nbsp;!</h2>'
       + '<p class="cadeau-titre">' + (e.jours === 14 ? '2 semaines' : e.jours + ' jours') + ' de Pro offertes</p>'
       + '<ul class="essai-liste"><li>⚡ ' + PLANS.pro.monthlyCredits + ' crédits pour tes fiches, quiz et lettres</li><li>🌍 Toutes les langues</li><li>📚 Espace illimité</li><li>⭐ Support prioritaire</li></ul>'
-      + '<button class="cadeau-btn" id="essai-go">Récupérer mon cadeau 🎉</button>'
+      + '<button class="cadeau-btn" id="essai-go">' + (currentUser.mineur ? 'Demander à mon parent 🎉' : 'Récupérer mon cadeau 🎉') + '</button>'
       + '<button class="essai-plus-tard" id="essai-non">Plus tard</button>'
-      + '<p class="essai-note">0 € aujourd\'hui. Ta carte bancaire est demandée pour activer l\'essai. Sans annulation avant le ' + fin
-      + ', le Pro continue à ' + prix + ' € par mois. On te prévient par email 3 jours avant, et tu peux annuler à tout moment.</p></div>';
+      + (currentUser.mineur
+        ? '<p class="essai-note">Comme tu as moins de 18 ans, c\'est ton parent qui active l\'essai : il reçoit un email et décide. 0 € pendant ' + e.jours + ' jours, puis ' + prix + ' € par mois s\'il ne résilie pas.</p></div>'
+        : '<p class="essai-note">0 € aujourd\'hui. Ta carte bancaire est demandée pour activer l\'essai. Sans annulation avant le ' + fin
+      + ', le Pro continue à ' + prix + ' € par mois. On te prévient par email 3 jours avant, et tu peux annuler à tout moment.</p></div>');
     const fermer = () => { ov.remove(); localStorage.setItem(cle, '1'); };
     ov.querySelector('#essai-non').onclick = fermer;
     ov.onclick = ev => { if (ev.target === ov) fermer(); };

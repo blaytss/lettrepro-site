@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<script src="config.js"></script>
+<meta charset="UTF-8"/>
+  <meta http-equiv="Content-Security-Policy" content="script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://challenges.cloudflare.com https://accounts.google.com https://www.gstatic.com https://appleid.cdn-apple.com https://meet.jit.si https://www.paypal.com https://www.paypalobjects.com; object-src 'none'; base-uri 'self'" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover"/>
+<title>LettrePro — Abonnement de votre enfant</title>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap" rel="stylesheet"/>
+<script src="theme-boot.js"></script>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{--bg:#FBF7F2;--surface:#FFFFFF;--card:#F8F1E8;--border:#EADFD2;--orange: #C2501A;--text:#22190F;--muted:#76695A;--green:#22A06B;--red:#E5484D}
+body{background:var(--bg);color:var(--text);font-family:'Figtree',sans-serif;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:1.5rem}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:18px;padding:2.2rem 2rem;max-width:460px;width:100%;box-shadow:0 8px 40px rgba(0,0,0,.08);text-align:center}
+.logo{font-family:'Figtree',sans-serif;font-weight:800;font-size:1.4rem;margin-bottom:1.2rem}
+.logo span{color:var(--orange)}
+.ic{font-size:2.8rem;margin-bottom:.5rem}
+h1{font-family:'Figtree',sans-serif;font-weight:800;font-size:1.3rem;margin-bottom:.6rem}
+p{color:var(--muted);font-size:.95rem;line-height:1.55;margin-bottom:1.1rem}
+.info{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:.9rem 1rem;font-size:.85rem;color:var(--muted);line-height:1.5;text-align:left;margin-bottom:1.2rem}
+.btn{width:100%;background:var(--orange);color:#fff;border:none;border-radius:10px;padding:.85rem;font-size:1rem;font-weight:700;cursor:pointer;font-family:'Figtree',sans-serif}
+.btn:hover{filter:brightness(1.08)}.btn:disabled{opacity:.6}
+.loader{display:inline-block;width:30px;height:30px;border:3px solid var(--border);border-top-color:var(--orange);border-radius:50%;animation:spin .7s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+a{color:var(--orange);font-weight:700;text-decoration:none}
+</style>
+</head>
+<body>
+<div class="card" id="card">
+  <div class="logo">Lettre<span>Pro</span></div>
+  <div class="ic" id="loading"><span class="loader"></span></div>
+  <div id="content" style="display:none"></div>
+</div>
+<script>
+  const API_BASE=window.API_BASE;
+  const qs=new URLSearchParams(location.search), token=qs.get('token')||'';
+  const content=document.getElementById('content'), loading=document.getElementById('loading');
+  function esc(s){return String(s??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');}
+  function show(html){ loading.style.display='none'; content.style.display='block'; content.innerHTML=html; }
+  const euros=c=>(c/100).toLocaleString('fr-FR',{minimumFractionDigits:c%100?2:0})+' €';
+  const gerer='<button class="btn" id="gerer" style="background:transparent;color:var(--orange);border:1px solid var(--border);margin-top:.6rem">Gérer ou résilier l\'abonnement</button>';
+  async function load(){
+    if(!token) return show('<div class="ic">⚠️</div><h1>Lien invalide</h1><p>Ce lien est incomplet.</p>');
+    try{ const r=await fetch(API_BASE+'/api/abo-parent?token='+encodeURIComponent(token)); const d=await r.json();
+      if(!r.ok) return show('<div class="ic">⚠️</div><h1>Lien indisponible</h1><p>'+esc(d.error||'Lien invalide.')+'</p>');
+      const nom=esc(d.eleve||'Votre enfant'), offre=d.plan.charAt(0).toUpperCase()+d.plan.slice(1);
+      if(qs.get('ok')||d.statut==='payee'||d.abonnement_actif)
+        return show('<div class="ic">✅</div><h1>C\'est fait, merci !</h1><p>L\'offre de <b>'+nom+'</b> est activée'+(qs.get('ok')&&d.statut!=='payee'?' (cela peut prendre une minute)':'')+'.</p>'
+          +'<div class="info">Gardez l\'email reçu : ce même lien vous permet de gérer ou de résilier l\'abonnement à tout moment, sans frais.</div>'+gerer);
+      const fin=new Date(Date.now()+d.jours*864e5).toLocaleDateString('fr-FR',{day:'numeric',month:'long'});
+      show('<div class="ic">👪</div><h1>'+(d.essai?'Essai gratuit du Pro':'Abonnement '+offre)+'</h1>'
+        +'<p><b>'+nom+'</b> vous demande '+(d.essai?'d\'activer <b>'+d.jours+' jours gratuits</b> de l\'offre Pro':'de passer à l\'offre <b>'+offre+'</b>')+' sur LettrePro.</p>'
+        +'<div class="info">'+(d.essai
+          ?'💳 <b>0 € aujourd\'hui.</b> Votre carte est demandée pour activer l\'essai. Sans résiliation avant le '+fin+', l\'abonnement continue à <b>'+euros(d.prix_cents)+' par mois</b>. Nous vous prévenons par email 3 jours avant.'
+          :'💳 <b>'+euros(d.prix_cents)+' par mois</b>, sans engagement.')
+        +'<br/>🔒 Paiement sécurisé par Stripe. Vous pouvez résilier à tout moment avec ce même lien.</div>'
+        +'<button class="btn" id="payer">'+(d.essai?'Activer l\'essai gratuit':'Payer l\'abonnement')+'</button>'
+        +'<p style="font-size:.82rem;margin:1rem 0 0">Pas d\'accord ? Ignorez simplement ce lien, rien ne sera prélevé.</p>');
+    }catch(e){ show('<div class="ic">⚠️</div><h1>Serveur injoignable</h1><p>Réessayez plus tard.</p>'); }
+  }
+  async function aller(btn, route){
+    const t=btn.textContent; btn.disabled=true; btn.textContent='Ouverture du paiement sécurisé…';
+    try{ const r=await fetch(API_BASE+route,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({token})}); const d=await r.json();
+      if(r.ok&&d.url) return location.href=d.url;
+      alert(d.error||'Erreur, réessayez.');
+    }catch(e){ alert('Serveur injoignable, réessayez.'); }
+    btn.disabled=false; btn.textContent=t;
+  }
+  content.addEventListener('click',e=>{ if(e.target.id==='payer') aller(e.target,'/api/abo-parent/checkout'); if(e.target.id==='gerer') aller(e.target,'/api/abo-parent/portail'); });
+  load();
+</script>
+</body>
+</html>
