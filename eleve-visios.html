@@ -256,6 +256,10 @@ nav{display:flex;align-items:center;justify-content:space-between;padding:1rem 2
       createOrder: async () => {
         const r = await apiJSON('POST','/api/visio2/offres/'+offreId+'/reserver',{});
         payState.resId = r.reservation_id;
+        if (r.paiement_parent) {   // élève mineur : c'est son parent qui approuve et paie (lien par email)
+          payState.parent = true; closePay(); flash(r.message, true); refresh();
+          throw new Error('paiement par le parent');
+        }
         return r.paypal_order_id;
       },
       onApprove: async () => {
@@ -268,7 +272,7 @@ nav{display:flex;align-items:center;justify-content:space-between;padding:1rem 2
         if (payState.resId){ try{ await apiJSON('POST','/api/visio2/reservations/'+payState.resId+'/annuler',{}); }catch(e){} }
         closePay(); flash('Paiement annulé.');
       },
-      onError: () => { flash('Une erreur est survenue avec PayPal. Réessaie.'); }
+      onError: () => { if (payState.parent) { payState.parent = false; return; } flash('Une erreur est survenue avec PayPal. Réessaie.'); }
     }).render('#paypal-buttons').catch(() => { closePay(); reserver(offreId); });
   }
   function closePay(){ document.getElementById('pay-modal').classList.remove('show'); }
@@ -277,6 +281,7 @@ nav{display:flex;align-items:center;justify-content:space-between;padding:1rem 2
   async function reserver(oid){
     try {
       const r = await apiJSON('POST','/api/visio2/offres/'+oid+'/reserver',{});
+      if (r.paiement_parent) { flash(r.message, true); await refresh(); return; }
       if (r.approve_url) { window.location.href = r.approve_url; return; }   // vrai PayPal -> redirection (fallback)
       flash('Créneau réservé ! Il ne te reste qu\'à payer le prof.', true);
       await refresh();
@@ -294,8 +299,7 @@ nav{display:flex;align-items:center;justify-content:space-between;padding:1rem 2
     }
   }
   async function join(oid){
-    try { const r = await apiJSON('GET','/api/visio2/offres/'+oid+'/join'); window.open(r.jitsi_room,'_blank'); }
-    catch(e){ flash(e.message); }
+    window.open('visio.html?offre='+oid,'_blank');   // la page de visio vérifie l'accès et affiche la raison d'un refus
   }
   // Retour de PayPal (?paypal=ok|cancel&res=<id>)
   async function handlePaypalReturn(){

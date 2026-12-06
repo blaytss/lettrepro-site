@@ -3,11 +3,10 @@
 <head>
 <script src="config.js"></script>
   <meta charset="UTF-8" />
-  <meta http-equiv="Content-Security-Policy" content="script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://challenges.cloudflare.com https://accounts.google.com https://www.gstatic.com https://appleid.cdn-apple.com https://meet.jit.si https://www.paypal.com https://www.paypalobjects.com; object-src 'none'; base-uri 'self'" />
+  <meta http-equiv="Content-Security-Policy" content="script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://challenges.cloudflare.com https://accounts.google.com https://www.gstatic.com https://appleid.cdn-apple.com https://meet.jit.si https://8x8.vc https://www.paypal.com https://www.paypalobjects.com; object-src 'none'; base-uri 'self'" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>LettrePro — Visio</title>
   <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <script src="https://meet.jit.si/external_api.js"></script>
   <style>
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
     :root {
@@ -20,6 +19,8 @@
     .logo span { color: var(--orange); }
     .leave-btn { background: transparent; border: 1px solid rgba(220,50,50,0.4); color: #FF6B6B; border-radius: 9px; padding: 0.5rem 1.1rem; font-size: 0.85rem; font-weight: 600; font-family: 'Figtree', sans-serif; cursor: pointer; text-decoration: none; }
     .leave-btn:hover { background: rgba(220,50,50,0.1); }
+    .top-actions { display: flex; gap: .5rem; align-items: center; }
+    .report-btn { background: #DC2626; color: #fff; border: none; border-radius: 9px; padding: 0.5rem 0.9rem; font-size: 0.85rem; font-weight: 700; font-family: 'Figtree', sans-serif; cursor: pointer; text-decoration: none; }
     #jitsi-container { flex: 1; min-height: 0; }
     .msg-screen { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 2rem; }
     .msg-screen .icon { font-size: 3rem; margin-bottom: 0.75rem; }
@@ -31,66 +32,80 @@
 <body>
   <div class="topbar">
     <div class="logo">Lettre<span>Pro</span> · Visio</div>
-    <a href="dashboard.html" class="leave-btn">← Quitter</a>
+    <div class="top-actions">
+      <a id="report-btn" class="report-btn" href="signalement.html" target="_blank" rel="noopener" style="display:none">⚠️ Signaler</a>
+      <a href="dashboard.html" class="leave-btn" id="leave-btn">← Quitter</a>
+    </div>
   </div>
 
   <div id="jitsi-container"></div>
 
   <script>
-    // Récupère le nom de la salle depuis l'URL : visio.html?room=lettrepro-abc123
+    // Séance LettrePro : visio.html?offre=ID (élève/prof connecté) ou visio.html?parent=JETON (lien du parent).
+    // Le serveur décide qui entre, quand, et donne un jeton pour la salle privée. Ancien format : ?room=nom.
     const params = new URLSearchParams(window.location.search);
+    const offre = params.get('offre'), parentTok = params.get('parent');
     let room = params.get('room');
+    if (room && room.includes('meet.jit.si/')) room = room.split('meet.jit.si/')[1];
+    const container = document.getElementById('jitsi-container');
+    const ecran = (icon, titre, texte) => {
+      const d = document.createElement('div'); d.className = 'msg-screen';
+      d.innerHTML = '<div class="icon"></div><h2></h2><p></p><a href="dashboard.html">Retour</a>';
+      d.querySelector('.icon').textContent = icon; d.querySelector('h2').textContent = titre; d.querySelector('p').textContent = texte;
+      container.replaceWith(d);
+    };
+    const chargerScript = src => new Promise((ok, ko) => { const sc = document.createElement('script'); sc.src = src; sc.onload = ok; sc.onerror = ko; document.head.appendChild(sc); });
 
-    // Si on a passé une URL Jitsi complète, on extrait juste le nom de salle
-    if (room && room.includes('meet.jit.si/')) {
-      room = room.split('meet.jit.si/')[1];
+    async function salleDuServeur() {
+      if (parentTok) {
+        const r = await fetch(API_BASE + '/api/seance/rejoindre?token=' + encodeURIComponent(parentTok));
+        const d = await r.json().catch(() => ({})); if (!r.ok) throw new Error(d.error || 'Accès refusé');
+        return d;
+      }
+      const r = await fetch(API_BASE + '/api/visio2/offres/' + encodeURIComponent(offre) + '/join',
+        { headers: { Authorization: 'Bearer ' + (localStorage.getItem('lp_token') || '') } });
+      const d = await r.json().catch(() => ({})); if (!r.ok) throw new Error(d.error || 'Accès refusé');
+      return d;
     }
 
-    const container = document.getElementById('jitsi-container');
-
-    if (!room) {
-      container.outerHTML = `<div class="msg-screen">
-        <div class="icon">📹</div>
-        <h2>Aucune visio spécifiée</h2>
-        <p>Le lien de visio semble incomplet. Retourne sur ton planning et clique à nouveau sur « Rejoindre ».</p>
-        <a href="dashboard.html">Retour au dashboard</a>
-      </div>`;
-    } else {
+    async function demarrer() {
+      let salle = { domain: 'meet.jit.si', room, jwt: null }, offreId = offre;
+      if (offre || parentTok) {
+        try { const d = await salleDuServeur(); salle = d.salle; offreId = d.offre_id || offre; }
+        catch (e) { return ecran('🔒', 'Accès à la séance impossible', e.message); }
+        if (parentTok) document.getElementById('leave-btn').href = 'index.html';
+        const rb = document.getElementById('report-btn');
+        rb.href = 'signalement.html?cible_type=seance&cible_id=' + encodeURIComponent(offreId); rb.style.display = '';
+      } else if (!room) {
+        return ecran('📹', 'Aucune visio spécifiée', 'Le lien de visio semble incomplet. Retourne sur ton planning et clique à nouveau sur « Rejoindre ».');
+      }
       try {
-        const domain = 'meet.jit.si';
-        const options = {
-          roomName: room,
-          parentNode: container,
-          width: '100%',
-          height: '100%',
+        const appId = salle.domain === '8x8.vc' ? salle.room.split('/')[0] + '/' : '';
+        await chargerScript('https://' + salle.domain + '/' + appId + 'external_api.js');
+        const api = new JitsiMeetExternalAPI(salle.domain, {
+          roomName: salle.room,
+          jwt: salle.jwt || undefined,
+          parentNode: container, width: '100%', height: '100%',
           configOverwrite: {
-            prejoinPageEnabled: true,       // écran d'attente avant d'entrer
-            disableDeepLinking: true,        // reste dans le navigateur
+            prejoinPageEnabled: true, disableDeepLinking: true,
+            // Pas d'enregistrement, pas de diffusion, pas de messages privés : tout se passe devant le groupe.
+            fileRecordingsEnabled: false, liveStreamingEnabled: false, localRecording: { disable: true },
+            disablePrivateChat: true, startWithVideoMuted: !!parentTok, startWithAudioMuted: !!parentTok,
           },
           interfaceConfigOverwrite: {
             DEFAULT_BACKGROUND: '#0F0D0A',
-            TOOLBAR_BUTTONS: [
-              'microphone', 'camera', 'desktop', 'fullscreen',
-              'hangup', 'chat', 'settings', 'raisehand',
-              'videoquality', 'tileview'
-            ],
+            TOOLBAR_BUTTONS: ['microphone', 'camera', 'desktop', 'fullscreen', 'hangup', 'chat', 'settings', 'raisehand', 'videoquality', 'tileview'],
           },
-        };
-        const api = new JitsiMeetExternalAPI(domain, options);
-
-        // Quand la personne raccroche → retour au dashboard
-        api.addEventListener('readyToClose', () => {
-          window.location.href = 'dashboard.html';
         });
+        const sortie = () => { if (offre) fetch(API_BASE + '/api/visio2/offres/' + encodeURIComponent(offre) + '/quitter',
+          { method: 'POST', keepalive: true, headers: { Authorization: 'Bearer ' + (localStorage.getItem('lp_token') || '') } }).catch(() => {}); };
+        window.addEventListener('pagehide', sortie);
+        api.addEventListener('readyToClose', () => { sortie(); window.location.href = parentTok ? 'index.html' : 'dashboard.html'; });
       } catch (e) {
-        container.outerHTML = `<div class="msg-screen">
-          <div class="icon">⚠️</div>
-          <h2>Impossible de charger la visio</h2>
-          <p>Réessaie, ou vérifie ta connexion. Si le problème persiste, utilise un autre navigateur (Chrome recommandé).</p>
-          <a href="dashboard.html">Retour au dashboard</a>
-        </div>`;
+        ecran('⚠️', 'Impossible de charger la visio', 'Réessaie, ou vérifie ta connexion. Si le problème persiste, utilise un autre navigateur (Chrome recommandé).');
       }
     }
+    demarrer();
   </script>
 </body>
 </html>

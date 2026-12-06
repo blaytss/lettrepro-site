@@ -64,7 +64,8 @@ input[type=date],input[type=text]{width:100%;background:var(--card);border:1px s
     render();
   }
   function render(){
-    const idOk=!!V.identite_verifiee, b3Ok=!!V.b3_fourni, attOk=!!V.attestation_honneur;
+    const idOk=!!V.identite_verifiee, attOk=!!V.attestation_honneur, cguOk=!!V.cgu_ok;
+    const b3Ok=!!V.b3_fourni && !(V.b3_expire_le && V.b3_expire_le < new Date().toISOString());   // expiré : à renvoyer
     document.getElementById('steps').innerHTML=`
       <div class="step ${idOk?'done':''}">
         <div class="h"><div class="n">${idOk?'✓':'1'}</div><h3>Vérifier ton identité</h3></div>
@@ -73,10 +74,12 @@ input[type=date],input[type=text]{width:100%;background:var(--card);border:1px s
       </div>
       <div class="step ${b3Ok?'done':''}">
         <div class="h"><div class="n">${b3Ok?'✓':'2'}</div><h3>Casier judiciaire (bulletin n°3)</h3></div>
-        <p>Demande-le gratuitement sur <a href="https://casier-judiciaire.justice.gouv.fr" target="_blank" rel="noopener">casier-judiciaire.justice.gouv.fr</a> (moins de 3 mois), puis indique sa date d'émission. On ne conserve pas le document, seulement le résultat et la date.</p>
-        ${b3Ok?('<div class="check">✔ Bulletin déclaré — valable jusqu\'au'+((V.b3_expire_le||'').slice(0,10))+'</div>'):`
+        <p>Demande-le gratuitement sur <a href="https://casier-judiciaire.justice.gouv.fr" target="_blank" rel="noopener">casier-judiciaire.justice.gouv.fr</a> (moins de 3 mois), puis envoie-le ici. Il est relu par notre équipe puis <b>supprimé dès la décision</b> : on ne garde que la date et le résultat.</p>
+        ${b3Ok?('<div class="check">✔ Bulletin envoyé — valable jusqu\'au '+((V.b3_expire_le||'').slice(0,10))+(V.b3_en_attente?' (en cours de relecture)':'')+'</div>'):`
           <label>Date d'émission du bulletin n°3</label>
           <input type="date" id="b3date"/>
+          <label>Ton bulletin n°3 (PDF, JPG ou PNG, 5 Mo max.)</label>
+          <input type="file" id="b3file" accept="application/pdf,image/jpeg,image/png"/>
           <button class="btn" onclick="sendB3()">Valider mon bulletin n°3</button>`}
       </div>
       <div class="step ${attOk?'done':''}">
@@ -86,10 +89,25 @@ input[type=date],input[type=text]{width:100%;background:var(--card);border:1px s
           <label class="chk"><input type="checkbox" id="att-cumul"/> <span>Si je suis fonctionnaire de l'Éducation nationale : j'ai obtenu l'autorisation de cumul et je m'engage à ne pas donner de cours rémunérés à mes propres élèves.</span></label>
           <button class="btn" onclick="sendAtt()">Enregistrer mes attestations</button>`}
       </div>
-      <div class="note">Une fois les 3 étapes complètes, un contrôle humain finalise ta vérification. Tant que ton compte n'est pas vérifié, tu ne peux pas publier de séance.</div>`;
+      <div class="step ${cguOk?'done':''}">
+        <div class="h"><div class="n">${cguOk?'✓':'4'}</div><h3>Conditions des profs</h3></div>
+        ${cguOk?'<div class="check">✔ Conditions acceptées</div>':`
+          <p>Tu donnes tes cours en indépendant : lis les règles de sécurité et tes engagements (assurance, déclaration de tes revenus, aucun contact hors plateforme).</p>
+          <label class="chk"><input type="checkbox" id="cgu-ok"/> <span>J'ai lu et j'accepte les <a href="cgu-profs.html" target="_blank" rel="noopener">conditions des profs</a>.</span></label>
+          <button class="btn" onclick="sendCgu()">Accepter les conditions</button>`}
+      </div>
+      <div class="note">Une fois les 4 étapes complètes, un contrôle humain finalise ta vérification. Tant que ton compte n'est pas vérifié, tu ne peux pas publier de séance.</div>`;
   }
   async function startId(){ try{ const r=await api('POST','/api/prof/verification/identite'); if(r.url){location.href=r.url;return;} flash('Identité vérifiée ✓',true); await load(); }catch(e){ flash(e.message); } }
-  async function sendB3(){ const dt=document.getElementById('b3date').value; if(!dt){flash('Indique la date du bulletin.');return;} try{ await api('POST','/api/prof/verification/b3',{date_document:dt}); flash('Bulletin enregistré ✓',true); await load(); }catch(e){ flash(e.message); } }
+  async function sendB3(){
+    const dt=document.getElementById('b3date').value, f=document.getElementById('b3file').files[0];
+    if(!dt){flash('Indique la date du bulletin.');return;}
+    if(!f){flash('Joins ton bulletin n°3.');return;}
+    if(f.size>5*1024*1024){flash('Fichier trop lourd (5 Mo maximum).');return;}
+    const fichier=await new Promise((ok,ko)=>{const r=new FileReader();r.onload=()=>ok(r.result);r.onerror=ko;r.readAsDataURL(f);});
+    try{ await api('POST','/api/prof/verification/b3',{date_document:dt,fichier}); flash('Bulletin envoyé ✓',true); await load(); }catch(e){ flash(e.message); }
+  }
+  async function sendCgu(){ if(!document.getElementById('cgu-ok').checked){flash('Coche la case pour accepter.');return;} try{ await api('POST','/api/prof/cgu',{accepte:true}); flash('Conditions acceptées ✓',true); await load(); }catch(e){ flash(e.message); } }
   async function sendAtt(){ const h=document.getElementById('att-honneur').checked; if(!h){flash('La première attestation est obligatoire.');return;} try{ await api('POST','/api/prof/verification/attestations',{honneur:h,cumul:document.getElementById('att-cumul').checked}); flash('Attestations enregistrées ✓',true); await load(); }catch(e){ flash(e.message); } }
   load();
 </script>

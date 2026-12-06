@@ -1,6 +1,6 @@
 // Onglets du panneau admin (Tableau de bord / Établissements / Demandes de devis), avec le nombre de devis à traiter
 (function () {
-  var TABS = [['admin.html', '📊 Tableau de bord'], ['admin-etablissements.html', '🏫 Établissements'], ['admin-devis.html', '📄 Demandes de devis'], ['admin-benefices.html', '💰 Bénéfices'], ['admin-couts.html', '🧮 Coût max / élève']];
+  var TABS = [['admin.html', '📊 Tableau de bord'], ['admin-etablissements.html', '🏫 Établissements'], ['admin-devis.html', '📄 Demandes de devis'], ['admin-benefices.html', '💰 Bénéfices'], ['admin-couts.html', '🧮 Coût max / élève'], ['admin-profs.html', '🪪 Profs']];
   var here = location.pathname.split('/').pop() || 'admin.html';
   var st = document.createElement('style');
   st.textContent = '.adm-tabs{display:flex;gap:.4rem;flex-wrap:wrap;margin:0 0 1.5rem;border-bottom:1px solid var(--border);padding-bottom:.6rem}'

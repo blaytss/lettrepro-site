@@ -35,6 +35,7 @@ a.back{display:inline-block;margin-top:1.2rem;color:var(--muted);text-decoration
   <label>Motif</label>
   <select id="motif">
     <option value="">— Choisis un motif —</option>
+    <option>Comportement grave d'un prof (séance)</option>
     <option>Contenu inapproprié ou choquant</option>
     <option>Comportement d'un utilisateur</option>
     <option>Problème avec un contenu généré</option>
@@ -52,6 +53,9 @@ a.back{display:inline-block;margin-top:1.2rem;color:var(--muted);text-decoration
 </div>
 <script>
   const API_BASE=window.API_BASE;
+  const _q=new URLSearchParams(location.search);
+  const CIBLE={type:_q.get('cible_type')||undefined, id:_q.get('cible_id')||undefined};   // ex. ouvert depuis une séance de visio
+  if(CIBLE.type==='seance') document.getElementById('motif').value="Comportement grave d'un prof (séance)";
   async function envoyer(){
     const motif=document.getElementById('motif').value;
     const details=document.getElementById('details').value.trim();
@@ -62,8 +66,10 @@ a.back{display:inline-block;margin-top:1.2rem;color:var(--muted);text-decoration
     if(details.length<5){ msg.className='msg err'; msg.textContent='Décris un peu plus le problème.'; return; }
     btn.disabled=true; btn.textContent='Envoi…';
     try{
-      const r=await fetch(API_BASE+'/api/signalement',{method:'POST',headers:{'Content-Type':'application/json'},
-        body:JSON.stringify({motif,details,email,url:document.referrer||location.href,captcha:window.__captcha||''})});
+      // Connecté : on envoie le compte (un signalement grave sur une séance suspend le prof tout de suite)
+      const h={'Content-Type':'application/json'}, tok=localStorage.getItem('lp_token'); if(tok) h.Authorization='Bearer '+tok;
+      const r=await fetch(API_BASE+'/api/signalement',{method:'POST',headers:h,
+        body:JSON.stringify({motif,details,email,url:document.referrer||location.href,captcha:window.__captcha||'',cible_type:CIBLE.type,cible_id:CIBLE.id})});
       const d=await r.json();
       if(d.captcha && window.turnstile){ try{ turnstile.reset(); }catch(e){} window.__captcha=''; }
       if(!r.ok){ msg.className='msg err'; msg.textContent=d.error||'Erreur, réessaie.'; btn.disabled=false; btn.textContent='Envoyer le signalement'; return; }

@@ -431,8 +431,7 @@ input:focus,select:focus{outline:none;border-color:var(--orange)}
     } catch(e){ flash(e.message); }
   }
   async function join(oid){
-    try { const r = await apiJSON('GET','/api/visio2/offres/'+oid+'/join'); window.open(r.jitsi_room,'_blank'); }
-    catch(e){ flash(e.message); }
+    window.open('visio.html?offre='+oid,'_blank');   // la page de visio vérifie l'accès et affiche la raison d'un refus
   }
   async function delOffre(oid){
     if (!confirm('Annuler ce créneau ?')) return;

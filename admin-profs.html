@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<script src="config.js"></script>
+<script>
+  // Page réservée au super admin : rien ne s'affiche tant que le serveur ne l'a pas confirmé
+  document.documentElement.style.visibility = 'hidden';
+  if (!localStorage.getItem('lp_token')) { window.location.replace('index.html'); }
+  else fetch(window.API_BASE + '/api/admin/signalements', { headers: { 'Authorization': 'Bearer ' + localStorage.getItem('lp_token') } })
+    .then(r => { if (r.ok) document.documentElement.style.visibility = ''; else window.location.replace('index.html'); })
+    .catch(() => window.location.replace('index.html'));
+</script>
+<script src="ui-dialog.js?v=202611303"></script>
+<meta charset="UTF-8"/>
+  <meta http-equiv="Content-Security-Policy" content="script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://challenges.cloudflare.com https://accounts.google.com https://www.gstatic.com https://appleid.cdn-apple.com https://meet.jit.si https://www.paypal.com https://www.paypalobjects.com; object-src 'none'; base-uri 'self'" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>LettrePro — Vérification des profs (Super Admin)</title>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap" rel="stylesheet"/>
+<link rel="stylesheet" href="theme.css?v=202611303"/>
+<script src="theme.js?v=202611303"></script>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{--bg:#0F0D0A;--surface:#1A1612;--card:#231E17;--border:#3A2F22;--orange: #C2501A;--orange-glow:rgba(232,105,42,0.15);--text:#F5F0E8;--muted:#9A8A78;--green:#5CDB95;--red:#FF6B6B;--gold:#FFB400;--blue:#5B9BD5}
+body{background:var(--bg);color:var(--text);font-family:'Figtree',sans-serif;min-height:100vh}
+nav{display:flex;align-items:center;justify-content:space-between;padding:1rem 2rem;border-bottom:1px solid var(--border);background:var(--surface);position:sticky;top:0;z-index:100;flex-wrap:wrap;gap:.75rem}
+.nav-logo{font-family:'Figtree',sans-serif;font-weight:800;font-size:1.2rem;color:var(--text);text-decoration:none}
+.nav-logo span { color: #E8692A; }
+.nav-tag{font-size:.7rem;font-weight:700;text-transform:uppercase;letter-spacing:.06em;background:var(--orange-glow);border:1px solid rgba(232,105,42,.4);color:var(--orange);padding:.2rem .6rem;border-radius:999px;margin-left:.5rem}
+.nav-right{display:flex;align-items:center;gap:1rem;flex-wrap:wrap}
+.back-link{color:var(--muted);text-decoration:none;font-size:.82rem}
+.back-link:hover{color:var(--orange)}
+.wrap{max-width:1000px;margin:0 auto;padding:2rem}
+.page-header{margin-bottom:1.75rem}
+.page-header h1{font-family:'Figtree',sans-serif;font-weight:800;font-size:1.6rem;margin-bottom:.25rem}
+.page-header p{color:var(--muted);font-size:.9rem}
+.msg{padding:1rem 1.25rem;border-radius:10px;font-size:.9rem;margin-bottom:1.5rem;display:none}
+.msg.error{background:rgba(220,50,50,.1);border:1px solid rgba(220,50,50,.3);color:var(--red);display:block}
+.msg.ok{background:rgba(92,219,149,.1);border:1px solid rgba(92,219,149,.3);color:var(--green);display:block}
+.section-title{font-family:'Figtree',sans-serif;font-weight:700;font-size:1.1rem;margin:2rem 0 1rem}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:1.4rem 1.5rem;margin-bottom:1rem}
+label{display:block;font-size:.78rem;font-weight:600;color:var(--muted);margin:0 0 .35rem}
+input[type=text],input[type=email]{width:100%;background:var(--card);border:1px solid var(--border);border-radius:9px;padding:.65rem .8rem;color:var(--text);font-family:'Figtree',sans-serif;font-size:.9rem;margin-bottom:.9rem}
+input:focus{outline:none;border-color:var(--orange)}
+.btn{border:none;border-radius:9px;padding:.6rem 1.2rem;font-size:.88rem;font-weight:700;cursor:pointer;font-family:'Figtree',sans-serif;background:var(--orange);color:#fff;transition:filter .2s}
+.btn.ghost{background:transparent;border:1px solid var(--border);color:var(--text)}
+.btn:hover{filter:brightness(1.08)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:1rem}
+.chip{font-size:.7rem;font-weight:700;padding:.2rem .6rem;border-radius:999px;background:var(--card);border:1px solid var(--border);color:var(--muted);display:inline-block}
+.loader{display:inline-block;width:16px;height:16px;border:2px solid var(--border);border-top-color:var(--orange);border-radius:50%;animation:spin .7s linear infinite;vertical-align:middle}
+@keyframes spin{to{transform:rotate(360deg)}}
+.dv-form{display:grid;grid-template-columns:2fr 1fr 1fr 1fr;gap:.6rem;margin-top:.8rem}
+.dv-form input,.dv-form select,.dv-form textarea{width:100%;background:var(--card);border:1px solid var(--border);border-radius:9px;padding:.55rem .7rem;color:var(--text);font-family:'Figtree',sans-serif;font-size:.88rem}
+.dv-form textarea{grid-column:1/-1;min-height:70px;resize:vertical}
+.dv-st{font-size:.68rem;font-weight:800;padding:.15rem .55rem;border-radius:999px;text-transform:uppercase;letter-spacing:.04em;background:var(--card);border:1px solid var(--border);color:var(--muted)}
+.dv-st.en_attente{color:var(--orange);border-color:var(--orange)}
+.dv-st.souscrit{color:var(--green);border-color:var(--green)}
+@media(max-width:700px){.dv-form{grid-template-columns:1fr 1fr}}
+@media(max-width:700px){.grid2{grid-template-columns:1fr}.wrap{padding:1.25rem}nav{padding:.8rem 1.1rem}}
+.pv{display:flex;flex-wrap:wrap;gap:.35rem;margin:.6rem 0}.ok{color:var(--green)}.ko{color:var(--red)}.actions{display:flex;flex-wrap:wrap;gap:.5rem;margin-top:.8rem}.btn:disabled{opacity:.4;cursor:not-allowed}.btn.vert{background:#16A34A}.btn.rouge{background:#DC2626}
+</style>
+<link rel="stylesheet" href="etab-ui.css?v=202612014"/>
+</head>
+<body>
+<nav>
+  <div><a href="admin.html" class="nav-logo">Lettre<span>Pro</span></a><span class="nav-tag">Super Admin</span></div>
+  <div class="nav-right"><a href="admin.html" class="back-link">← Admin</a></div>
+</nav>
+<div class="wrap">
+  <div class="page-header">
+    <h1>Vérification des profs</h1>
+    <p>Un prof ne peut donner aucune séance tant que tu n'as pas validé son dossier. Ouvre son casier (bulletin n°3), vérifie qu'il est vierge et que le nom correspond, puis valide ou refuse. Le casier est supprimé du serveur dès ta décision.</p>
+  </div>
+  <div class="msg" id="msg"></div>
+  <div id="liste"><p style="color:var(--muted)"><span class="loader"></span> Chargement…</p></div>
+</div>
+<script>
+  const API_BASE = window.API_BASE;
+  async function apiJSON(method, path, body) {
+    const res = await fetch(API_BASE + path, { method, headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + localStorage.getItem('lp_token') }, body: body ? JSON.stringify(body) : undefined });
+    if (res.status === 401) { window.location.href = 'login.html'; throw new Error('Session expirée'); }
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error || ('Erreur ' + res.status));
+    return data;
+  }
+  function esc(s){return String(s??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');}
+  function flash(t, ok){ const m=document.getElementById('msg'); m.className='msg '+(ok?'ok':'error'); m.textContent=t; setTimeout(()=>m.className='msg',4000); }
+  const ST = { non_verifie:'Non vérifié', en_cours:'À valider', verifie:'Vérifié', refuse:'Refusé', suspendu:'Suspendu' };
+  const oui = (b, t) => '<span class="chip ' + (b ? 'ok' : 'ko') + '">' + (b ? '✔ ' : '✖ ') + t + '</span>';
+  async function charger(){
+    const el = document.getElementById('liste');
+    let profs; try { profs = await apiJSON('GET', '/api/admin/prof-verifications'); } catch(e){ el.textContent = e.message; return; }
+    if (!profs.length) { el.innerHTML = '<p style="color:var(--muted)">Aucun prof inscrit.</p>'; return; }
+    el.innerHTML = profs.map(p => '<div class="card"><b>' + esc((p.prenom||'') + ' ' + (p.nom||'')) + '</b> <span class="chip">' + esc(ST[p.statut]||p.statut) + '</span>'
+      + '<div style="color:var(--muted);font-size:.82rem">' + esc(p.email||'') + '</div>'
+      + '<div class="pv">' + oui(p.identite_verifiee, 'Identité') + oui(p.b3_fourni, 'Casier' + (p.b3_expire_le ? " (jusqu'au " + esc(p.b3_expire_le.slice(0,10)) + ')' : '')) + oui(p.attestation_honneur, 'Attestation') + oui(p.cgu_ok, 'CGU profs') + '</div>'
+      + (p.notes_admin ? '<div style="font-size:.82rem;color:var(--muted)">Note : ' + esc(p.notes_admin) + '</div>' : '')
+      + '<div class="actions">'
+      + (p.b3_en_attente ? '<button class="btn ghost" onclick="voirB3(' + p.prof_id + ')">📄 Voir le casier</button>' : '')
+      + '<button class="btn vert" data-id="' + p.prof_id + '" data-st="verifie"' + (p.manque.length ? ' disabled title="Manque : ' + esc(p.manque.join(', ')) + '"' : '') + '>Valider</button>'
+      + '<button class="btn rouge" data-id="' + p.prof_id + '" data-st="refuse">Refuser</button>'
+      + '<button class="btn ghost" data-id="' + p.prof_id + '" data-st="suspendu">Suspendre</button>'
+      + '</div></div>').join('');
+  }
+  async function voirB3(id){
+    const w = window.open('', '_blank');
+    try {
+      const r = await fetch(API_BASE + '/api/admin/prof-verification/' + id + '/b3', { headers: { Authorization: 'Bearer ' + localStorage.getItem('lp_token') } });
+      if (!r.ok) { w.close(); flash((await r.json().catch(()=>({}))).error || 'Casier introuvable'); return; }
+      w.location = URL.createObjectURL(await r.blob());
+    } catch(e){ w.close(); flash(e.message); }
+  }
+  async function decider(id, statut){
+    const notes = statut === 'verifie' ? '' : (prompt('Raison (gardée dans le dossier) :') || '');
+    try { await apiJSON('POST', '/api/admin/prof-verification/' + id, { statut, notes }); flash('Dossier mis à jour ✓', true); charger(); }
+    catch(e){ flash(e.message); }
+  }
+  document.getElementById('liste').addEventListener('click', e => { const b = e.target.closest('button[data-st]'); if (b) decider(+b.dataset.id, b.dataset.st); });
+  charger();
+</script>
+<script src="admin-tabs.js?v=202612061"></script>
+</body>
+</html>

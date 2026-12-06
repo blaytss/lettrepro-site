@@ -42,10 +42,10 @@ a{color:var(--orange);font-weight:700;text-decoration:none}
     if(!token) return show('<div class="ic">⚠️</div><h1>Lien invalide</h1><p>Ce lien d\'approbation est incomplet.</p>');
     try{ const r=await fetch(API_BASE+'/api/seance/consentement?token='+encodeURIComponent(token)); const d=await r.json();
       if(!r.ok) return show('<div class="ic">⚠️</div><h1>Lien indisponible</h1><p>'+esc(d.error||'Lien invalide.')+'</p>');
-      if(d.deja_approuve) return show('<div class="ic">✅</div><h1>Déjà approuvée</h1><p>Cette séance est déjà approuvée. '+esc(d.eleve||'')+' peut y participer.</p>');
+      if(d.deja_approuve) return etapePaiement(d);
       show('<div class="ic">👪</div><h1>Approuver une séance</h1>'
         +'<p><b>'+esc(d.eleve||'Votre enfant')+'</b> souhaite participer à une séance de soutien ('+esc(d.seance_type||'')+').</p>'
-        +'<div class="info">🛡️ Séance <b>en groupe</b> (min. 3 élèves), avec un <b>prof vérifié</b> (casier judiciaire). Vous recevrez le lien et pourrez y accéder à tout moment, et serez prévenu au début et à la fin.</div>'
+        +'<div class="info">🛡️ Séance <b>en groupe</b> (min. 3 élèves), avec un <b>prof vérifié</b> (identité et casier judiciaire). Pas d\'enregistrement ni de messages privés. Après votre accord, <b>c\'est vous qui réglez la séance</b>, et vous pouvez <b>y assister</b> avec le lien de l\'email.</div>'
         +'<button class="btn" id="ok" onclick="approve()">Approuver la séance</button>');
     }catch(e){ show('<div class="ic">⚠️</div><h1>Serveur injoignable</h1><p>Réessayez plus tard.</p>'); }
   }
@@ -54,10 +54,35 @@ a{color:var(--orange);font-weight:700;text-decoration:none}
     try{ const r=await fetch(API_BASE+'/api/seance/consentement',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({token})});
       const d=await r.json();
       if(!r.ok){ btn.disabled=false; btn.textContent='Approuver la séance'; return; }
-      show('<div class="ic">✅</div><h1>C\'est approuvé, merci !</h1><p>'+esc(d.message||'Votre enfant peut participer à la séance.')+'</p><p><a href="parent-dashboard.html">Aller à mon espace parent</a></p>');
+      etapePaiement({});
     }catch(e){ btn.disabled=false; btn.textContent='Approuver la séance'; }
   }
-  load();
+  // Après l'accord : le parent paie la séance (l'enfant ne paie jamais un adulte lui-même), puis peut y assister.
+  const lienSeance = 'visio.html?parent=' + encodeURIComponent(token);
+  function etapePaiement(d){
+    show('<div class="ic">✅</div><h1>Séance approuvée</h1><p>Il reste à régler la séance pour confirmer la place'+(d.eleve?' de <b>'+esc(d.eleve)+'</b>':' de votre enfant')+'.</p>'
+      +'<button class="btn" id="pay" onclick="payer()">Payer la séance</button>'
+      +'<p style="margin-top:1rem;font-size:.85rem">Le jour J, assistez à la séance ici : <a href="'+lienSeance+'">rejoindre la séance</a></p>');
+  }
+  async function payer(){
+    const btn=document.getElementById('pay'); btn.disabled=true; btn.textContent='Ouverture du paiement…';
+    try{ const r=await fetch(API_BASE+'/api/seance/paiement',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({token})});
+      const d=await r.json();
+      if(!r.ok) throw new Error(d.error||'Paiement impossible');
+      if(d.approve_url){ location.href=d.approve_url; return; }
+      paye();
+    }catch(e){ btn.disabled=false; btn.textContent='Payer la séance'; show('<div class="ic">⚠️</div><h1>Paiement impossible</h1><p>'+esc(e.message)+'</p><button class="btn" onclick="load()">Réessayer</button>'); }
+  }
+  function paye(){
+    show('<div class="ic">🎉</div><h1>C\'est réglé, merci !</h1><p>La place de votre enfant est confirmée. Vous recevrez un email quand la séance commence.</p>'
+      +'<p><a href="'+lienSeance+'">Assister à la séance</a> · <a href="parent-dashboard.html">Mon espace parent</a></p>');
+  }
+  // Retour de PayPal : on confirme le paiement
+  if (new URLSearchParams(location.search).get('paypal') === 'ok') {
+    fetch(API_BASE+'/api/seance/paiement/capture',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({token})})
+      .then(r=>r.json().then(d=>{ if(r.ok) paye(); else show('<div class="ic">⚠️</div><h1>Paiement non confirmé</h1><p>'+esc(d.error||'')+'</p>'); }))
+      .catch(()=>show('<div class="ic">⚠️</div><h1>Serveur injoignable</h1><p>Réessayez plus tard.</p>'));
+  } else load();
 </script>
 </body>
 </html>
