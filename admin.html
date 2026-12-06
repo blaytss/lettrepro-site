@@ -244,6 +244,17 @@
     <div id="spam-out"></div>
   </div>
 
+  <!-- ANTI-REBOND BREVO -->
+  <div class="section-title" style="margin-top:1.5rem">Liste anti-rebond (emails)</div>
+  <div style="background:var(--card);border:1px solid var(--border);border-radius:12px;padding:1rem 1.2rem">
+    <div style="display:flex;align-items:center;gap:.6rem;flex-wrap:wrap">
+      <span>Adresses qui ont rebondi ou été bloquées par Brevo : <b id="supp-total">—</b></span>
+      <button class="refresh-btn" onclick="loadSuppression()">↻</button>
+    </div>
+    <p style="color:var(--muted);font-size:.8rem;margin-top:.5rem">On ne renvoie plus aucun email à ces adresses (ça protège ton quota Brevo). « Débloquer » la retire d'ici <b>et</b> de la liste de Brevo : à faire seulement si tu es sûr que l'adresse est bonne.</p>
+    <div id="supp-out"></div>
+  </div>
+
   <!-- UTILISATEURS -->
   <div class="section-title" style="display:flex;align-items:baseline;justify-content:space-between;gap:1rem;flex-wrap:wrap">
     <span>Utilisateurs</span>
@@ -503,6 +514,7 @@
   loadSignalements();
   setInterval(loadSignalements, 60000);
   loadSpam();
+  loadSuppression();
   loadPartages();
   startAuto();
 async function activerUser(id, email) {
@@ -675,6 +687,23 @@ async function sigGroupe(action) {
 }
 
 // ── Inscriptions suspectes (spam de création de comptes) ──
+async function loadSuppression() {
+  const out = document.getElementById('supp-out');
+  try {
+    const r = await fetch(API_BASE + '/api/admin/email-suppression', { headers: { 'Authorization': 'Bearer ' + localStorage.getItem('lp_token') } });
+    const d = await r.json(); if (!r.ok) throw new Error(d.error || 'Erreur');
+    document.getElementById('supp-total').textContent = d.length;
+    out.innerHTML = d.map(x => `<div class="spam-row"><span title="${esc(x.email)}">${esc(x.email)} · <span style="color:var(--muted)">${esc(x.raison || '')}</span></span><span class="b"><button class="mod-btn dismiss" onclick="debloquerEmail(${jsArg(x.email)})">Débloquer</button></span></div>`).join('') || '<p style="color:var(--muted)">Aucune — tout va bien 👍</p>';
+  } catch (e) { out.innerHTML = '<p style="color:var(--red)">' + esc(e.message) + '</p>'; }
+}
+async function debloquerEmail(email) {
+  if (!confirm('Débloquer ' + email + ' ? Les emails pourront de nouveau lui être envoyés.')) return;
+  try {
+    const d = await adminPost('/api/admin/email-suppression/debloquer', { email });
+    if (d.brevo === false) alert('Retiré de LettrePro, mais le retrait côté Brevo a échoué. Vérifie dans Brevo (Contacts bloqués).');
+    loadSuppression();
+  } catch (e) { alert(e.message); }
+}
 async function loadSpam() {
   const h = document.getElementById('spam-h').value, out = document.getElementById('spam-out');
   try {
