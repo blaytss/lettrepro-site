@@ -19,8 +19,8 @@ window.TACHES_IA = {   // tâche : [libellé, modèle par défaut du site]
 window.modelesParDefaut = () => Object.fromEntries(Object.entries(window.TACHES_IA).map(([k, v]) => [k, v[1]]));
 window.COUT_MAX_DEFAUTS = {
   // Coût au pire de chaque génération AU PRIX SONNET, en centimes de $ (divisé par 3 si la tâche tourne sur Haiku)
-  c_resume: 3,           // résumé d'un cours de 15 000 caractères
-  c_fiche: 3.6,          // fiche + titre + matière
+  c_resume: 3.6,         // résumé d'un cours de 15 000 caractères
+  c_fiche: 7.6,          // fiche + titre + matière
   c_quiz: 7.9,           // quiz de 20 questions
   c_approfondir: 6.7,    // une explication « Approfondir »
   c_exercices: 6.3,      // exercices d'une évaluation
