@@ -118,6 +118,8 @@ footer b{color:var(--text)}
           <div class="f s"><input id="nb_ecoles" type="number" min="0" step="1" aria-label="Nombre d'établissements"><span class="u">🏫</span></div></div>
         <div class="row"><label for="autres">Autres revenus / mois <span class="hint">packs de crédits, cahiers de vacances…</span></label>
           <div class="f"><input id="autres" type="number" min="0" step="10"><span class="u">€</span></div></div>
+        <div class="row"><label for="perte">Perte acceptable pour des places offertes <span class="hint">places gratuites en plus, en plus des comptes ci-dessus</span></label>
+          <div class="f"><input id="perte" type="number" min="0" step="500"><span class="u">€/an</span></div></div>
       </div>
 
       <div class="card">
@@ -162,6 +164,7 @@ footer b{color:var(--text)}
         <div class="sub">soit <b id="netAn">0 €</b> par an · chiffre d'affaires <b id="caMois">0 €</b>/mois, <b id="caAn">0 €</b>/an</div>
         <span class="tag" id="regime">Micro-entreprise</span>
         <div id="alertes"></div>
+        <div class="alert good" id="offre" hidden></div>
       </div>
 
       <div class="card" id="carteSociete" hidden>
@@ -172,18 +175,6 @@ footer b{color:var(--text)}
           <div class="opt" id="o_eurl"><div class="t">Tout te verser · EURL</div><div class="v" id="v_eurl"></div><div class="d">En rémunération de gérant, après cotisations (retraite, maladie). Avant ton impôt sur le revenu.</div></div>
         </div>
         <div class="alert good" id="conseil"></div>
-      </div>
-
-      <div class="card">
-        <h2>🎁 Places offertes à un nouveau lycée</h2>
-        <p class="sub" style="margin-bottom:.5rem">Tu factures un nombre d'élèves, tu ouvres plus de places pour qu'ils n'aient pas à te recontacter. Le calcul reprend <b>tous</b> les réglages de cette page (utilisateurs, coût IA, part des crédits utilisés par les élèves d'établissement, serveurs, emails, Stripe, TVA, URSSAF, société…).</p>
-        <div class="row"><label for="l_fact">Élèves facturés <span class="hint">le prix que le lycée paie</span></label>
-          <div class="f"><input id="l_fact" type="number" min="0" step="100"><span class="u">🎓</span></div></div>
-        <div class="row"><label for="l_baisse">Baisse maximum acceptée <span class="hint">ce que les places offertes ont le droit de te coûter</span></label>
-          <div class="f"><input id="l_baisse" type="number" min="0" step="500"><span class="u">€/an</span></div></div>
-        <div class="row"><label for="l_total">Places que tu veux ouvrir <span class="hint">pour vérifier un chiffre précis</span></label>
-          <div class="f"><input id="l_total" type="number" min="0" step="100"><span class="u">🎓</span></div></div>
-        <div id="lycee"></div>
       </div>
 
       <div class="card">
@@ -203,7 +194,7 @@ footer b{color:var(--text)}
 // Valeurs par défaut = prix et réglages actuels du site (backend/app.py : PLANS, FACT_TIERS, COST_PER_CREDIT_EUR)
 const DEFAUTS = {
   n_free: 500, n_starter: 40, p_starter: 3.99, n_premium: 20, p_premium: 6.99, n_pro: 5, p_pro: 10.99,
-  n_etab: 0, nb_ecoles: 0, autres: 0,
+  n_etab: 0, nb_ecoles: 0, autres: 0, perte: 5000,
   plafond: 77700, cot: 26.1, vl: 0, tvaSeuil: 37500,
   cc: 0.04, u_free: 40, u_paid: 60, u_etab: 60,
   par_serveur: 3000, cout_serveur: 15, emails_u: 2, brevo: 19,
@@ -221,18 +212,15 @@ const prixEleve = n => TIERS.find(t => n <= t[0])[1];
 
 // ── Calcul pur (testable) : p = toutes les valeurs du formulaire, en nombres ──
 function calculer(p) {
-  // x_fact / x_off : un lycée de plus, x_fact élèves facturés + x_off places offertes (carte « Places offertes »)
-  const xf = p.x_fact || 0, xo = p.x_off || 0;
-  const ecolesBase = Math.max(p.nb_ecoles, p.n_etab > 0 ? 1 : 0);
-  const ecoles = ecolesBase + (xf ? 1 : 0);
-  const taille = ecolesBase ? p.n_etab / ecolesBase : 0;
+  const ecoles = Math.max(p.nb_ecoles, p.n_etab > 0 ? 1 : 0);
+  const taille = ecoles ? p.n_etab / ecoles : 0;
   const prixEtab = p.n_etab ? prixEleve(taille) : 0;
   const payants = p.n_starter + p.n_premium + p.n_pro;
-  const comptes = p.n_free + payants + p.n_etab + xf + xo;
+  const xo = p.x_off || 0;   // places offertes : comptes gratuits en plus, qui consomment comme des élèves d'établissement (ou des abonnés s'il n'y en a pas)
+  const comptes = p.n_free + payants + p.n_etab + xo;
 
   const caAbos = p.n_starter * p.p_starter + p.n_premium * p.p_premium + p.n_pro * p.p_pro;
-  const caLycee = xf ? xf * prixEleve(xf) : 0;
-  const caEtab = p.n_etab * prixEtab + caLycee;
+  const caEtab = p.n_etab * prixEtab;
   const ca = caAbos + caEtab + p.autres;                 // ce que les clients paient (prix affichés)
   const caAn = ca * 12;
 
@@ -241,7 +229,8 @@ function calculer(p) {
 
   const credits = p.n_free * 5 * p.u_free / 100
     + (p.n_starter * 15 + p.n_premium * 30 + p.n_pro * 70) * p.u_paid / 100
-    + (p.n_etab + xf + xo) * 30 * p.u_etab / 100;
+    + p.n_etab * 30 * p.u_etab / 100
+    + xo * 30 * (p.n_etab ? p.u_etab : p.u_paid) / 100;
   const ia = credits * p.cc;
 
   const serveurs = Math.max(1, Math.ceil(comptes / p.par_serveur));
@@ -260,7 +249,7 @@ function calculer(p) {
   const couts = ia + railway + brevo + stripe + fixes;
 
   const micro = caAn <= p.plafond;
-  const r = { prixEtab, caLycee, comptes, payants, ca, caAn, tva, caHT, credits, ia, serveurs, redis, railway, proRailway,
+  const r = { prixEtab, comptes, payants, ca, caAn, tva, caHT, credits, ia, serveurs, redis, railway, proRailway,
               emails, brevo, stripe, fixes, couts, micro };
 
   // Micro-entreprise : cotisations sur le chiffre d'affaires (HT), pas sur le bénéfice
@@ -330,7 +319,14 @@ function afficher() {
     d += `<div class="line total"><span>= Reste dans la société</span><span class="v">${eur(r.reste)}</span></div>`;
   }
   $('detail').innerHTML = d;
-  afficherLycee(p, r);
+
+  // Places offertes : le plus grand nombre dont la baisse du net (sur l'année) reste sous la perte acceptable
+  const perteAn = k => (r.net - calculer({ ...p, x_off: k }).net) * 12;
+  let lo = 0, hi = 100;
+  while (perteAn(hi) <= p.perte && hi < 1e7) { lo = hi; hi *= 2; }
+  while (hi - lo > 1) { const m = Math.floor((lo + hi) / 2); if (perteAn(m) <= p.perte) lo = m; else hi = m; }
+  $('offre').hidden = !p.perte;
+  $('offre').innerHTML = `🎁 Avec une perte de ${eur(p.perte)}/an au maximum, tu peux offrir <b>${nb(lo)} places</b> en plus (elles te coûtent ${eur(perteAn(lo))}/an).`;
 
   $('carteSociete').hidden = r.micro;
   if (!r.micro) {
@@ -346,39 +342,6 @@ function afficher() {
   }
 }
 
-// ── Places offertes : ce que le lycée te rapporte vraiment = net avec lui − net sans lui ──
-function apportLycee(p, base, fact, off) {
-  const r = calculer({ ...p, x_fact: fact, x_off: off });
-  return { gain: r.net - base.net, ca: r.caLycee };
-}
-// Plus grand nombre de places offertes dont le coût reste sous la baisse acceptée (€/an) : le gain baisse quand on offre plus
-function placesMax(p, base, fact, baisseAn) {
-  const g0 = apportLycee(p, base, fact, 0).gain;
-  const ok = k => (g0 - apportLycee(p, base, fact, k).gain) * 12 <= baisseAn;
-  if (!fact) return -1;
-  let lo = 0, hi = Math.max(100, fact);
-  while (ok(hi) && hi < fact * 1000) { lo = hi; hi *= 2; }
-  while (hi - lo > 1) { const m = Math.floor((lo + hi) / 2); if (ok(m)) lo = m; else hi = m; }
-  return lo;
-}
-function afficherLycee(p, base) {
-  const L = { fact: Math.max(0, +$('l_fact').value || 0), baisse: Math.max(0, +$('l_baisse').value || 0), total: Math.max(0, +$('l_total').value || 0) };
-  localStorage.setItem('lp_benef_lycee', JSON.stringify(L));
-  if (!L.fact) { $('lycee').innerHTML = ''; return; }
-  const k = placesMax(p, base, L.fact, L.baisse);
-  const kc = apportLycee(p, base, L.fact, k);
-  const a0 = apportLycee(p, base, L.fact, 0);
-  let h = ligne(`Ce que paie le lycée (${nb(L.fact)} élèves × ${prixEleve(L.fact).toFixed(2).replace('.', ',')} €)`, a0.ca, 'plus');
-  h += ligne('Ce qu\'il te rapporte sans place offerte', a0.gain, a0.gain >= 0 ? 'plus' : 'minus', 'après IA, serveurs, emails, Stripe, TVA, URSSAF/impôts selon tes réglages');
-  h += `<div class="alert good">✅ Tu peux offrir jusqu'à <b>${nb(k)} places</b> en plus, soit <b>${nb(L.fact + k)} élèves</b> au total : elles te coûtent <b>${eur((a0.gain - kc.gain) * 12)}/an</b> au maximum (limite : ${eur(L.baisse)}/an), si les élèves utilisent ${p.u_etab} % de leurs crédits. Avec elles, ce lycée te rapporte ${eur(kc.gain * 12)}/an.</div>`;
-  if (L.total) {
-    const off = Math.max(0, L.total - L.fact), a = apportLycee(p, base, L.fact, off);
-    const baisse = (a0.gain - a.gain) * 12;
-    h += `<div class="alert ${baisse > L.baisse ? 'bad' : 'good'}">Avec <b>${nb(L.total)} places</b> (${nb(off)} offertes) : les places offertes te coûtent <b>${eur(baisse)}/an</b>${baisse > L.baisse ? ', plus que ta limite' : ''} ; ce lycée te rapporte ${eur(a.gain * 12)}/an.</div>`;
-  }
-  $('lycee').innerHTML = h;
-}
-
 async function vraisChiffres() {
   const H = { Authorization: 'Bearer ' + localStorage.getItem('lp_token') };
   try {
@@ -392,9 +355,6 @@ async function vraisChiffres() {
 }
 
 CHAMPS.forEach(k => $(k).addEventListener('input', afficher));
-let lyc = { fact: 2000, baisse: 5000, total: 2500 }; try { lyc = { ...lyc, ...JSON.parse(localStorage.getItem('lp_benef_lycee') || '{}') }; } catch (_) {}
-$('l_fact').value = lyc.fact; $('l_baisse').value = lyc.baisse; $('l_total').value = lyc.total || '';
-['l_fact', 'l_baisse', 'l_total'].forEach(k => $(k).addEventListener('input', afficher));
 document.querySelectorAll('[data-p]').forEach(b => b.onclick = () => remplir(PRESETS[+b.dataset.p]));
 $('vrais').onclick = vraisChiffres;
 $('reset').onclick = () => remplir(DEFAUTS);
