@@ -151,8 +151,30 @@
   navH(); window.addEventListener('resize', navH);
 
   if (!token) { render(null); return; }
-  fetch(API + '/api/etablissement/me', { headers: { 'Authorization': 'Bearer ' + token } })
-    .then(function (r) { return r.ok ? r.json() : null; })
-    .then(function (me) { render(me); })
-    .catch(function () { render(null); });
+
+  // Le menu ne doit JAMAIS disparaître entre deux pages : on garde le dernier menu valide en mémoire.
+  // Si /api/etablissement/me échoue un instant (serveur qui redémarre, réseau), on réessaie puis
+  // on réaffiche l'ancien menu au lieu de le vider (sinon « Espace élève » et le reste sautent).
+  var CACHE = 'etab_me';
+  function cached() { try { return JSON.parse(sessionStorage.getItem(CACHE)); } catch (e) { return null; } }
+  var vuAvant = cached();
+  if (vuAvant) render(vuAvant);   // affiché tout de suite : pas de clignotement ni de menu vide
+
+  function loadMe(essai) {
+    fetch(API + '/api/etablissement/me', { headers: { 'Authorization': 'Bearer ' + token } })
+      .then(function (r) {
+        if (r.ok) return r.json();
+        if (r.status === 401 || r.status === 403) return null;   // session finie / plus membre : acces-etab.js gère
+        throw new Error('http ' + r.status);                     // 5xx / instable → on réessaie
+      })
+      .then(function (me) {
+        if (me) { try { sessionStorage.setItem(CACHE, JSON.stringify(me)); } catch (e) {} render(me); }
+        else if (!vuAvant) render(null);   // vraiment rien et aucun menu connu : menu minimal
+      })
+      .catch(function () {
+        if (essai < 2) { setTimeout(function () { loadMe(essai + 1); }, 1500); return; }
+        if (!vuAvant) render(null);        // après échecs : on garde l'ancien menu s'il existe
+      });
+  }
+  loadMe(0);
 })();
