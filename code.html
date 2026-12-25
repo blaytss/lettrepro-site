@@ -96,8 +96,8 @@ pre{background:var(--bg);border:1px solid var(--border);border-radius:8px;paddin
     const c = document.getElementById('content');
     if (!ETAT.github_user) {
       c.innerHTML = `<div class="card"><b>1. Relie ton compte GitHub</b>
-        <p style="color:var(--muted);font-size:.85rem;margin:.4rem 0 .8rem">Ton nom d'utilisateur GitHub (seuls tes dépôts publics seront lus).</p>
-        <div class="row"><input id="gh" placeholder="ex. mon-pseudo" autocomplete="off"/><button class="btn" onclick="relier()">Relier</button></div></div>`;
+        <p style="color:var(--muted);font-size:.85rem;margin:.4rem 0 .8rem">Connecte-toi sur GitHub pour prouver que le compte est bien le tien. LettrePro ne lit que tes dépôts publics.</p>
+        <button class="btn" id="btn-gh" onclick="relier(this)">Se connecter avec GitHub</button></div>`;
       return;
     }
     c.innerHTML = `<div class="card row" style="justify-content:space-between">
@@ -145,10 +145,18 @@ pre{background:var(--bg);border:1px solid var(--border);border-radius:8px;paddin
       <button class="btn small" style="margin-top:.4rem" onclick="repondre(${aid},${i},${j},'${e.type}')">Vérifier</button><div class="v"></div></div>`;
   }
 
-  async function relier() {
-    erreur('');
-    try { await api('POST', '/api/code/github', { github_user: document.getElementById('gh').value.trim() }); charger(); }
-    catch (e) { erreur(e.message); }
+  async function relier(btn) {
+    erreur(''); btn.disabled = true;
+    try { location.href = (await api('POST', '/api/code/github/start')).url; }
+    catch (e) { erreur(e.message); btn.disabled = false; }
+  }
+  // Retour de GitHub : on confirme la liaison avec le compte connecté, puis on nettoie l'adresse
+  async function retourGithub() {
+    const q = new URLSearchParams(location.search), etat = q.get('github');
+    if (!etat) return;
+    history.replaceState(null, '', location.pathname);
+    if (etat === 'ok') { try { await api('POST', '/api/code/github/finish', { code: q.get('code') }); } catch (e) { erreur(e.message); } }
+    else erreur(etat === 'annule' ? 'Connexion GitHub annulée.' : 'La connexion GitHub a échoué. Réessaie.');
   }
   async function delier() { await api('DELETE', '/api/code/github'); charger(); }
 
@@ -193,7 +201,7 @@ pre{background:var(--bg);border:1px solid var(--border);border-radius:8px;paddin
     document.querySelector(`#a-${aid} > .row .chip`).textContent = `${a.notions.filter(n => n.maitrise === 'maitrise').length} / ${a.notions.length} notions maîtrisées`;
   }
 
-  charger();
+  retourGithub().then(charger);
 </script>
 <script src="etab-menu.js?v=202612251"></script>
 <script src="swipe-espaces.js?v=202612015"></script>
