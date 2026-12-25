@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<script src="config.js"></script>
+<script src="acces-etab.js"></script>
+<script src="ui-dialog.js?v=202611303"></script>
+<meta charset="UTF-8"/>
+  <meta http-equiv="Content-Security-Policy" content="script-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'self'" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>LettrePro — Code</title>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap" rel="stylesheet"/>
+<link rel="stylesheet" href="theme.css?v=202611303"/>
+<script src="theme.js?v=202611303"></script>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{--bg:#0F0D0A;--surface:#1A1612;--card:#231E17;--border:#3A2F22;--orange:#C2501A;--text:#F5F0E8;--muted:#9A8A78;--green:#5CDB95;--red:#FF6B6B;--gold:#FFB400}
+body{background:var(--bg);color:var(--text);font-family:'Figtree',sans-serif;min-height:100vh}
+nav{display:flex;align-items:center;justify-content:space-between;padding:1rem 2rem;border-bottom:1px solid var(--border);background:var(--surface);position:sticky;top:0;z-index:100;flex-wrap:wrap;gap:.75rem}
+.nav-logo{font-weight:800;font-size:1.2rem;color:var(--text);text-decoration:none}
+.nav-logo span{color:#E8692A}
+.nav-tag{font-size:.7rem;font-weight:700;text-transform:uppercase;letter-spacing:.06em;background:rgba(92,219,149,.15);border:1px solid rgba(92,219,149,.4);color:var(--green);padding:.2rem .6rem;border-radius:999px;margin-left:.5rem}
+.wrap{max-width:920px;margin:0 auto;padding:2rem}
+.hero h1{font-weight:800;font-size:1.9rem;margin:.3rem 0 .1rem}
+.hero p{color:var(--muted);font-size:.9rem}
+.eyebrow{font-size:.74rem;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--green)}
+.msg{padding:1rem 1.25rem;border-radius:10px;font-size:.9rem;margin:1rem 0;display:none}
+.msg.error{background:rgba(220,50,50,.1);border:1px solid rgba(220,50,50,.3);color:var(--red);display:block}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:1.1rem 1.3rem;margin:1rem 0}
+.sec-h{font-weight:700;font-size:1.15rem;margin:1.8rem 0 .8rem}
+input{background:var(--card);border:1px solid var(--border);border-radius:9px;padding:.6rem .8rem;color:var(--text);font:inherit;font-size:.9rem}
+input:focus{outline:none;border-color:var(--orange)}
+.btn{border:none;border-radius:9px;padding:.55rem 1.1rem;font-size:.86rem;font-weight:700;cursor:pointer;font-family:inherit;background:var(--orange);color:#fff}
+.btn:disabled{opacity:.5;cursor:wait}
+.btn.ghost{background:transparent;border:1px solid var(--border);color:var(--muted)}
+.btn.small{padding:.35rem .8rem;font-size:.78rem}
+.row{display:flex;gap:.6rem;align-items:center;flex-wrap:wrap}
+.depot{display:flex;justify-content:space-between;gap:1rem;align-items:center;padding:.6rem 0;border-top:1px solid var(--border)}
+.depot:first-child{border-top:none}
+.depot .d{color:var(--muted);font-size:.8rem}
+.chip{font-size:.68rem;font-weight:700;padding:.2rem .55rem;border-radius:999px;border:1px solid var(--border);color:var(--muted);display:inline-block}
+.chip.maitrise{color:var(--green);border-color:rgba(92,219,149,.4)}
+.chip.a_revoir{color:var(--red);border-color:rgba(255,107,107,.4)}
+.notion{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:.9rem 1rem;margin:.6rem 0}
+.notion summary{cursor:pointer;display:flex;justify-content:space-between;gap:1rem;align-items:center;font-weight:700;list-style:none}
+.notion .ex{color:var(--muted);font-size:.84rem;margin:.5rem 0}
+.exo{border-top:1px solid var(--border);padding:.8rem 0}
+.exo .q{font-weight:600;margin-bottom:.4rem}
+pre{background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:.6rem .8rem;overflow:auto;font-size:.82rem;margin:.4rem 0;white-space:pre}
+.choix label{display:block;padding:.3rem 0;cursor:pointer;font-size:.88rem}
+.verdict{margin-top:.5rem;font-size:.85rem;padding:.5rem .7rem;border-radius:8px}
+.verdict.ok{background:rgba(92,219,149,.1);color:var(--green)}
+.verdict.ko{background:rgba(255,107,107,.1);color:var(--red)}
+.verdict .c{color:var(--text);margin-top:.3rem}
+.loader{display:inline-block;width:16px;height:16px;border:2px solid var(--border);border-top-color:var(--orange);border-radius:50%;animation:spin .7s linear infinite;vertical-align:middle}
+@keyframes spin{to{transform:rotate(360deg)}}
+@media(max-width:640px){.wrap{padding:1.25rem}nav{padding-left:1.1rem;padding-right:1.1rem}}
+</style>
+<link rel="stylesheet" href="etab-ui.css?v=202612014"/>
+</head>
+<body>
+<nav>
+  <div><a href="dashboard.html" class="nav-logo">Lettre<span>Pro</span></a><span class="nav-tag">Code</span></div>
+  <div class="nav-right"></div>
+</nav>
+<div class="wrap">
+  <div class="hero">
+    <div class="eyebrow">Module Code</div>
+    <h1>Révise avec ton propre code</h1>
+    <p>Relie ton GitHub, choisis un dépôt public : l'IA repère les notions que tu utilises et te prépare des exercices.</p>
+  </div>
+  <div class="msg" id="msg"></div>
+  <div id="content"><p style="color:var(--muted);margin-top:1rem"><span class="loader"></span> Chargement…</p></div>
+</div>
+
+<script>
+  const API = window.API_BASE;
+  const tok = () => localStorage.getItem('lp_token');
+  async function api(method, path, body) {
+    const r = await fetch(API + path, { method, headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tok() }, body: body ? JSON.stringify(body) : undefined });
+    if (r.status === 401) { location.href = 'login.html'; throw new Error('Session expirée'); }
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(d.error || ('Erreur ' + r.status));
+    return d;
+  }
+  const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+  function erreur(t) { const m = document.getElementById('msg'); m.className = t ? 'msg error' : 'msg'; m.textContent = t || ''; }
+  const LIB = { maitrise: '✓ Maîtrisé', a_revoir: 'À revoir', pas_commence: 'Pas commencé' };
+  let ETAT = null;
+
+  async function charger() {
+    try { ETAT = await api('GET', '/api/code/etat'); afficher(); }
+    catch (e) { document.getElementById('content').innerHTML = ''; erreur(e.message); }
+  }
+
+  function afficher() {
+    const c = document.getElementById('content');
+    if (!ETAT.github_user) {
+      c.innerHTML = `<div class="card"><b>1. Relie ton compte GitHub</b>
+        <p style="color:var(--muted);font-size:.85rem;margin:.4rem 0 .8rem">Ton nom d'utilisateur GitHub (seuls tes dépôts publics seront lus).</p>
+        <div class="row"><input id="gh" placeholder="ex. mon-pseudo" autocomplete="off"/><button class="btn" onclick="relier()">Relier</button></div></div>`;
+      return;
+    }
+    c.innerHTML = `<div class="card row" style="justify-content:space-between">
+        <span>GitHub : <b>@${esc(ETAT.github_user)}</b></span>
+        <button class="btn ghost small" onclick="delier()">Changer de compte</button></div>
+      <div class="sec-h">Mes dépôts</div>
+      <div class="card" id="depots"><span class="loader"></span> Lecture de tes dépôts…</div>
+      <p style="color:var(--muted);font-size:.78rem">${ETAT.max_par_jour} analyses par jour au maximum. Seuls quelques fichiers de chaque dépôt sont lus.</p>
+      <div class="sec-h">Mes notions</div>
+      <div id="analyses">${ETAT.analyses.length ? ETAT.analyses.map(vueAnalyse).join('') : '<p style="color:var(--muted)">Lance l\'analyse d\'un dépôt pour obtenir tes exercices.</p>'}</div>`;
+    chargerDepots();
+  }
+
+  async function chargerDepots() {
+    const box = document.getElementById('depots');
+    try {
+      const { depots } = await api('GET', '/api/code/depots');
+      const deja = new Set(ETAT.analyses.map(a => a.repo));
+      box.innerHTML = depots.length ? depots.map(d => `<div class="depot"><div><b>${esc(d.nom)}</b> ${d.langage ? `<span class="chip">${esc(d.langage)}</span>` : ''}
+          <div class="d">${esc(d.description)}</div></div>
+          <button class="btn small${deja.has(d.nom) ? ' ghost' : ''}" data-repo="${esc(d.nom)}" onclick="analyser(this)">${deja.has(d.nom) ? 'Réanalyser' : 'Analyser'}</button></div>`).join('')
+        : '<span style="color:var(--muted)">Aucun dépôt public trouvé sur ce compte.</span>';
+    } catch (e) { box.innerHTML = `<span style="color:var(--red)">${esc(e.message)}</span>`; }
+  }
+
+  function vueAnalyse(a) {
+    const ok = a.notions.filter(n => n.maitrise === 'maitrise').length;
+    return `<div class="card" id="a-${a.id}"><div class="row" style="justify-content:space-between">
+        <div><b>${esc(a.repo)}</b> <span class="chip">${ok} / ${a.notions.length} notions maîtrisées</span></div>
+        <button class="btn ghost small" onclick="supprimer(${a.id})">Supprimer</button></div>
+      ${a.notions.map((n, i) => `<details class="notion"><summary><span>${esc(n.nom)}</span>
+          <span class="chip ${n.maitrise}">${LIB[n.maitrise]} · ${n.reussis}/${n.exercices.length}</span></summary>
+        <div class="ex">${esc(n.explication)}${n.fichier ? ` <i>(${esc(n.fichier)})</i>` : ''}</div>
+        ${n.exercices.map((e, j) => vueExo(a.id, i, j, e)).join('')}</details>`).join('')}</div>`;
+  }
+
+  function vueExo(aid, i, j, e) {
+    const id = `x-${aid}-${i}-${j}`;
+    const etat = e.resultat === true ? ' <span class="chip maitrise">réussi</span>' : e.resultat === false ? ' <span class="chip a_revoir">raté</span>' : '';
+    const champ = e.type === 'qcm'
+      ? `<div class="choix">${e.choix.map((c, k) => `<label><input type="radio" name="${id}" value="${k}"/> ${esc(c)}</label>`).join('')}</div>`
+      : `<input id="${id}-t" placeholder="Ce que le code affiche" style="width:100%;margin:.3rem 0"/>`;
+    return `<div class="exo" id="${id}"><div class="q">${esc(e.question)}<span class="st">${etat}</span></div>
+      ${e.code ? `<pre>${esc(e.code)}</pre>` : ''}${champ}
+      <button class="btn small" style="margin-top:.4rem" onclick="repondre(${aid},${i},${j},'${e.type}')">Vérifier</button><div class="v"></div></div>`;
+  }
+
+  async function relier() {
+    erreur('');
+    try { await api('POST', '/api/code/github', { github_user: document.getElementById('gh').value.trim() }); charger(); }
+    catch (e) { erreur(e.message); }
+  }
+  async function delier() { await api('DELETE', '/api/code/github'); charger(); }
+
+  async function analyser(btn) {
+    erreur(''); btn.disabled = true; btn.innerHTML = '<span class="loader"></span> Analyse… (≈ 30 s)';
+    try { await api('POST', '/api/code/analyser', { repo: btn.dataset.repo }); await charger(); }
+    catch (e) { erreur(e.message); btn.disabled = false; btn.textContent = 'Analyser'; }
+  }
+  async function supprimer(aid) {
+    if (!confirm('Supprimer cette analyse et tes résultats ?')) return;
+    await api('DELETE', '/api/code/analyses/' + aid); charger();
+  }
+
+  async function repondre(aid, i, j, type) {
+    const id = `x-${aid}-${i}-${j}`, box = document.getElementById(id);
+    let reponse;
+    if (type === 'qcm') { const r = box.querySelector('input[type=radio]:checked'); if (!r) return; reponse = r.value; }
+    else { reponse = document.getElementById(id + '-t').value; if (!reponse.trim()) return; }
+    try {
+      const d = await api('POST', `/api/code/analyses/${aid}/reponse`, { notion: i, exo: j, reponse });
+      const e = ETAT.analyses.find(a => a.id === aid).notions[i].exercices[j];
+      const bonne = type === 'qcm' ? e.choix[d.reponse] : d.reponse;
+      box.querySelector('.v').innerHTML = `<div class="verdict ${d.correct ? 'ok' : 'ko'}">${d.correct ? '✓ Bonne réponse' : '✗ La bonne réponse : <b>' + esc(bonne) + '</b>'}
+        <div class="c">${esc(d.corrige)}</div></div>`;
+      box.querySelector(".st").innerHTML = d.correct ? ' <span class="chip maitrise">réussi</span>' : ' <span class="chip a_revoir">raté</span>';
+      e.resultat = d.correct;
+      majMaitrise(aid);
+    } catch (err) { erreur(err.message); }
+  }
+
+  // Met à jour les pastilles sans refermer les notions ouvertes
+  function majMaitrise(aid) {
+    const a = ETAT.analyses.find(x => x.id === aid);
+    a.notions.forEach(n => {
+      n.reussis = n.exercices.filter(e => e.resultat).length;
+      n.maitrise = n.reussis === n.exercices.length ? 'maitrise' : n.exercices.some(e => e.resultat != null) ? 'a_revoir' : 'pas_commence';
+    });
+    document.querySelectorAll(`#a-${aid} .notion`).forEach((el, i) => {
+      const n = a.notions[i], chip = el.querySelector('summary .chip');
+      chip.className = 'chip ' + n.maitrise; chip.textContent = `${LIB[n.maitrise]} · ${n.reussis}/${n.exercices.length}`;
+    });
+    document.querySelector(`#a-${aid} > .row .chip`).textContent = `${a.notions.filter(n => n.maitrise === 'maitrise').length} / ${a.notions.length} notions maîtrisées`;
+  }
+
+  charger();
+</script>
+<script src="etab-menu.js?v=202612251"></script>
+<script src="swipe-espaces.js?v=202612015"></script>
+</body>
+</html>

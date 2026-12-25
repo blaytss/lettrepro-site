@@ -272,7 +272,7 @@ async function charger() {
     const PLAN_SRV = d.plans || {};
     PLANS.forEach(p => { if (PLAN_SRV[p.k]) { p.credits_mois = PLAN_SRV[p.k].credits_mois; p.quiz_mois = PLAN_SRV[p.k].quiz_mois ?? p.quiz_mois; p.generations_max = PLAN_SRV[p.k].generations_max; } });
     PLANS[4].gains_max_mois = d.gains_max_etab;
-    const NOMS = { etude: 'quiz + fiche', approfondir: 'Approfondir', lettre: 'lettre', cv: 'CV', quiz_refaire: 'quiz refait', enregistrement: 'cours enregistré', emploi_du_temps: 'emploi du temps', creation_comptes: 'comptes établissement', lettre_amelioree: 'lettre améliorée', eval_correction: 'correction de copie', eval_exercices: 'exercices d’évaluation', cahier: 'cahier (lot)', cahier_correction: 'correction cahier', cahier_indice: 'indice cahier' };
+    const NOMS = { etude: 'quiz + fiche', approfondir: 'Approfondir', lettre: 'lettre', cv: 'CV', quiz_refaire: 'quiz refait', enregistrement: 'cours enregistré', emploi_du_temps: 'emploi du temps', creation_comptes: 'comptes établissement', lettre_amelioree: 'lettre améliorée', eval_correction: 'correction de copie', eval_exercices: 'exercices d’évaluation', cahier: 'cahier (lot)', cahier_correction: 'correction cahier', cahier_indice: 'indice cahier', code_analyse: 'analyse de code GitHub' };
     (d.actions || []).forEach(a => { if (a.n) MESURES[a.action] = a; });
     const m = (d.actions || []).filter(a => a.n).map(a => `${esc(NOMS[a.action] || a.action)} : moyenne ${(+a.moyen).toFixed(2)} ¢, max ${(+a.max).toFixed(2)} ¢ (${a.n} fois)`);
     document.getElementById('mesures').innerHTML = m.length ? '📏 <b>Coûts réellement mesurés</b> (90 derniers jours, centimes de $) : ' + m.join(' · ') : 'Aucun coût mesuré pour l\'instant : les valeurs ci-dessus sont des estimations.';

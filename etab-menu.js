@@ -83,6 +83,8 @@
       eleve.push({ href: 'eleve-devoirs.html', ic: 'cours.svg', label: 'Mes devoirs' });
       eleve.push({ href: 'mes-fichiers.html', ic: 'fichiers.svg', label: 'Mes fichiers' });
     }
+    // Module « Code » : seulement si l'établissement l'a allumé
+    if (me && (me.modules || []).indexOf('code') >= 0) (staff ? gestion : eleve).push({ href: 'code.html', ic: '💻', label: 'Code' });
 
     var commun = [];
     if (me) commun.push({ href: 'annonces.html', ic: 'annonces.svg', label: 'Annonces' });

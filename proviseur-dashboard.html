@@ -122,6 +122,11 @@ nav{display:flex;align-items:center;justify-content:space-between;padding:1rem 2
             ${t.soon ? '<span class="soon-chip">À venir</span>' : ''}</a>`).join('')
         : '<p style="color:var(--muted)">Ton rôle n\'a pas encore de permission de gestion.</p>';
 
+      if (isProv) {   // module Code : interrupteur réservé au proviseur
+        const on = (me.modules || []).includes('code');
+        document.getElementById('tiles').insertAdjacentHTML('afterend', `<label style="display:flex;gap:.6rem;align-items:center;margin-top:1rem;font-size:.88rem;color:var(--muted)">
+          <input type="checkbox" ${on ? 'checked' : ''} onchange="moduleCode(this)"/> 💻 Module Code : les élèves révisent à partir de leur code GitHub (exercices créés par l'IA)</label>`);
+      }
       document.getElementById('content').style.display = 'block';
       document.getElementById('loading').style.display = 'none';
 
@@ -140,9 +145,13 @@ nav{display:flex;align-items:center;justify-content:space-between;padding:1rem 2
         : err.message;
     }
   }
+  async function moduleCode(cb) {
+    try { await api('POST', '/api/etablissement/module-code', { actif: cb.checked }); sessionStorage.removeItem('etab_me'); location.reload(); }
+    catch (e) { cb.checked = !cb.checked; alert(e.message); }
+  }
   load();
 </script>
-<script src="etab-menu.js?v=202612014"></script>
+<script src="etab-menu.js?v=202612251"></script>
 <script src="annonces-badge.js?v=202611303"></script>
 <script src="prof-switch.js?v=202612014"></script>
 <script src="swipe-espaces.js?v=202612015"></script>

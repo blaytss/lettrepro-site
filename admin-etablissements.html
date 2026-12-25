@@ -151,6 +151,8 @@ input:focus{outline:none;border-color:var(--orange)}
           <input type="number" min="1" id="cap-${id}" value="${e.plafond_eleves || ''}" placeholder="sans limite"/>
           <button class="btn" onclick="savePlafond(${id})">Enregistrer</button></div>
         <div style="color:var(--muted);font-size:.78rem;margin-top:.3rem">Au-delà, l'établissement ne peut plus ajouter d'élèves dans ses classes. Vide = pas de limite.</div>
+        <h4>Modules</h4>
+        <label style="display:flex;gap:.5rem;align-items:center;font-size:.85rem"><input type="checkbox" ${e.module_code ? 'checked' : ''} onchange="moduleCode(${id}, this)"/> 💻 Code (exercices tirés du code GitHub des élèves)</label>
         <h4>Réglages de l'abonnement</h4>
         <div class="cap" style="flex-wrap:wrap;gap:.5rem 1rem">
           ${[['credits_mois', 'Crédits / mois'], ['gains_max_mois', 'Crédits gagnables / mois'], ['quiz_mois', 'Quiz / mois']].map(([k, l]) =>
@@ -204,6 +206,10 @@ input:focus{outline:none;border-color:var(--orange)}
       alert('✓ Réglages de l\'abonnement enregistrés');
       majCout(id);
     } catch (err) { alert(err.message); }
+  }
+  async function moduleCode(id, cb) {
+    try { await apiJSON('POST', '/api/etablissement/module-code', { etablissement_id: id, actif: cb.checked }); ETABS.find(x => x.id === id).module_code = cb.checked ? 1 : 0; }
+    catch (err) { cb.checked = !cb.checked; alert(err.message); }
   }
   async function savePlafond(id) {
     const v = document.getElementById('cap-' + id).value.trim();
