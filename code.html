@@ -117,7 +117,7 @@ pre{background:var(--bg);border:1px solid var(--border);border-radius:8px;paddin
       const { depots } = await api('GET', '/api/code/depots');
       const deja = new Set(ETAT.analyses.map(a => a.repo));
       box.innerHTML = depots.length ? depots.map(d => `<div class="depot"><div><b>${esc(d.nom)}</b> ${d.langage ? `<span class="chip">${esc(d.langage)}</span>` : ''}
-          <div class="d">${esc(d.description)}</div></div>
+          ${d.partage ? `<span class="chip">partagé avec toi</span>` : ""}<div class="d">${esc(d.description)}</div></div>
           <button class="btn small${deja.has(d.nom) ? ' ghost' : ''}" data-repo="${esc(d.nom)}" onclick="analyser(this)">${deja.has(d.nom) ? 'Réanalyser' : 'Analyser'}</button></div>`).join('')
         : '<span style="color:var(--muted)">Aucun dépôt public trouvé sur ce compte.</span>';
     } catch (e) { box.innerHTML = `<span style="color:var(--red)">${esc(e.message)}</span>`; }
