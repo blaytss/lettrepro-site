@@ -45,6 +45,8 @@ input:focus{outline:none;border-color:var(--orange)}
 .notion .ex{color:var(--muted);font-size:.84rem;margin:.5rem 0}
 .exo{border-top:1px solid var(--border);padding:.8rem 0}
 .exo .q{font-weight:600;margin-bottom:.4rem}
+.editeur{width:100%;min-height:170px;background:var(--bg);color:var(--text);border:1px solid var(--border);border-radius:8px;padding:.6rem .8rem;font-family:ui-monospace,Consolas,monospace;font-size:.84rem;line-height:1.45;resize:vertical;tab-size:4;white-space:pre;margin-top:.4rem}
+.editeur:focus{outline:none;border-color:var(--orange)}
 pre{background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:.6rem .8rem;overflow:auto;font-size:.82rem;margin:.4rem 0;white-space:pre}
 .choix label{display:block;padding:.3rem 0;cursor:pointer;font-size:.88rem}
 .verdict{margin-top:.5rem;font-size:.85rem;padding:.5rem .7rem;border-radius:8px}
@@ -134,9 +136,16 @@ pre{background:var(--bg);border:1px solid var(--border);border-radius:8px;paddin
         ${n.exercices.map((e, j) => vueExo(a.id, i, j, e)).join('')}</details>`).join('')}</div>`;
   }
 
+  const TYPES = { trous: '🧩 Code à trous', bug: '🐞 Trouve le bug', ecrire: '✍️ Écris le code' };
+  const vueSolution = s => s ? `<details style="margin-top:.5rem"><summary style="cursor:pointer;color:var(--muted);font-size:.84rem">Voir une solution</summary><pre>${esc(s)}</pre></details>` : '';
   function vueExo(aid, i, j, e) {
     const id = `x-${aid}-${i}-${j}`;
     const etat = e.resultat === true ? ' <span class="chip maitrise">réussi</span>' : e.resultat === false ? ' <span class="chip a_revoir">raté</span>' : '';
+    if (TYPES[e.type]) return `<div class="exo" id="${id}"><div class="q"><span class="chip">${TYPES[e.type]}</span> ${esc(e.consigne)}<span class="st">${etat}</span></div>
+      <textarea class="editeur" id="${id}-code" spellcheck="false" onkeydown="tabulation(event)">${esc(e.mon_code || e.code)}</textarea>
+      <div class="row" style="margin-top:.4rem"><button class="btn small" onclick="corriger(this,${aid},${i},${j})">Faire corriger</button>
+        <button class="btn ghost small" onclick="document.getElementById('${id}-code').value=${esc(JSON.stringify(e.code))}">Recommencer</button></div>
+      <div class="v"></div><div class="sol">${vueSolution(e.solution)}</div></div>`;
     const champ = e.type === 'qcm'
       ? `<div class="choix">${e.choix.map((c, k) => `<label><input type="radio" name="${id}" value="${k}"/> ${esc(c)}</label>`).join('')}</div>`
       : `<input id="${id}-t" placeholder="Ce que le code affiche" style="width:100%;margin:.3rem 0"/>`;
@@ -185,6 +194,30 @@ pre{background:var(--bg);border:1px solid var(--border);border-radius:8px;paddin
       e.resultat = d.correct;
       majMaitrise(aid);
     } catch (err) { erreur(err.message); }
+  }
+
+  // Tab dans la zone de code = 4 espaces (au lieu de quitter la zone)
+  function tabulation(ev) {
+    if (ev.key !== 'Tab' || ev.shiftKey) return;
+    ev.preventDefault();
+    const t = ev.target, s = t.selectionStart;
+    t.setRangeText('    ', s, t.selectionEnd, 'end');
+  }
+
+  async function corriger(btn, aid, i, j) {
+    const id = `x-${aid}-${i}-${j}`, box = document.getElementById(id);
+    erreur(''); btn.disabled = true; btn.innerHTML = '<span class="loader"></span> Correction…';
+    try {
+      const d = await api('POST', `/api/code/analyses/${aid}/reponse`, { notion: i, exo: j, reponse: document.getElementById(id + '-code').value });
+      const e = ETAT.analyses.find(a => a.id === aid).notions[i].exercices[j];
+      box.querySelector('.v').innerHTML = `<div class="verdict ${d.correct ? 'ok' : 'ko'}">${d.correct ? '✓ Réussi !' : '✗ Pas encore'}
+        <div class="c">${esc(d.commentaire)}</div></div>`;
+      e.resultat = e.resultat || d.correct;
+      box.querySelector('.st').innerHTML = e.resultat ? ' <span class="chip maitrise">réussi</span>' : ' <span class="chip a_revoir">raté</span>';
+      if (d.solution) box.querySelector('.sol').innerHTML = vueSolution(d.solution);
+      majMaitrise(aid);
+    } catch (err) { erreur(err.message); }
+    btn.disabled = false; btn.textContent = 'Faire corriger';
   }
 
   // Met à jour les pastilles sans refermer les notions ouvertes
