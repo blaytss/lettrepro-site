@@ -147,7 +147,7 @@ pre{background:var(--bg);border:1px solid var(--border);border-radius:8px;paddin
 
   async function relier(btn) {
     erreur(''); btn.disabled = true;
-    try { location.href = (await api('POST', '/api/code/github/start')).url; }
+    try { location.href = (await api('POST', '/api/code/github/start', { retour: location.origin + location.pathname })).url; }
     catch (e) { erreur(e.message); btn.disabled = false; }
   }
   // Retour de GitHub : on confirme la liaison avec le compte connecté, puis on nettoie l'adresse
