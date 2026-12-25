@@ -5,7 +5,7 @@
 <script src="acces-etab.js"></script>
 <script src="ui-dialog.js?v=202611303"></script>
 <meta charset="UTF-8"/>
-  <meta http-equiv="Content-Security-Policy" content="script-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'self'" />
+  <meta http-equiv="Content-Security-Policy" content="script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com; worker-src blob:; object-src 'none'; base-uri 'self'" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
 <title>LettrePro — Code</title>
 <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap" rel="stylesheet"/>
@@ -19,7 +19,7 @@ nav{display:flex;align-items:center;justify-content:space-between;padding:1rem 2
 .nav-logo{font-weight:800;font-size:1.2rem;color:var(--text);text-decoration:none}
 .nav-logo span{color:#E8692A}
 .nav-tag{font-size:.7rem;font-weight:700;text-transform:uppercase;letter-spacing:.06em;background:rgba(92,219,149,.15);border:1px solid rgba(92,219,149,.4);color:var(--green);padding:.2rem .6rem;border-radius:999px;margin-left:.5rem}
-.wrap{max-width:920px;margin:0 auto;padding:2rem}
+.wrap{max-width:1180px;margin:0 auto;padding:2rem}
 .hero h1{font-weight:800;font-size:1.9rem;margin:.3rem 0 .1rem}
 .hero p{color:var(--muted);font-size:.9rem}
 .eyebrow{font-size:.74rem;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--green)}
@@ -45,8 +45,9 @@ input:focus{outline:none;border-color:var(--orange)}
 .notion .ex{color:var(--muted);font-size:.84rem;margin:.5rem 0}
 .exo{border-top:1px solid var(--border);padding:.8rem 0}
 .exo .q{font-weight:600;margin-bottom:.4rem}
-.editeur{width:100%;min-height:170px;background:var(--bg);color:var(--text);border:1px solid var(--border);border-radius:8px;padding:.6rem .8rem;font-family:ui-monospace,Consolas,monospace;font-size:.84rem;line-height:1.45;resize:vertical;tab-size:4;white-space:pre;margin-top:.4rem}
+.editeur{width:100%;min-height:260px;background:var(--bg);color:var(--text);border:1px solid var(--border);border-radius:8px;padding:.6rem .8rem;font-family:ui-monospace,Consolas,monospace;font-size:.84rem;line-height:1.45;resize:vertical;tab-size:4;white-space:pre;margin-top:.4rem}
 .editeur:focus{outline:none;border-color:var(--orange)}
+.monaco{width:100%;height:280px;border:1px solid var(--border);border-radius:8px;overflow:hidden;margin-top:.5rem}
 pre{background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:.6rem .8rem;overflow:auto;font-size:.82rem;margin:.4rem 0;white-space:pre}
 .choix label{display:block;padding:.3rem 0;cursor:pointer;font-size:.88rem}
 .verdict{margin-top:.5rem;font-size:.85rem;padding:.5rem .7rem;border-radius:8px}
@@ -95,6 +96,7 @@ pre{background:var(--bg);border:1px solid var(--border);border-radius:8px;paddin
   }
 
   function afficher() {
+    viderEditeurs();
     const c = document.getElementById('content');
     if (!ETAT.github_user) {
       c.innerHTML = `<div class="card"><b>1. Relie ton compte GitHub</b>
@@ -130,11 +132,65 @@ pre{background:var(--bg);border:1px solid var(--border);border-radius:8px;paddin
     return `<div class="card" id="a-${a.id}"><div class="row" style="justify-content:space-between">
         <div><b>${esc(a.repo)}</b> <span class="chip">${ok} / ${a.notions.length} notions maîtrisées</span></div>
         <button class="btn ghost small" onclick="supprimer(${a.id})">Supprimer</button></div>
-      ${a.notions.map((n, i) => `<details class="notion"><summary><span>${esc(n.nom)}</span>
+      ${a.notions.map((n, i) => `<details class="notion" data-lang="${langage(n.fichier, a.fichiers)}" ontoggle="if(this.open) monterEditeurs(this)"><summary><span>${esc(n.nom)}</span>
           <span class="chip ${n.maitrise}">${LIB[n.maitrise]} · ${n.reussis}/${n.exercices.length}</span></summary>
         <div class="ex">${esc(n.explication)}${n.fichier ? ` <i>(${esc(n.fichier)})</i>` : ''}</div>
         ${n.exercices.map((e, j) => vueExo(a.id, i, j, e)).join('')}</details>`).join('')}</div>`;
   }
+
+  // ── Éditeur de code « comme Visual Studio » : Monaco (le moteur de VS Code), chargé seulement à l'ouverture d'une notion.
+  // S'il ne se charge pas (réseau, vieux navigateur), la zone de texte simple reste utilisable.
+  const MONACO = 'https://cdnjs.cloudflare.com/ajax/libs/monaco-editor/0.52.2/min/';
+  const EDITEURS = {};
+  const LANGS = { py: 'python', gd: 'python', js: 'javascript', ts: 'typescript', java: 'java', c: 'c', h: 'c', cpp: 'cpp', hpp: 'cpp',
+                  cs: 'csharp', go: 'go', rs: 'rust', php: 'php', rb: 'ruby', lua: 'lua', kt: 'kotlin', swift: 'swift', dart: 'dart' };
+  function langage(fichier, fichiers) {
+    const ext = f => (String(f || '').split('.').pop() || '').toLowerCase();
+    if (LANGS[ext(fichier)]) return LANGS[ext(fichier)];
+    const n = {}; (fichiers || []).forEach(f => { const l = LANGS[ext(f)]; if (l) n[l] = (n[l] || 0) + 1; });
+    return Object.keys(n).sort((a, b) => n[b] - n[a])[0] || 'plaintext';
+  }
+  let monacoPret = null;
+  function chargerMonaco() {
+    if (monacoPret) return monacoPret;
+    monacoPret = new Promise((ok, ko) => {
+      window.MonacoEnvironment = { getWorkerUrl: () => URL.createObjectURL(new Blob(
+        [`self.MonacoEnvironment={baseUrl:'${MONACO}'};importScripts('${MONACO}vs/base/worker/workerMain.js');`], { type: 'text/javascript' })) };
+      const s = document.createElement('script');
+      s.src = MONACO + 'vs/loader.min.js';
+      s.onerror = ko;
+      s.onload = () => { require.config({ paths: { vs: MONACO + 'vs' } }); require(['vs/editor/editor.main'], () => ok(window.monaco), ko); };
+      document.head.appendChild(s);
+    });
+    return monacoPret;
+  }
+  function themeSombre() {
+    const m = getComputedStyle(document.body).backgroundColor.match(/\d+/g) || [255, 255, 255];
+    return (+m[0] + +m[1] + +m[2]) / 3 < 128;
+  }
+  async function monterEditeurs(details) {
+    let monaco;
+    try { monaco = await chargerMonaco(); } catch (e) { return; }   // on garde la zone de texte
+    details.querySelectorAll('textarea.editeur').forEach(t => {
+      const id = t.id, box = document.createElement('div');
+      box.className = 'monaco'; t.replaceWith(box);
+      const ed = monaco.editor.create(box, {
+        value: t.value, language: details.dataset.lang || 'plaintext', theme: themeSombre() ? 'vs-dark' : 'vs',
+        fontSize: 15, lineHeight: 22, tabSize: 4, insertSpaces: true, automaticLayout: true, minimap: { enabled: false },
+        scrollBeyondLastLine: false, padding: { top: 10, bottom: 10 }, renderLineHighlight: 'all',
+        quickSuggestions: { other: true, comments: false, strings: false }, suggestOnTriggerCharacters: true,
+        wordBasedSuggestions: 'allDocuments', parameterHints: { enabled: true }, autoClosingBrackets: 'always',
+        autoClosingQuotes: 'always', autoIndent: 'full', formatOnType: true, bracketPairColorization: { enabled: true },
+        guides: { indentation: true, bracketPairs: true }, folding: true, stickyScroll: { enabled: false }, fixedOverflowWidgets: true });
+      // la hauteur suit le code (entre 280 et 600 px)
+      const ajuster = () => { box.style.height = Math.min(600, Math.max(280, ed.getContentHeight())) + 'px'; ed.layout(); };
+      ed.onDidContentSizeChange(ajuster); ajuster();
+      EDITEURS[id] = ed;
+    });
+  }
+  const valeurCode = id => EDITEURS[id] ? EDITEURS[id].getValue() : document.getElementById(id).value;
+  function poserCode(id, v) { if (EDITEURS[id]) EDITEURS[id].setValue(v); else document.getElementById(id).value = v; }
+  function viderEditeurs() { Object.keys(EDITEURS).forEach(k => { EDITEURS[k].dispose(); delete EDITEURS[k]; }); }
 
   const TYPES = { trous: '🧩 Code à trous', bug: '🐞 Trouve le bug', ecrire: '✍️ Écris le code' };
   const vueSolution = s => s ? `<details style="margin-top:.5rem"><summary style="cursor:pointer;color:var(--muted);font-size:.84rem">Voir une solution</summary><pre>${esc(s)}</pre></details>` : '';
@@ -144,7 +200,7 @@ pre{background:var(--bg);border:1px solid var(--border);border-radius:8px;paddin
     if (TYPES[e.type]) return `<div class="exo" id="${id}"><div class="q"><span class="chip">${TYPES[e.type]}</span> ${esc(e.consigne)}<span class="st">${etat}</span></div>
       <textarea class="editeur" id="${id}-code" spellcheck="false" onkeydown="tabulation(event)">${esc(e.mon_code || e.code)}</textarea>
       <div class="row" style="margin-top:.4rem"><button class="btn small" onclick="corriger(this,${aid},${i},${j})">Faire corriger</button>
-        <button class="btn ghost small" onclick="document.getElementById('${id}-code').value=${esc(JSON.stringify(e.code))}">Recommencer</button></div>
+        <button class="btn ghost small" onclick="poserCode('${id}-code', ${esc(JSON.stringify(e.code))})">Recommencer</button></div>
       <div class="v"></div><div class="sol">${vueSolution(e.solution)}</div></div>`;
     const champ = e.type === 'qcm'
       ? `<div class="choix">${e.choix.map((c, k) => `<label><input type="radio" name="${id}" value="${k}"/> ${esc(c)}</label>`).join('')}</div>`
@@ -208,7 +264,7 @@ pre{background:var(--bg);border:1px solid var(--border);border-radius:8px;paddin
     const id = `x-${aid}-${i}-${j}`, box = document.getElementById(id);
     erreur(''); btn.disabled = true; btn.innerHTML = '<span class="loader"></span> Correction…';
     try {
-      const d = await api('POST', `/api/code/analyses/${aid}/reponse`, { notion: i, exo: j, reponse: document.getElementById(id + '-code').value });
+      const d = await api('POST', `/api/code/analyses/${aid}/reponse`, { notion: i, exo: j, reponse: valeurCode(id + '-code') });
       const e = ETAT.analyses.find(a => a.id === aid).notions[i].exercices[j];
       box.querySelector('.v').innerHTML = `<div class="verdict ${d.correct ? 'ok' : 'ko'}">${d.correct ? '✓ Réussi !' : '✗ Pas encore'}
         <div class="c">${esc(d.commentaire)}</div></div>`;
