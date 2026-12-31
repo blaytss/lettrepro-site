@@ -17,7 +17,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap" rel="stylesheet"/>
 <link rel="stylesheet" href="theme.css?v=202611303"/>
 <script src="theme.js?v=202611303"></script>
-<script src="cout-max.js?v=202612062"></script>
+<script src="cout-max.js?v=202612312"></script>
 <style>
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
 :root{--bg:#0F0D0A;--surface:#1A1612;--card:#231E17;--border:#3A2F22;--orange:#C2501A;--orange-glow:rgba(232,105,42,0.15);--text:#F5F0E8;--muted:#9A8A78;--green:#5CDB95;--red:#FF6B6B;--gold:#FFB400}
@@ -129,22 +129,26 @@ const LIBELLES = {
   c_resume: ['Résumé', 'centimes $ (prix Sonnet)'], c_fiche: ['Fiche + titre + matière', 'centimes $ (prix Sonnet)'],
   c_quiz: ['Quiz de 20 questions', 'centimes $ (prix Sonnet)'], c_approfondir: ['« Approfondir »', 'centimes $ (prix Sonnet)'],
   c_exercices: ['Exercices d’évaluation', 'centimes $ (prix Sonnet)'], c_photo: ['Correction d’une copie en photo', 'centimes $ (prix Sonnet)'],
+  c_programme: ['Programme de révision', 'centimes $ (prix Sonnet)'], c_cpp: ['Parcours C++', 'centimes $ (prix Sonnet)'],
+  c_code_analyse: ['Module Code : analyse d’un dépôt', 'centimes $ (prix Sonnet)'], c_code_correction: ['Module Code : correction d’un code', 'centimes $ (prix Haiku)'],
+  credits_programme: ['Crédits d’un programme de révision', ''], credits_cpp: ['Crédits d’un parcours C++', ''], gain_programme: ['Crédits rendus par programme (note ≥ 15, établissement)', ''],
+  code_analyses_mois: ['Module Code : analyses max / mois', ''], code_corrections_mois: ['Module Code : corrections max / mois', ''],
   questions_quiz: ['Questions par quiz', ''], generations_max: ['Générations IA max / mois', ''], credits_quiz: ['Crédits d’un quiz (mode « tout »)', ''],
   gain_quiz: ['Crédits gagnés par quiz parfait', ''], gain_eval: ['Crédits gagnés par évaluation 30/30', ''], eval_max: ['Évaluations max / mois', ''],
   gain_quete: ['Crédits de la quête du jour / mois', ''], dollar_euro: ['1 $ en €', ''], fixe_eleve: ['Serveur + emails par élève', '€']
 };
-let hyp = Object.assign({}, COUT_MAX_DEFAUTS, JSON.parse(localStorage.getItem('lp_cout_max_hyp') || '{}'));
+let hyp = Object.assign({}, COUT_MAX_DEFAUTS, lireHypCout());
 // Prix actuels du site (tarifs.html / dashboard) ; établissement : 1,80 € à 1,00 € selon la taille
 let PLANS = [
   { k: 'free', n: 'Gratuit', prix: 0, credits_mois: 5, gains_max_mois: '', quiz_mois: 5 },
   { k: 'starter', n: 'Starter', prix: 3.99, credits_mois: 15, gains_max_mois: '', quiz_mois: 10 },
   { k: 'premium', n: 'Premium', prix: 6.99, credits_mois: 30, gains_max_mois: '', quiz_mois: 20 },
   { k: 'pro', n: 'Pro', prix: 10.99, credits_mois: 70, gains_max_mois: '', quiz_mois: 40 },
-  { k: 'etablissement', n: 'Établissement (par défaut)', prix: 1.80, credits_mois: 15, gains_max_mois: 15, quiz_mois: 10 },
+  { k: 'etablissement', n: 'Établissement (par défaut)', prix: 1.80, credits_mois: 15, gains_max_mois: 15, quiz_mois: 10, etablissement: true },
 ];
 
 function ligneCout(c) {
-  return `<span class="why">${c.quiz} quiz · ${c.evals} évaluations · ${c.autres} autres générations · ${c.approfondir} « Approfondir »</span>`;
+  return `<span class="why">${detailCoutMax(c)}</span>`;
 }
 function afficherPlans() {
   const lignes = PLANS.map((p, i) => {
@@ -173,6 +177,10 @@ const DEMANDES = [
   { k: 'quiz_refaire', n: 'Refaire un quiz', cr: 2, max: 3 },
   { k: 'approfondir', n: '« Approfondir » une question', cr: 0, max: 6.7, why: 'une seule fois par question, gardé ensuite pour tout le monde' },
   { k: 'enregistrement', n: 'Cours enregistré (notes + quiz)', cr: 10, max: 10 },
+  { k: 'programme', n: 'Programme de révision (carte)', cr: 20, max: 13.8, why: 'rend 10 crédits si le prof met au moins 15/20 au contrôle' },
+  { k: 'cpp', n: 'Parcours C++', cr: 20, max: 13.8, why: 'le code des élèves tourne dans leur navigateur : 0 € de serveur' },
+  { k: 'code_analyse', n: 'Module Code : analyse d’un dépôt GitHub', cr: 0, max: 11.5, why: '3 par jour maximum, établissements où le module est allumé' },
+  { k: 'code_correction', n: 'Module Code : correction du code d’un élève', cr: 0, max: 0.55, why: '40 par jour maximum, toujours sur Haiku' },
   { k: 'lettre', n: 'Lettre de motivation', cr: 1, max: 2 },
   { k: 'lettre_amelioree', n: 'Améliorer une lettre', cr: 1, max: 2.1 },
   { k: 'cv', n: 'CV', cr: 2, max: 2.8 },
@@ -202,19 +210,25 @@ function afficherSimulation() {
   const ligne = e => e.t === 'quiz' ? `📝 Quiz n°${e.n} : −${e.cout} crédits, sans-faute ${e.gain ? '+' + e.gain : '(plafond de gains atteint : +0)'} → <b>${e.reste}</b> crédits`
     : e.t === 'eval' ? `🎯 Évaluation n°${e.n} (30/30) : ${e.gain ? '+' + e.gain : '+0 (plafond atteint)'} → <b>${e.reste}</b> crédits`
     : e.t === 'quete' ? `⭐ Quête${e.fin ? 's restantes' : ' du jour'} : +${e.gain} → <b>${e.reste}</b> crédits`
+    : e.t === 'programme' ? `🗺️ ${e.n} programme(s) de révision : −${e.cout} crédits${e.gain ? `, note du prof ≥ 15 : +${e.gain}` : ''} → <b>${e.reste}</b> crédits`
+    : e.t === 'cpp' ? `💻 ${e.n} parcours C++ : −${e.cout} crédits → <b>${e.reste}</b> crédits`
+    : e.t === 'code' ? `🐙 Module Code : ${e.n} analyses et ${e.corrections} corrections (gratuit) → <b>${e.reste}</b> crédits`
     : `📄 ${e.n} fiches / lettres à 1 crédit → <b>${e.reste}</b> crédits`;
   document.getElementById('sim').innerHTML = `
     <div class="sub" style="margin:.5rem 0 .7rem;line-height:1.6">
       Il commence le mois avec <b>${r.credits_mois} crédits</b> (gains ${cap}). En réussissant tout et en réutilisant chaque crédit gagné,
-      il fait <b>${c.quiz} quiz</b>, <b>${c.evals} évaluations</b> et <b>${c.autres} fiches</b>, puis il est bloqué par ${BLOQUE[c.bloque]}.<br>
-      Modèles : ${Object.entries(c.modeles).filter(([k]) => ['resume','fiche','quiz','approfondir','exercices','photos'].includes(k)).map(([k, m]) => esc(TACHES_IA[k][0]) + ' ' + MODELES_IA[m].n).join(' · ')}.<br>
-      Crédits gagnés : <b>${c.creditsGagnes}</b> (quiz ${c.parSource.quiz} · évaluations ${c.parSource.eval} · quête ${c.parSource.quete})${c.creditsRestants ? ` · il lui reste ${c.creditsRestants} crédits inutilisables` : ''}.
+      il fait : <b>${detailCoutMax(c)}</b>. Pour les quiz, il est bloqué par ${BLOQUE[c.bloque]}.<br>
+      Modèles : ${Object.entries(c.modeles).filter(([k]) => ['resume','fiche','quiz','approfondir','exercices','photos','programme','cpp'].includes(k)).map(([k, m]) => esc(TACHES_IA[k][0]) + ' ' + MODELES_IA[m].n).join(' · ')}.<br>
+      Crédits gagnés : <b>${c.creditsGagnes}</b> (quiz ${c.parSource.quiz} · évaluations ${c.parSource.eval} · quête ${c.parSource.quete}${c.parSource.programme ? ` · programmes ${c.parSource.programme}` : ''})${c.creditsRestants ? ` · il lui reste ${c.creditsRestants} crédits inutilisables` : ''}.
     </div>
     <table><thead><tr><th>Ce qu’il fait</th><th>Combien</th><th>Te coûte</th></tr></thead><tbody>
       <tr><td>Quiz (fiche + résumé + quiz)</td><td>${c.quiz}</td><td>${eur(c.coutQuiz)}</td></tr>
       <tr><td>« Approfondir » sur chaque question</td><td>${c.approfondir}</td><td>${eur(c.coutApprofondir)}</td></tr>
       <tr><td>Évaluations (exercices + correction photo)</td><td>${c.evals}</td><td>${eur(c.coutEval)}</td></tr>
+      <tr><td>Programmes de révision</td><td>${c.programmes}</td><td>${eur(c.coutProgrammes)}</td></tr>
+      <tr><td>Parcours C++</td><td>${c.cpp}</td><td>${eur(c.coutCpp)}</td></tr>
       <tr><td>Fiches / lettres avec les crédits restants</td><td>${c.autres}</td><td>${eur(c.coutAutres)}</td></tr>
+      ${c.corrections ? `<tr><td>Module Code (analyses + corrections)</td><td>${c.analyses} + ${c.corrections}</td><td>${eur(c.coutCode)}</td></tr>` : ''}
       <tr><td><b>Total du mois (serveur compris)</b></td><td></td><td><b>${eur(c.total)}</b></td></tr>
     </tbody></table>
     <details style="margin-top:.6rem"><summary>Voir les ${c.etapes.length} étapes du mois</summary>
@@ -254,17 +268,17 @@ function afficherModeles() {
     `<div class="row"><label for="m_${k}">${esc(n)}</label><select id="m_${k}" class="btn" style="padding:.35rem .5rem">${Object.entries(MODELES_IA).map(([m, x]) =>
       `<option value="${m}" ${hyp.modeles[k] === m ? 'selected' : ''}>${x.n}${m === def ? ' (actuel)' : ''}</option>`).join('')}</select></div>`).join('');
   Object.keys(TACHES_IA).forEach(k => document.getElementById('m_' + k).onchange = e => {
-    hyp.modeles[k] = e.target.value; localStorage.setItem('lp_cout_max_hyp', JSON.stringify(hyp)); afficherPlans();
+    hyp.modeles[k] = e.target.value; garderHypCout(hyp); afficherPlans();
   });
 }
 function afficherHyp() {
   document.getElementById('hyp').innerHTML = Object.keys(COUT_MAX_DEFAUTS).map(k =>
     `<div class="row"><label for="h_${k}">${LIBELLES[k][0]}</label><span><input id="h_${k}" type="number" step="any" min="0" value="${hyp[k]}"> <span class="sub">${LIBELLES[k][1]}</span></span></div>`).join('');
   Object.keys(COUT_MAX_DEFAUTS).forEach(k => document.getElementById('h_' + k).oninput = e => {
-    hyp[k] = parseFloat(e.target.value) || 0; localStorage.setItem('lp_cout_max_hyp', JSON.stringify(hyp)); afficherPlans();
+    hyp[k] = parseFloat(e.target.value) || 0; garderHypCout(hyp); afficherPlans();
   });
 }
-document.getElementById('reset').onclick = () => { hyp = Object.assign({}, COUT_MAX_DEFAUTS); localStorage.removeItem('lp_cout_max_hyp'); afficherModeles(); afficherHyp(); afficherPlans(); };
+document.getElementById('reset').onclick = () => { hyp = Object.assign({}, COUT_MAX_DEFAUTS); localStorage.removeItem('lp_cout_max_modifs'); afficherModeles(); afficherHyp(); afficherPlans(); };
 
 async function charger() {
   try {
@@ -272,7 +286,7 @@ async function charger() {
     const PLAN_SRV = d.plans || {};
     PLANS.forEach(p => { if (PLAN_SRV[p.k]) { p.credits_mois = PLAN_SRV[p.k].credits_mois; p.quiz_mois = PLAN_SRV[p.k].quiz_mois ?? p.quiz_mois; p.generations_max = PLAN_SRV[p.k].generations_max; } });
     PLANS[4].gains_max_mois = d.gains_max_etab;
-    const NOMS = { etude: 'quiz + fiche', approfondir: 'Approfondir', lettre: 'lettre', cv: 'CV', quiz_refaire: 'quiz refait', enregistrement: 'cours enregistré', emploi_du_temps: 'emploi du temps', creation_comptes: 'comptes établissement', lettre_amelioree: 'lettre améliorée', eval_correction: 'correction de copie', eval_exercices: 'exercices d’évaluation', cahier: 'cahier (lot)', cahier_correction: 'correction cahier', cahier_indice: 'indice cahier', code_analyse: 'analyse de code GitHub' };
+    const NOMS = { etude: 'quiz + fiche', approfondir: 'Approfondir', lettre: 'lettre', cv: 'CV', quiz_refaire: 'quiz refait', enregistrement: 'cours enregistré', emploi_du_temps: 'emploi du temps', creation_comptes: 'comptes établissement', lettre_amelioree: 'lettre améliorée', eval_correction: 'correction de copie', eval_exercices: 'exercices d’évaluation', cahier: 'cahier (lot)', cahier_correction: 'correction cahier', cahier_indice: 'indice cahier', code_analyse: 'analyse de code GitHub', code_correction: 'correction de code', programme: 'programme de révision', cpp: 'parcours C++' };
     (d.actions || []).forEach(a => { if (a.n) MESURES[a.action] = a; });
     const m = (d.actions || []).filter(a => a.n).map(a => `${esc(NOMS[a.action] || a.action)} : moyenne ${(+a.moyen).toFixed(2)} ¢, max ${(+a.max).toFixed(2)} ¢ (${a.n} fois)`);
     document.getElementById('mesures').innerHTML = m.length ? '📏 <b>Coûts réellement mesurés</b> (90 derniers jours, centimes de $) : ' + m.join(' · ') : 'Aucun coût mesuré pour l\'instant : les valeurs ci-dessus sont des estimations.';
@@ -284,7 +298,7 @@ async function charger() {
       const reg = (await api('/api/admin/etablissements/' + e.id + '/reglages')).effectif;
       const actif = (e.abo_statut === 'actif' || e.abo_statut === 'impaye') && e.abo_montant_cents && e.nb_eleves;
       const mensuel = actif ? e.abo_montant_cents / 100 / (e.abo_frequence === 'annuel' ? 12 : 1) : 0;
-      return { ...e, reglages: reg, prixEleve: actif ? mensuel / e.nb_eleves : 0 };
+      return { ...e, reglages: { ...reg, etablissement: true, module_code: e.module_code }, prixEleve: actif ? mensuel / e.nb_eleves : 0 };
     }));
   } catch (err) { document.getElementById('etabs').textContent = 'Impossible de charger les établissements : ' + err.message; return; }
   afficherEtabs(); afficherDemandes(); afficherSimulation(); etiqueter();
