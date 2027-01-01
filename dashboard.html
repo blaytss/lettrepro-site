@@ -2325,6 +2325,9 @@
   }
 async function subscribePlan(plan, essai = false) {
     if (window.LP_NATIF) return;
+    if (etatAbo === undefined) await majBoutonResiliation();
+    if (etatAbo && etatAbo.statut !== 'canceled' && !confirm('Changer d\'offre ?\n\n' + (currentUser.mineur ? 'Ton parent paiera' : 'Tu paies')
+      + ' le prix complet de la nouvelle offre le jour du changement. Ton abonnement actuel s\'arrête aussitôt, et ses jours restants ne sont ni déduits ni remboursés.')) return;
     try {
       const data = await api('POST', '/api/stripe/create-subscription', { plan, essai });
       if (data.parent_demande) { document.querySelector('.cadeau-ov')?.remove(); showToast(data.message, 'success'); return; }   // mineur : le parent paie

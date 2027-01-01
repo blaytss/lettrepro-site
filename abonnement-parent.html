@@ -45,7 +45,7 @@ a{color:var(--orange);font-weight:700;text-decoration:none}
     try{ const r=await fetch(API_BASE+'/api/abo-parent?token='+encodeURIComponent(token)); const d=await r.json();
       if(!r.ok) return show('<div class="ic">⚠️</div><h1>Lien indisponible</h1><p>'+esc(d.error||'Lien invalide.')+'</p>');
       const nom=esc(d.eleve||'Votre enfant'), offre=esc(d.offre);
-      if(qs.get('ok')||d.statut==='payee'||d.abonnement_actif)
+      if(qs.get('ok')||d.statut==='payee'||(d.abonnement_actif&&d.plan_actuel===d.plan))
         return show('<div class="ic">✅</div><h1>C\'est fait, merci !</h1><p>L\'offre de <b>'+nom+'</b> est activée'+(qs.get('ok')&&d.statut!=='payee'?' (cela peut prendre une minute)':'')+'.</p>'
           +'<div class="info">Gardez l\'email reçu : ce même lien vous permet de gérer ou de résilier l\'abonnement à tout moment, sans frais.</div>'+gerer);
       const fin=new Date(Date.now()+d.jours*864e5).toLocaleDateString('fr-FR',{day:'numeric',month:'long'});
@@ -54,8 +54,9 @@ a{color:var(--orange);font-weight:700;text-decoration:none}
         +'<div class="info">'+(d.essai
           ?'💳 <b>0 € aujourd\'hui.</b> Votre carte est demandée pour activer l\'essai. Sans résiliation avant le '+fin+', l\'abonnement continue à <b>'+euros(d.prix_cents)+' par mois</b>. Nous vous prévenons par email 3 jours avant.'
           :'💳 <b>'+euros(d.prix_cents)+' par mois</b>, sans engagement.')
+        +(d.abonnement_actif?'<br/>🔁 <b>Changement d\'offre :</b> le prix complet est payé aujourd\'hui. L\'abonnement actuel s\'arrête aussitôt, et ses jours restants ne sont ni déduits ni remboursés.':'')
         +'<br/>🔒 Paiement sécurisé par Stripe. Vous pouvez résilier à tout moment avec ce même lien.</div>'
-        +'<button class="btn" id="payer">'+(d.essai?'Activer l\'essai gratuit':'Payer l\'abonnement')+'</button>'
+        +'<button class="btn" id="payer">'+(d.essai?'Activer l\'essai gratuit':'Payer l\'abonnement')+'</button>'+(d.abonnement_actif?gerer:'')
         +'<p style="font-size:.82rem;margin:1rem 0 0">Pas d\'accord ? Ignorez simplement ce lien, rien ne sera prélevé.</p>');
     }catch(e){ show('<div class="ic">⚠️</div><h1>Serveur injoignable</h1><p>Réessayez plus tard.</p>'); }
   }
