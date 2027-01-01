@@ -101,7 +101,7 @@ const modifiee = cle => !cle || trie(brouillons[cle]) !== trie(origine(cle));
 // Coût au pire d'un élève de cette offre, avec les mêmes calculs que la page « Coût max / élève »
 function coutTexte(o) {
   const a = o.acces, hyp = Object.assign({}, COUT_MAX_DEFAUTS, lireHypCout());
-  const c = coutMaxEleve({ credits_mois: a.credits, quiz_mois: a.quiz_mois, gains_max_mois: '' }, { ...hyp, generations_max: Math.min(hyp.generations_max, a.generations) }).total;
+  const c = coutMaxEleve({ credits_mois: a.credits, quiz_mois: a.quiz_mois, gains_max_mois: a.gains }, { ...hyp, generations_max: Math.min(hyp.generations_max, a.generations) }).total;
   if (!o.prix_cents) return `Coût au pire : <b>${eur(c)}</b> par élève et par mois`;
   const net = o.prix_cents / 100 * 0.985 - 0.25, m = net - c;
   return `Coût au pire : <b>${eur(c)}</b> par élève et par mois · ${m >= 0 ? 'il te reste' : 'tu perds'} <span class="${m >= 0 ? 'pos' : 'neg'}">${eur(Math.abs(m))}</span> après les frais Stripe`;

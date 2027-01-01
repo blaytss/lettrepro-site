@@ -101,7 +101,7 @@ td input:focus{outline:none;border-color:#E8692A}
       <thead><tr><th>Abonnement</th><th>Prix / mois</th><th>Crédits / mois</th><th>Gains max</th><th>Quiz / mois</th><th>Coût max</th><th>Marge au pire</th></tr></thead>
       <tbody id="plans"></tbody>
     </table>
-    <div class="sub" style="margin-top:.6rem">Le cahier de vacances n'est pas compté ici : il est payé à part (voir le premier tableau). « Gains max » vide = pas de plafond. Les cases modifiables ici servent à simuler ; pour changer vraiment un établissement, utilise l'onglet Établissements.</div>
+    <div class="sub" style="margin-top:.6rem">Le cahier de vacances n'est pas compté ici : il est payé à part (voir le premier tableau). « Gains max » vide = pas de plafond. Les cases modifiables ici servent à simuler ; pour changer vraiment une offre, utilise l'onglet Abonnements, et pour un établissement, l'onglet Établissements.</div>
     <div id="alerte"></div>
   </div>
 
@@ -349,9 +349,9 @@ async function charger() {
   try {
     const d = await api('/api/admin/couts-ia');
     enVigueur = d.tarifs; Object.assign(TARIFS, enVigueur);
-    PLANS = Object.entries(d.plans).map(([k, p]) => ({ ...p, k, n: p.nom, prix: p.prix_cents / 100, gains_max_mois: '' })).sort((a, b) => a.prix - b.prix);
+    PLANS = Object.entries(d.plans).map(([k, p]) => ({ ...p, k, n: p.nom, prix: p.prix_cents / 100, gains_max_mois: p.gains_max_mois ?? '' })).sort((a, b) => a.prix - b.prix);
     const etab = PLANS.find(p => p.k === 'etablissement');
-    Object.assign(etab, { n: 'Établissement (par défaut)', prix: 1.80, gains_max_mois: d.gains_max_etab, etablissement: true });
+    Object.assign(etab, { n: 'Établissement (par défaut)', prix: 1.80, gains_max_mois: d.gains_max_etab ?? '', etablissement: true });
     PLANS.push(PLANS.splice(PLANS.indexOf(etab), 1)[0]);
     const NOMS = { etude: 'quiz + fiche', approfondir: 'Approfondir', lettre: 'lettre', cv: 'CV', quiz_refaire: 'quiz refait', enregistrement: 'cours enregistré', emploi_du_temps: 'emploi du temps', creation_comptes: 'comptes établissement', lettre_amelioree: 'lettre améliorée', eval_correction: 'correction de copie', eval_exercices: 'exercices d’évaluation', cahier: 'cahier (lot)', cahier_correction: 'correction cahier', cahier_indice: 'indice cahier', code_analyse: 'analyse de code GitHub', code_correction: 'correction de code', programme: 'programme de révision', cpp: 'parcours C++' };
     (d.actions || []).forEach(a => { if (a.n) MESURES[a.action] = a; });
