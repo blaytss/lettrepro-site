@@ -5,16 +5,21 @@
   <meta charset="UTF-8" />
   <meta http-equiv="Content-Security-Policy" content="script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://challenges.cloudflare.com https://accounts.google.com https://www.gstatic.com https://appleid.cdn-apple.com https://meet.jit.si https://www.paypal.com https://www.paypalobjects.com; object-src 'none'; base-uri 'self'" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>LettrePro — Révise avec des quiz et des fiches faits par l'IA</title>
+  <title>LettrePro : quiz, fiches et révision par l'IA pour le lycée</title>
   <meta name="description" content="LettrePro crée tes quiz, tes fiches de révision et tes évaluations avec l'IA, t'explique chaque correction étape par étape, et t'aide pour tes CV et lettres de motivation. Gratuit pour commencer." />
   <link rel="canonical" href="https://lettrepro.app/" />
   <meta property="og:type" content="website" />
-  <meta property="og:title" content="LettrePro — Révise avec des quiz et des fiches faits par l'IA" />
+  <meta property="og:site_name" content="LettrePro" />
+  <meta property="og:locale" content="fr_FR" />
+  <meta property="og:title" content="LettrePro : quiz, fiches et révision par l'IA pour le lycée" />
   <meta property="og:description" content="Quiz, fiches et évaluations créés par l'IA, corrections expliquées étape par étape. Gratuit pour commencer." />
   <meta property="og:url" content="https://lettrepro.app/" />
-  <meta property="og:image" content="https://lettrepro.app/icons/icon-192.png" />
+  <meta property="og:image" content="https://lettrepro.app/icons/partage.png" />
   <meta name="twitter:card" content="summary_large_image" />
-  <meta name="twitter:image" content="https://lettrepro.app/icons/icon-192.png" />
+  <meta name="twitter:image" content="https://lettrepro.app/icons/partage.png" />
+  <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png" />
+  <link rel="apple-touch-icon" href="icons/icon-192.png" />
+  <script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "WebSite", "@id": "https://lettrepro.app/#site", "url": "https://lettrepro.app/", "name": "LettrePro", "alternateName": ["Lettre Pro", "lettrepro.app"], "inLanguage": "fr-FR", "publisher": {"@id": "https://lettrepro.app/#org"}}, {"@type": "Organization", "@id": "https://lettrepro.app/#org", "name": "LettrePro", "url": "https://lettrepro.app/", "logo": "https://lettrepro.app/icons/icon-512.png", "description": "Outil de révision par l'IA pour les lycéens et les étudiants."}, {"@type": "WebApplication", "name": "LettrePro", "url": "https://lettrepro.app/", "applicationCategory": "EducationalApplication", "operatingSystem": "Web, Android, iOS", "inLanguage": "fr-FR", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "EUR"}}]}</script>
   <!-- Déjà connecté : directement au tableau de bord. Sinon, on présente le site. -->
   <script>if (localStorage.getItem('lp_token')) location.replace('dashboard.html');</script>
   <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
@@ -54,6 +59,15 @@
     .steps li::before { content: counter(n); display: grid; place-items: center; width: 2rem; height: 2rem; border-radius: 50%; background: #E8692A; color: #fff; font-weight: 800; margin-bottom: .6rem; }
     .steps li b { color: var(--text); display: block; }
 
+    .infos { max-width: 760px; margin: 0 auto; padding: 3.5rem 1.5rem 0; }
+    .infos h2 { font-size: 1.6rem; font-weight: 800; margin-bottom: .8rem; }
+    .infos h3 { font-size: 1.05rem; margin: 1.2rem 0 .25rem; }
+    .infos p { color: var(--muted); }
+    .infos section + section { margin-top: 3rem; }
+    .infos a { color: var(--orange); }
+    .infos ul { list-style: none; display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: .2rem 1.2rem; }
+    .infos li a { display: block; padding: .45rem 0; font-weight: 600; }
+
     .final { text-align: center; padding: 4rem 1.5rem; }
     .final p { color: var(--muted); margin: -1rem auto 1.6rem; max-width: 480px; }
 
@@ -87,7 +101,7 @@
   <article class="card"><div class="ic">🔍</div><h2>Corrections expliquées</h2><p>Le bouton Approfondir détaille chaque question étape par étape, avec des schémas.</p></article>
   <article class="card"><div class="ic">🎯</div><h2>Quête du jour</h2><p>Un petit défi chaque jour pour réviser un peu, souvent, et gagner des crédits.</p></article>
   <article class="card"><div class="ic">📝</div><h2>Évaluations blanches</h2><p>Entraîne-toi dans les conditions du contrôle avant le vrai.</p></article>
-  <article class="card"><div class="ic">🤝</div><h2>Réviser à plusieurs</h2><p>Partage tes quiz avec ta classe et travaille en salle avec tes amis.</p></article>
+  <article class="card"><div class="ic">🤝</div><h2>Réviser à plusieurs</h2><p>Partage tes quiz avec tes amis et ta classe.</p></article>
   <article class="card"><div class="ic">📄</div><h2>CV et lettres</h2><p>Un CV propre et des lettres de motivation pour tes stages et Parcoursup.</p></article>
 </main>
 
@@ -101,6 +115,35 @@
     </ol>
   </div>
 </section>
+
+<div class="infos">
+  <section>
+    <h2>LettrePro, c'est quoi ?</h2>
+    <p>LettrePro est un site et une application de révision pour les lycéens et les étudiants. Tu donnes ton cours, et l'IA en fait un quiz, un résumé, une fiche ou une évaluation. LettrePro t'aide aussi à écrire tes lettres de motivation et ton CV. Ce n'est pas un service d'envoi de courrier : LettrePro.app n'envoie aucune lettre recommandée.</p>
+  </section>
+  <section>
+    <h2>Nos guides gratuits</h2>
+    <ul>
+      <li><a href="quiz-ia.html">Créer un quiz à partir de ton cours</a></li>
+      <li><a href="fiche-revision-ia.html">Faire une fiche de révision</a></li>
+      <li><a href="reviser-bac.html">Réviser le bac : méthode et planning</a></li>
+      <li><a href="projet-motive-parcoursup.html">Projet motivé Parcoursup : exemple</a></li>
+      <li><a href="lettre-motivation-stage.html">Lettre de motivation de stage : exemple</a></li>
+      <li><a href="cv-lyceen.html">CV de lycéen sans expérience</a></li>
+    </ul>
+  </section>
+  <section>
+    <h2>Questions fréquentes</h2>
+    <h3>LettrePro est-il gratuit ?</h3>
+    <p>Oui, pour commencer. Le compte gratuit donne des crédits chaque mois pour les quiz, les résumés, les évaluations et les lettres. Les fiches et le CV font partie des abonnements. Tout est détaillé sur la <a href="tarif.html">page des tarifs</a>.</p>
+    <h3>Quels fichiers puis-je utiliser ?</h3>
+    <p>Du texte collé, des photos de ton cahier, ou des fichiers PDF, Word, PowerPoint et Excel.</p>
+    <h3>Est-ce que ça marche sur téléphone ?</h3>
+    <p>Oui, directement dans le navigateur. Tu peux aussi <a href="install.html">installer LettrePro sur ton téléphone</a>.</p>
+    <h3>Et si j'ai moins de 15 ans ?</h3>
+    <p>Tu peux t'inscrire, mais un de tes parents doit d'abord donner son accord par email.</p>
+  </section>
+</div>
 
 <section class="final">
   <h2>Prêt à réviser autrement ?</h2>

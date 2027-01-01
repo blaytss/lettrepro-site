@@ -1,7 +1,7 @@
 {
-  "name": "LettrePro — Lettres de motivation IA",
+  "name": "LettrePro : quiz et révision par l'IA",
   "short_name": "LettrePro",
-  "description": "Génère ta lettre de motivation parfaite en 30 secondes grâce à l'IA.",
+  "description": "Transforme ton cours en quiz, fiches et évaluations avec l'IA. Aide aussi pour les lettres de motivation et le CV.",
   "start_url": "index.html",
   "scope": "./",
   "display": "standalone",
