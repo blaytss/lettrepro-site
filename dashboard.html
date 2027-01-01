@@ -2,6 +2,7 @@
 <html lang="fr">
 <head>
 <script src="config.js"></script>
+<script src="tarifs.js?v=202701011"></script>
 <script src="ui-dialog.js?v=202611303"></script>
 <script>
   // Appli mobile (iPhone/Android) : les stores interdisent de vendre du numérique hors de leur système d'achat.
@@ -849,7 +850,7 @@
     <div class="page" id="page-enregistrer">
       <div class="page-header">
         <h1>🎙 Enregistrer un cours</h1>
-        <p>Enregistre ton cours : l'IA en fait une prise de notes, un résumé et un quiz. 10 crédits par cours.</p>
+        <p>Enregistre ton cours : l'IA en fait une prise de notes, un résumé et un quiz. <span data-tarif="enregistrement">10 crédits</span> par cours.</p>
       </div>
       <div id="enr-zone"></div>
     </div>
@@ -882,7 +883,7 @@
     <div class="page" id="page-cv">
       <div class="page-header">
         <h1>📄 Créer un CV</h1>
-        <p>Remplis ce que tu peux — l'IA rédige un CV clair et honnête, adapté à un profil jeune. 2 crédits par génération.</p>
+        <p>Remplis ce que tu peux — l'IA rédige un CV clair et honnête, adapté à un profil jeune. <span data-tarif="cv">2 crédits</span> par génération.</p>
       </div>
       <div class="cv-grid">
         <div class="cv-card">
@@ -926,7 +927,7 @@
     <div class="page active" id="page-generate">
       <div class="page-header">
         <h1>Générer une lettre</h1>
-        <p>Chaque génération coûte <strong style="color:var(--orange)">1 crédit</strong>.</p>
+        <p>Chaque génération coûte <strong style="color:var(--orange)" data-tarif="lettre">1 crédit</strong>.</p>
       </div>
       <div class="stats-row">
         <div class="stat-card">
@@ -954,7 +955,7 @@
       <div class="gen-card">
         <h2>Nouvelle lettre</h2>
         <p>Les champs marqués * sont obligatoires.</p>
-        <div class="cost-badge">💳 Coût : 1 crédit</div>
+        <div class="cost-badge">💳 Coût : <span data-tarif="lettre">1 crédit</span></div>
         <div id="gen-msg" class="msg"></div>
         <div class="gen-grid">
           <div class="field"><label>Poste visé *</label><input type="text" id="g-poste" maxlength="150" placeholder="Stage développeur web" /></div>
@@ -1007,7 +1008,7 @@
             <div class="locked-overlay" id="chars-lock">🔒 <a href="#" onclick="showPage('abonnement', document.querySelector('[data-page=abonnement]'));return false;">Starter ou Premium</a> requis</div>
           </div>
         </div>
-        <button class="gen-btn" id="gen-btn" onclick="generateLetter()"><span>✦</span> Générer — 1 crédit</button>
+        <button class="gen-btn" id="gen-btn" onclick="generateLetter()"><span>✦</span> Générer — <span data-tarif="lettre">1 crédit</span></button>
         <div class="loading" id="loading"><div class="spinner"></div><span>L'IA rédige ta lettre...</span></div>
         <div class="result-card" id="result-card">
           <div class="result-actions">
@@ -1026,12 +1027,12 @@
     <div class="page" id="page-improve">
       <div class="page-header">
         <h1>Améliorer une lettre</h1>
-        <p>Chaque amélioration coûte <strong style="color:var(--orange)">1 crédit</strong>.</p>
+        <p>Chaque amélioration coûte <strong style="color:var(--orange)" data-tarif="lettre_amelioree">1 crédit</strong>.</p>
       </div>
       <div class="gen-card">
         <h2>Correction & amélioration</h2>
         <p>Colle ta lettre brouillon et choisis le type d'amélioration.</p>
-        <div class="cost-badge">💳 Coût : 1 crédit</div>
+        <div class="cost-badge">💳 Coût : <span data-tarif="lettre_amelioree">1 crédit</span></div>
         <div id="improve-msg" class="msg"></div>
         <div id="improve-locked-banner" style="display:none;background:rgba(232,105,42,0.08);border:1px solid rgba(232,105,42,0.25);border-radius:10px;padding:1.25rem;margin-bottom:1rem;text-align:center;">
           <p style="color:var(--muted);font-size:0.9rem;margin-bottom:0.75rem">🔒 La correction est disponible à partir du plan <strong style="color:var(--orange)">Starter</strong></p>
@@ -1060,7 +1061,7 @@
           </div>
           <div class="field full"><label>Instructions supplémentaires</label><input type="text" id="imp-extra" placeholder="Ex: insiste sur ma passion pour le web..." /></div>
         </div>
-        <button class="gen-btn" id="imp-btn" onclick="improveLetter()"><span>✏️</span> Améliorer — 1 crédit</button>
+        <button class="gen-btn" id="imp-btn" onclick="improveLetter()"><span>✏️</span> Améliorer — <span data-tarif="lettre_amelioree">1 crédit</span></button>
         <div class="loading" id="imp-loading"><div class="spinner"></div><span>L'IA améliore ta lettre...</span></div>
         <div class="result-card" id="imp-result-card">
           <div class="result-actions">
@@ -1128,24 +1129,24 @@
               <input type="checkbox" id="cb-resume" checked onclick="event.stopPropagation()" onchange="toggleMode('resume')" />
               <div class="mode-icon">📝</div>
               <div class="mode-name">Résumé</div>
-              <div class="mode-cost">1 crédit</div>
+              <div class="mode-cost" data-tarif="resume">1 crédit</div>
             </div>
             <div class="mode-card selected" id="mode-fiche" onclick="toggleMode('fiche')">
               <input type="checkbox" id="cb-fiche" checked onclick="event.stopPropagation()" onchange="toggleMode('fiche')" />
               <div class="mode-icon">📋</div>
               <div class="mode-name">Fiche de révision</div>
-              <div class="mode-cost">1 crédit</div>
+              <div class="mode-cost" data-tarif="fiche">1 crédit</div>
             </div>
             <div class="mode-card selected" id="mode-quiz" onclick="toggleMode('quiz')">
               <input type="checkbox" id="cb-quiz" checked onclick="event.stopPropagation()" onchange="toggleMode('quiz')" />
               <div class="mode-icon">🎯</div>
               <div class="mode-name">Quiz (10 questions)</div>
-              <div class="mode-cost">3 crédits</div>
+              <div class="mode-cost" data-tarif="quiz">3 crédits</div>
             </div>
             <div class="mode-card" id="mode-all-info" style="cursor:default;background:var(--orange-glow);border-color:rgba(232,105,42,0.3)">
               <div class="mode-icon">⚡</div>
               <div class="mode-name">Tout ensemble</div>
-              <div class="mode-cost" style="color:#5CDB95">4 crédits (−1)</div>
+              <div class="mode-cost" style="color:#5CDB95"><span data-tarif="all">4 crédits</span> <span id="study-remise">(−1)</span></div>
             </div>
           </div>
 
@@ -1599,14 +1600,14 @@
           <tbody>
             <tr><td>Crédits mensuels</td><td>70</td><td>30</td><td class="hl">15</td><td>5</td></tr>
             <tr><td>Langues disponibles</td><td>8</td><td>8</td><td class="hl">5</td><td>1 (FR)</td></tr>
-            <tr><td>Lettre de motivation (1 crédit)</td><td><span class="ck">✓</span></td><td><span class="ck">✓</span></td><td class="hl"><span class="ck">✓</span></td><td><span class="ck">✓</span></td></tr>
+            <tr><td>Lettre de motivation (<span data-tarif="lettre">1 crédit</span>)</td><td><span class="ck">✓</span></td><td><span class="ck">✓</span></td><td class="hl"><span class="ck">✓</span></td><td><span class="ck">✓</span></td></tr>
             <tr><td>Correction de lettre</td><td><span class="ck">✓</span></td><td><span class="ck">✓</span></td><td class="hl"><span class="ck">✓</span></td><td><span class="cr" title="Non inclus dans cette offre">🔒</span></td></tr>
             <tr><td>Choix du nombre de caractères</td><td><span class="ck">✓</span></td><td><span class="ck">✓</span></td><td class="hl"><span class="ck">✓</span></td><td><span class="cr" title="Non inclus dans cette offre">🔒</span></td></tr>
-            <tr><td>Création de CV (2 crédits) + 4 modèles de présentation</td><td><span class="ck">✓</span></td><td><span class="ck">✓</span></td><td class="hl"><span class="ck">✓</span></td><td><span class="ck">✓</span></td></tr>
+            <tr><td>Création de CV (<span data-tarif="cv">2 crédits</span>) + 4 modèles de présentation</td><td><span class="ck">✓</span></td><td><span class="ck">✓</span></td><td class="hl"><span class="ck">✓</span></td><td><span class="ck">✓</span></td></tr>
             <tr><td>CV : déplacer librement les blocs et la photo</td><td><span class="ck">✓</span></td><td><span class="ck">✓</span></td><td class="hl"><span class="cr" title="Non inclus dans cette offre">🔒</span></td><td><span class="cr" title="Non inclus dans cette offre">🔒</span></td></tr>
-            <tr><td>Enregistrer un cours : prise de notes, résumé et quiz (10 crédits)</td><td><span class="ck">✓</span></td><td><span class="ck">✓</span></td><td class="hl"><span class="ck">✓</span></td><td><span class="ck">✓</span></td></tr>
+            <tr><td>Enregistrer un cours : prise de notes, résumé et quiz (<span data-tarif="enregistrement">10 crédits</span>)</td><td><span class="ck">✓</span></td><td><span class="ck">✓</span></td><td class="hl"><span class="ck">✓</span></td><td><span class="ck">✓</span></td></tr>
             <tr><td>Fiches, résumés et quiz</td><td><span class="ck">✓</span></td><td><span class="ck">✓</span></td><td class="hl"><span class="ck">✓</span></td><td><span class="ck">✓</span></td></tr>
-            <tr><td>Refaire un quiz avec de nouvelles questions (2 crédits)</td><td><span class="ck">✓</span></td><td><span class="ck">✓</span></td><td class="hl"><span class="ck">✓</span></td><td><span class="ck">✓</span></td></tr>
+            <tr><td>Refaire un quiz avec de nouvelles questions (<span data-tarif="quiz_refaire">2 crédits</span>)</td><td><span class="ck">✓</span></td><td><span class="ck">✓</span></td><td class="hl"><span class="ck">✓</span></td><td><span class="ck">✓</span></td></tr>
             <tr><td>Crédits gagnés aux quiz (jusqu'à 6 au 1er essai, 2 sur un quiz refait)</td><td><span class="ck">✓</span></td><td><span class="ck">✓</span></td><td class="hl"><span class="ck">✓</span></td><td><span class="ck">✓</span></td></tr>
             <tr><td>Dossiers et sous-dossiers pour ranger tes cours</td><td><span class="ck">✓</span></td><td><span class="ck">✓</span></td><td class="hl"><span class="ck">✓</span></td><td><span class="ck">✓</span></td></tr>
             <tr><td>Planning personnel (calendrier)</td><td><span class="ck">✓</span></td><td><span class="ck">✓</span></td><td class="hl"><span class="ck">✓</span></td><td><span class="ck">✓</span></td></tr>
@@ -1896,7 +1897,7 @@
 
     if (window.__lettreEnCours) { msg.className = 'msg error'; msg.textContent = 'Une lettre est déjà en cours de création. Attends qu’elle soit terminée.'; return; }
     if (!poste || !profil) { msg.className = 'msg error'; msg.textContent = 'Remplis les champs obligatoires (*).'; return; }
-    if (getCredits() < 1) {
+    if (getCredits() < TARIFS.lettre) {
       msg.className = 'msg error';
       msg.innerHTML = 'Plus de crédits ! <a href="#" onclick="showPage(\'credits\',document.querySelector(\'[data-page=credits]\'));return false;" style="color:var(--orange)">Acheter →</a>';
       return;
@@ -1923,8 +1924,8 @@
       });
 
       currentUser.credits    = data.creditsLeft;
-      currentUser.credits_used = (currentUser.credits_used || 0) + 1;
-      creditLog.unshift({ type:'debit', amount:-1, description:`Génération — ${poste}`, date: new Date().toISOString() });
+      currentUser.credits_used = (currentUser.credits_used || 0) + TARIFS.lettre;
+      creditLog.unshift({ type:'debit', amount:-TARIFS.lettre, description:`Génération — ${poste}`, date: new Date().toISOString() });
       history.unshift({ id: data.letterId || Date.now(), poste, entreprise: document.getElementById('g-entreprise').value.trim(), lang: document.getElementById('g-lang').value, type:'generate', created_at: new Date().toISOString(), content: data.letter });
 
       histAfterGeneration(data);
@@ -1946,7 +1947,7 @@
       localStorage.setItem('lp_last_letter', currentLetter);
 
       refreshUI();
-      showToast('✦ Lettre générée — 1 crédit déduit', 'success');
+      showToast(`✦ Lettre générée — ${enCredits(TARIFS.lettre)}`, 'success');
 
     } catch(e) {
       msg.className = 'msg error'; msg.textContent = 'Erreur : ' + e.message;
@@ -1966,7 +1967,7 @@
 
     if (window.__lettreEnCours) { msg.className = 'msg error'; msg.textContent = 'Une lettre est déjà en cours de création. Attends qu’elle soit terminée.'; return; }
     if (!letter) { msg.className = 'msg error'; msg.textContent = 'Colle ta lettre dans le champ.'; return; }
-    if (getCredits() < 1) {
+    if (getCredits() < TARIFS.lettre_amelioree) {
       msg.className = 'msg error';
       msg.innerHTML = 'Plus de crédits ! <a href="#" onclick="showPage(\'credits\',document.querySelector(\'[data-page=credits]\'));return false;" style="color:var(--orange)">Acheter →</a>';
       return;
@@ -1986,15 +1987,15 @@
       });
 
       currentUser.credits    = data.creditsLeft;
-      currentUser.credits_used = (currentUser.credits_used || 0) + 1;
-      creditLog.unshift({ type:'debit', amount:-1, description:'Amélioration', date: new Date().toISOString() });
+      currentUser.credits_used = (currentUser.credits_used || 0) + TARIFS.lettre_amelioree;
+      creditLog.unshift({ type:'debit', amount:-TARIFS.lettre_amelioree, description:'Amélioration', date: new Date().toISOString() });
 
       currentImproved = data.letter;
       document.getElementById('imp-result-text').textContent = currentImproved;
       document.getElementById('imp-result-card').classList.add('visible');
       document.getElementById('imp-result-card').scrollIntoView({ behavior:'smooth', block:'nearest' });
       refreshUI();
-      showToast('✏️ Lettre améliorée — 1 crédit déduit', 'success');
+      showToast(`✏️ Lettre améliorée — ${enCredits(TARIFS.lettre_amelioree)}`, 'success');
       histReload().then(function () { if (data.espacePlein) showEspacePlein(); });
 
     } catch(e) {
@@ -3025,21 +3026,20 @@ async function subscribePlan(plan, essai = false) {
   function updateCostPreview() {
     const hasAll = selectedModes.has('resume') && selectedModes.has('fiche') && selectedModes.has('quiz');
     let cost = 0;
-    if (hasAll) { cost = 4; }
-    else {
-      if (selectedModes.has('resume')) cost += 1;
-      if (selectedModes.has('fiche'))  cost += 1;
-      if (selectedModes.has('quiz'))   cost += 3;
-    }
+    if (hasAll) cost = TARIFS.all;
+    else ['resume', 'fiche', 'quiz'].forEach(m => { if (selectedModes.has(m)) cost += TARIFS[m]; });
+    const remise = TARIFS.resume + TARIFS.fiche + TARIFS.quiz - TARIFS.all;
+    document.getElementById('study-remise').textContent = remise > 0 ? `(−${remise})` : '';
     const preview = document.getElementById('study-cost-preview');
     const btnText = document.getElementById('study-btn-text');
-    if (preview) preview.textContent = cost + ' crédit' + (cost > 1 ? 's' : '');
+    if (preview) preview.textContent = enCredits(cost);
     if (btnText) {
       const label = hasAll ? 'Tout générer' : [...selectedModes].map(m => ({resume:'Résumé',fiche:'Fiche',quiz:'Quiz'}[m])).join(' + ');
-      btnText.textContent = (label || 'Sélectionne au moins une option') + ' — ' + cost + ' crédit' + (cost>1?'s':'');
+      btnText.textContent = (label || 'Sélectionne au moins une option') + ' — ' + enCredits(cost);
     }
     return cost;
   }
+  document.addEventListener('tarifs', updateCostPreview);
 
   // ── PHOTOS DU COURS (lecture par l'IA) ──
   let studyImages = []; // { data: base64, media_type, dataUrl }
@@ -3707,7 +3707,7 @@ async function subscribePlan(plan, essai = false) {
       <div class="quiz-final-bar"><div class="quiz-final-fill" style="width:0%"></div></div>
       ${recapBtnHtml}
       <button class="quiz-restart" onclick="restartQuiz()">↻ Recommencer (mêmes questions)</button>
-      ${activeQuiz.quizId ? `<button class="quiz-restart" id="refaire-btn" onclick="refaireQuiz()" style="background:var(--orange);color:#fff;border-color:var(--orange)">🔄 Refaire (nouvelles questions) — 2 crédits</button>` : ''}`;
+      ${activeQuiz.quizId ? `<button class="quiz-restart" id="refaire-btn" onclick="refaireQuiz()" style="background:var(--orange);color:#fff;border-color:var(--orange)">🔄 Refaire (nouvelles questions) — ${enCredits(TARIFS.quiz_refaire)}</button>` : ''}`;
     final.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
 
     // animations : score qui défile + barre + confettis si sans-faute
@@ -3796,23 +3796,23 @@ async function subscribePlan(plan, essai = false) {
     renderQuestion();
   }
 
-  // Refaire un quiz sur le MÊME sujet avec de NOUVELLES questions (coûte 2 crédits)
+  // Refaire un quiz sur le MÊME sujet avec de NOUVELLES questions (prix : TARIFS.quiz_refaire)
   async function refaireQuiz() {
     if (!activeQuiz || !activeQuiz.quizId) return;
-    if ((currentUser.credits || 0) < 2) { showToast('Il te faut 2 crédits pour refaire un quiz.', 'error'); return; }
-    if (!confirm('Refaire un quiz sur le même sujet, avec de nouvelles questions ? Cela coûte 2 crédits, et tu peux en regagner 2 au maximum.')) return;
+    if ((currentUser.credits || 0) < TARIFS.quiz_refaire) { showToast(`Il te faut ${enCredits(TARIFS.quiz_refaire)} pour refaire un quiz.`, 'error'); return; }
+    if (!confirm(`Refaire un quiz sur le même sujet, avec de nouvelles questions ? Cela coûte ${enCredits(TARIFS.quiz_refaire)}, et tu peux en regagner 2 au maximum.`)) return;
     const btn = document.getElementById('refaire-btn');
     if (btn) { btn.disabled = true; btn.textContent = '⏳ Génération du nouveau quiz…';
       btn.insertAdjacentHTML('afterend', '<div class="loading visible" id="refaire-loading"><div class="spinner"></div><span>L\'IA prépare de nouvelles questions...</span></div>'); }
     try {
       const res = await api('POST', `/api/study/quiz/${activeQuiz.quizId}/refaire`).finally(() => document.getElementById('refaire-loading')?.remove());
       if (typeof res.creditsLeft === 'number') { currentUser.credits = res.creditsLeft; refreshUI(); }
-      showToast('Nouveau quiz prêt ! (−2 crédits)', 'success');
+      showToast(`Nouveau quiz prêt ! (−${enCredits(TARIFS.quiz_refaire)})`, 'success');
       histAfterGeneration(res);
       openQuizFromLibrary(res.quizId);   // ouvre le nouveau quiz
     } catch(e) {
       showToast('Erreur : ' + e.message, 'error');
-      if (btn) { btn.disabled = false; btn.textContent = '🔄 Refaire (nouvelles questions) — 2 crédits'; }
+      if (btn) { btn.disabled = false; btn.textContent = '🔄 Refaire (nouvelles questions) — ' + enCredits(TARIFS.quiz_refaire); }
     }
   }
 

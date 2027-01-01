@@ -1,13 +1,14 @@
 /* Coût MAXIMUM d'un élève sur un mois, s'il utilise absolument tout ce que son abonnement permet.
    Utilisé par admin-couts.html et par les réglages de chaque établissement (admin-etablissements.html).
    On simule le mois étape par étape, comme un élève qui réussit tout et réinvestit chaque crédit gagné :
-   - il crée un quiz (mode « tout » : fiche + résumé + quiz, 4 crédits) dès qu'il a assez de crédits ;
+   Les prix en crédits viennent de tarifs.js (window.TARIFS, modifiables dans admin-couts.html) : à charger avant ce fichier.
+   - il crée un quiz (mode « tout » : fiche + résumé + quiz) dès qu'il a assez de crédits ;
    - chaque quiz est réussi à 100 % au 1er essai (+6 crédits), qu'il réutilise aussitôt ;
    - avec 3 chapitres, il passe une évaluation de 30 questions à 30/30 (+3 crédits) puis génère ses exercices ;
    - s'il lui manque des crédits, il fait la quête du jour (+1 par jour, 30 par mois) ;
    - il s'arrête quand la limite de quiz du mois, la limite de générations ou ses crédits le bloquent ;
    - les crédits et générations qui restent vont à ce qui te coûte le plus cher : programmes de révision, parcours C++,
-     analyses du module Code (établissement où il est allumé), fiches à 1 crédit ;
+     analyses du module Code (établissement où il est allumé), et la plus chère des autres demandes (fiche, lettre, CV, cours enregistré) ;
    - dans un établissement, chaque programme lui rend 10 crédits (note du prof ≥ 15/20, hors plafond de gains) ;
    - module Code : il fait aussi corriger son code autant que permis chaque jour (gratuit) ;
    - « Approfondir » (gratuit) est cliqué sur toutes les questions de chaque quiz. */
@@ -22,7 +23,7 @@ window.TACHES_IA = {   // tâche : [libellé, modèle par défaut du site]
 };
 // Résumé en une ligne de ce que fait l'élève au pire cas (mêmes mots dans les deux pages admin)
 window.detailCoutMax = c => [`${c.quiz} quiz`, `${c.evals} évaluations`, c.programmes && `${c.programmes} programmes`, c.cpp && `${c.cpp} parcours C++`,
-  c.autres && `${c.autres} fiches`, c.corrections && `module Code (${c.analyses} analyses, ${c.corrections} corrections)`, `${c.approfondir} « Approfondir »`].filter(Boolean).join(' · ');
+  c.autres && `${c.autres} ${c.autre_nom}`, c.corrections && `module Code (${c.analyses} analyses, ${c.corrections} corrections)`, `${c.approfondir} « Approfondir »`].filter(Boolean).join(' · ');
 window.modelesParDefaut = () => Object.fromEntries(Object.entries(window.TACHES_IA).map(([k, v]) => [k, v[1]]));
 window.COUT_MAX_DEFAUTS = {
   // Coût au pire de chaque génération AU PRIX SONNET, en centimes de $ (divisé par 3 si la tâche tourne sur Haiku)
@@ -31,19 +32,19 @@ window.COUT_MAX_DEFAUTS = {
   c_quiz: 7.9,           // quiz de 20 questions
   c_approfondir: 6.7,    // une explication « Approfondir »
   c_exercices: 6.3,      // exercices d'une évaluation
+  c_lettre: 2.1,         // lettre de motivation (créée ou améliorée)
+  c_cv: 2.8,             // CV
+  c_enregistrement: 10,  // cours enregistré (notes + résumé + quiz)
   c_photo: 8.6,          // correction d'une copie en photo (5 photos max)
   c_programme: 13.8,     // programme de révision (réponse de 9 000 tokens max)
   c_cpp: 13.8,           // parcours C++ (idem ; le code tourne dans le navigateur : 0 € de serveur)
   c_code_analyse: 11.5,  // module Code : analyse d'un dépôt GitHub (24 000 caractères lus, 6 000 tokens écrits)
   c_code_correction: 0.55, // module Code : correction d'un code d'élève, toujours sur Haiku (déjà au prix Haiku)
-  credits_programme: 20, // crédits d'un programme de révision
-  credits_cpp: 20,       // crédits d'un parcours C++
   gain_programme: 10,    // crédits rendus par programme si le prof met au moins 15/20 (établissement)
   code_analyses_mois: 90,     // module Code : 3 analyses par jour
   code_corrections_mois: 1200, // module Code : 40 corrections par jour
   questions_quiz: 20,    // questions par quiz au maximum (difficile)
   generations_max: 100,  // limite anti-abus de générations IA / mois (abonnés)
-  credits_quiz: 4,       // crédits d'un quiz en mode « tout »
   gain_quiz: 6,          // crédits gagnés par quiz réussi à 100 % au 1er essai
   gain_eval: 3,          // crédits gagnés par évaluation 30/30 du premier coup
   eval_max: 30,          // évaluations par mois au maximum (une par jour)
@@ -76,7 +77,7 @@ window.coutMaxEleve = function (r, h) {
   h.cout_eval = prix('exercices', h.c_exercices) + prix('photos', h.c_photo);
   const plafond = (r.gains_max_mois === null || r.gains_max_mois === undefined || r.gains_max_mois === '') ? Infinity : +r.gains_max_mois;
   const quizMax = Math.max(0, Math.min(+r.quiz_mois || 0, h.generations_max));
-  const cq = Math.max(1, h.credits_quiz);
+  const T = window.TARIFS, cq = T.all;
   let credits = +r.credits_mois || 0, gagnes = 0, quiz = 0, evals = 0, quete = Math.max(0, Math.round(h.gain_quete));
   const parSource = { quiz: 0, eval: 0, quete: 0 }, etapes = [];
   const gagner = (n, source) => { const g = Math.max(0, Math.min(n, plafond - gagnes)); gagnes += g; credits += g; parSource[source] += g; return g; };
@@ -103,40 +104,46 @@ window.coutMaxEleve = function (r, h) {
   if (finQuete) etapes.push({ t: 'quete', gain: finQuete, reste: credits, fin: true });
   const evalsTotal = evals + evalsSansGain;
   // Ce qui reste (crédits + générations) : on cherche le mélange programmes / C++ / analyses de code / fiches le plus cher pour toi
-  const gens = Math.max(0, h.generations_max - quiz), cPr = Math.max(1, h.credits_programme), cCpp = Math.max(1, h.credits_cpp);
-  const rend = r.etablissement ? Math.max(0, Math.min(h.gain_programme, cPr)) : 0;
+  const gens = Math.max(0, h.generations_max - quiz), cPr = T.programme, cCpp = T.cpp;
+  const rend = r.etablissement ? h.gain_programme : 0;
   const pProg = prix('programme', h.c_programme), pCpp = prix('cpp', h.c_cpp), pCode = prix('exercices', h.c_code_analyse);
   const codeMax = r.module_code ? h.code_analyses_mois : 0;
-  let mix = { programmes: 0, cpp: 0, analyses: 0, autres: 0, reste: credits, cents: -1 };
+  // Les autres demandes payantes : on prend celle qui te coûte le plus avec ce qui reste
+  const AUTRES = [{ nom: 'fiches', cr: T.fiche, cents: h.cout_autre }, { nom: 'lettres', cr: Math.min(T.lettre, T.lettre_amelioree), cents: prix('lettre', h.c_lettre) },
+    { nom: 'CV', cr: T.cv, cents: prix('lettre', h.c_cv) }, { nom: 'cours enregistrés', cr: T.enregistrement, cents: prix('enregistrement', h.c_enregistrement) }];
+  let mix = { programmes: 0, cpp: 0, analyses: 0, autres: 0, autre: AUTRES[0], cents: -1 };
   for (let p = 0, c = credits; p <= gens; p++, c += rend - cPr) {   // c = crédits après p programmes
     for (let q = 0; p + q <= gens && c - q * cCpp >= 0; q++) {
       const g = gens - p - q, dispo = c - q * cCpp;
-      // générations restantes : la plus chère des deux d'abord
-      let a, f;
-      if (pCode >= h.cout_autre) { a = Math.min(g, codeMax); f = Math.min(g - a, dispo); }
-      else { f = Math.min(g, dispo); a = Math.min(g - f, codeMax); }
-      const cents = p * pProg + q * pCpp + a * pCode + f * h.cout_autre;
-      if (cents > mix.cents) mix = { programmes: p, cpp: q, analyses: a, autres: f, reste: dispo - f, cents };
+      for (const x of AUTRES) {
+        const nbMax = n => x.cr ? Math.min(n, Math.floor(dispo / x.cr)) : n;
+        // générations restantes : la plus chère des deux d'abord
+        let a, f;
+        if (pCode >= x.cents) { a = Math.min(g, codeMax); f = nbMax(g - a); }
+        else { f = nbMax(g); a = Math.min(g - f, codeMax); }
+        const cents = p * pProg + q * pCpp + a * pCode + f * x.cents;
+        if (cents > mix.cents) mix = { programmes: p, cpp: q, analyses: a, autres: f, autre: x, cents };
+      }
     }
     if (c < cPr) break;   // plus assez pour payer le programme suivant
   }
-  const { programmes, cpp, analyses, autres } = mix, corrections = r.module_code ? h.code_corrections_mois : 0;
+  const { programmes, cpp, analyses, autres, autre } = mix, corrections = r.module_code ? h.code_corrections_mois : 0;
   const bonus = programmes * rend;
   gagnes += bonus; parSource.programme = bonus;
   credits += bonus;
   if (programmes) { credits -= programmes * cPr; etapes.push({ t: 'programme', n: programmes, cout: programmes * cPr, gain: bonus, reste: credits }); }
   if (cpp) { credits -= cpp * cCpp; etapes.push({ t: 'cpp', n: cpp, cout: cpp * cCpp, reste: credits }); }
-  if (autres) { credits -= autres; etapes.push({ t: 'autres', n: autres, cout: autres, reste: credits }); }
+  if (autres) { credits -= autres * autre.cr; etapes.push({ t: 'autres', n: autres, nom: autre.nom, cout: autres * autre.cr, reste: credits }); }
   if (r.module_code) etapes.push({ t: 'code', n: analyses, corrections, reste: credits });
   let bloque = 'credits';
   if (quiz >= quizMax) bloque = quizMax === +r.quiz_mois ? 'quiz_mois' : 'generations';
   const approfondir = quiz * h.questions_quiz;
   const e = c => c / 100 * h.dollar_euro;
-  const coutQuiz = e(quiz * h.cout_quiz), coutAutres = e(autres * h.cout_autre),
+  const coutQuiz = e(quiz * h.cout_quiz), coutAutres = e(autres * autre.cents),
         coutApprofondir = e(approfondir * h.cout_approfondir), coutEval = e(evalsTotal * h.cout_eval),
         coutProgrammes = e(programmes * pProg), coutCpp = e(cpp * pCpp), coutCode = e(analyses * pCode + corrections * h.c_code_correction);
   return {
-    quiz, autres, approfondir, evals: evalsTotal, creditsGagnes: gagnes, creditsTotal: (+r.credits_mois || 0) + gagnes,
+    quiz, autres, autre_nom: autre.nom, approfondir, evals: evalsTotal, creditsGagnes: gagnes, creditsTotal: (+r.credits_mois || 0) + gagnes,
     programmes, cpp, analyses, corrections, coutProgrammes, coutCpp, coutCode,
     creditsRestants: credits, parSource, etapes, bloque,
     coutQuiz, coutAutres, coutApprofondir, coutEval, modeles: mod,

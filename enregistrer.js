@@ -1,8 +1,7 @@
 // Onglet « Enregistrer un cours » : on enregistre (ou on importe) l'audio d'un cours, le serveur le transcrit
 // morceau par morceau, puis crée une prise de notes, un résumé et un quiz rangés dans « Mes cours ».
-// L'audio n'est jamais conservé. Coût : 10 crédits, débités seulement quand le résultat est créé.
+// L'audio n'est jamais conservé. Coût : TARIFS.enregistrement (tarifs.js), débité seulement quand le résultat est créé.
 (function () {
-  var COUT = 10;
   var SEGMENT_MS = 4 * 60 * 1000;          // un morceau toutes les 4 minutes (envoyé et transcrit au fur et à mesure)
   var IMPORT_MAX = 25 * 1024 * 1024;       // taille maximale d'un audio importé
   var E = { etat: 'accueil', dispo: null, sid: null, stream: null, rec: null, mime: '', morceaux: [], debutSeg: 0,
@@ -50,7 +49,7 @@
             '<button class="enr-btn" id="enr-import"' + (bloque ? ' disabled' : '') + '>📁 Importer un audio</button>' +
             '<input type="file" id="enr-fichier" accept="audio/*,video/mp4,.m4a,.mp3,.wav,.ogg,.webm" style="display:none"/>' +
           '</div>' +
-          '<p class="enr-petit">Coût : <b>' + COUT + ' crédits</b>, débités seulement quand tes notes sont prêtes. ' +
+          '<p class="enr-petit">Coût : <b data-tarif="enregistrement">' + enCredits(TARIFS.enregistrement) + '</b>, débités seulement quand tes notes sont prêtes. ' +
           'Sur téléphone, garde l’écran allumé pendant l’enregistrement. Astuce : tu peux aussi enregistrer avec le dictaphone du téléphone, ' +
           'puis importer le fichier (25 Mo maximum, environ 45 minutes).</p>' +
         '</div>';
@@ -110,7 +109,7 @@
   // ───────── Vérifications avant de commencer ─────────
   function verifier() {
     if (!$('enr-accord').checked) { info('Coche la case : ton professeur doit être d’accord.', 'error'); return false; }
-    if (typeof currentUser !== 'undefined' && currentUser && (currentUser.credits || 0) < COUT) { info('Il te faut ' + COUT + ' crédits pour enregistrer un cours.', 'error'); return false; }
+    if (typeof currentUser !== 'undefined' && currentUser && (currentUser.credits || 0) < TARIFS.enregistrement) { info('Il te faut ' + enCredits(TARIFS.enregistrement) + ' pour enregistrer un cours.', 'error'); return false; }
     return true;
   }
   function choix() {

@@ -2,6 +2,7 @@
 <html lang="fr">
 <head>
 <script src="config.js"></script>
+<script src="tarifs.js?v=202701011"></script>
   <meta charset="UTF-8" />
   <meta http-equiv="Content-Security-Policy" content="script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://challenges.cloudflare.com https://accounts.google.com https://www.gstatic.com https://appleid.cdn-apple.com https://meet.jit.si https://www.paypal.com https://www.paypalobjects.com; object-src 'none'; base-uri 'self'" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -190,14 +191,14 @@
     <tbody>
       <tr><td>Crédits mensuels</td><td>70</td><td>30</td><td class="highlight">15</td><td>5</td></tr>
       <tr><td>Langues disponibles</td><td>8</td><td>8</td><td class="highlight">5</td><td>1 (FR)</td></tr>
-      <tr><td>Lettre de motivation (1 crédit)</td><td><span class="check">✓</span></td><td><span class="check">✓</span></td><td class="highlight"><span class="check">✓</span></td><td><span class="check">✓</span></td></tr>
+      <tr><td>Lettre de motivation (<span data-tarif="lettre">1 crédit</span>)</td><td><span class="check">✓</span></td><td><span class="check">✓</span></td><td class="highlight"><span class="check">✓</span></td><td><span class="check">✓</span></td></tr>
       <tr><td>Correction de lettre</td><td><span class="check">✓</span></td><td><span class="check">✓</span></td><td class="highlight"><span class="check">✓</span></td><td><span class="cross" title="Non inclus dans cette offre">🔒</span></td></tr>
       <tr><td>Choix du nombre de caractères</td><td><span class="check">✓</span></td><td><span class="check">✓</span></td><td class="highlight"><span class="check">✓</span></td><td><span class="cross" title="Non inclus dans cette offre">🔒</span></td></tr>
-      <tr><td>Création de CV (2 crédits) + 4 modèles de présentation</td><td><span class="check">✓</span></td><td><span class="check">✓</span></td><td class="highlight"><span class="check">✓</span></td><td><span class="check">✓</span></td></tr>
+      <tr><td>Création de CV (<span data-tarif="cv">2 crédits</span>) + 4 modèles de présentation</td><td><span class="check">✓</span></td><td><span class="check">✓</span></td><td class="highlight"><span class="check">✓</span></td><td><span class="check">✓</span></td></tr>
       <tr><td>CV : déplacer librement les blocs et la photo</td><td><span class="check">✓</span></td><td><span class="check">✓</span></td><td class="highlight"><span class="cross" title="Non inclus dans cette offre">🔒</span></td><td><span class="cross" title="Non inclus dans cette offre">🔒</span></td></tr>
-      <tr><td>Enregistrer un cours : prise de notes, résumé et quiz (10 crédits)</td><td><span class="check">✓</span></td><td><span class="check">✓</span></td><td class="highlight"><span class="check">✓</span></td><td><span class="check">✓</span></td></tr>
+      <tr><td>Enregistrer un cours : prise de notes, résumé et quiz (<span data-tarif="enregistrement">10 crédits</span>)</td><td><span class="check">✓</span></td><td><span class="check">✓</span></td><td class="highlight"><span class="check">✓</span></td><td><span class="check">✓</span></td></tr>
       <tr><td>Fiches, résumés et quiz</td><td><span class="check">✓</span></td><td><span class="check">✓</span></td><td class="highlight"><span class="check">✓</span></td><td><span class="check">✓</span></td></tr>
-      <tr><td>Refaire un quiz avec de nouvelles questions (2 crédits)</td><td><span class="check">✓</span></td><td><span class="check">✓</span></td><td class="highlight"><span class="check">✓</span></td><td><span class="check">✓</span></td></tr>
+      <tr><td>Refaire un quiz avec de nouvelles questions (<span data-tarif="quiz_refaire">2 crédits</span>)</td><td><span class="check">✓</span></td><td><span class="check">✓</span></td><td class="highlight"><span class="check">✓</span></td><td><span class="check">✓</span></td></tr>
       <tr><td>Crédits gagnés aux quiz (jusqu'à 6 au 1er essai, 2 sur un quiz refait)</td><td><span class="check">✓</span></td><td><span class="check">✓</span></td><td class="highlight"><span class="check">✓</span></td><td><span class="check">✓</span></td></tr>
       <tr><td>Dossiers et sous-dossiers pour ranger tes cours</td><td><span class="check">✓</span></td><td><span class="check">✓</span></td><td class="highlight"><span class="check">✓</span></td><td><span class="check">✓</span></td></tr>
       <tr><td>Planning personnel (calendrier)</td><td><span class="check">✓</span></td><td><span class="check">✓</span></td><td class="highlight"><span class="check">✓</span></td><td><span class="check">✓</span></td></tr>
@@ -216,7 +217,7 @@
     <h2>Questions fréquentes</h2>
     <div class="faq-item">
       <div class="faq-q" onclick="this.closest('.faq-item').classList.toggle('open')">C'est quoi un crédit ?</div>
-      <div class="faq-a">Les crédits servent à utiliser l'IA : une lettre de motivation coûte 1 crédit, un CV 2 crédits, un cours enregistré 10 crédits. Ton compteur se recharge chaque mois selon ton offre, et tu peux en gagner en réussissant tes quiz (jusqu'à 6 crédits au premier essai, 2 sur un quiz refait).</div>
+      <div class="faq-a">Les crédits servent à utiliser l'IA : une lettre de motivation coûte <span data-tarif="lettre">1 crédit</span>, un CV <span data-tarif="cv">2 crédits</span>, un cours enregistré <span data-tarif="enregistrement">10 crédits</span>. Ton compteur se recharge chaque mois selon ton offre, et tu peux en gagner en réussissant tes quiz (jusqu'à 6 crédits au premier essai, 2 sur un quiz refait).</div>
     </div>
     <div class="faq-item">
       <div class="faq-q" onclick="this.closest('.faq-item').classList.toggle('open')">Que deviennent mes créations si mon espace est plein ?</div>
