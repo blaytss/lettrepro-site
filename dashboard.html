@@ -5837,7 +5837,7 @@ async function subscribePlan(plan, essai = false) {
     document.getElementById('cv-exo-body').innerHTML = `
       <div class="cv-exo-full">${escapeHtml(ex.enonce)}</div>
       ${interact}
-      ${!done ? `<div style="margin-top:0.8rem"><button class="result-btn" onclick="askCahierHint(this)">💡 Un indice (${ex.aide_niveau || 0}/3)</button></div>` : ''}
+      ${!done ? `<div style="margin-top:0.8rem"><button class="result-btn" onclick="askCahierHint(this)" ${(ex.aide_niveau || 0) >= 3 ? 'disabled' : ''}>💡 Un indice (${ex.aide_niveau || 0}/3)</button></div>` : ''}
       <div id="cv-exo-extra">${extra || ''}</div>
       ${done && !extra ? `<div class="cv-result-box"><span class="score" style="color:${ex.score_pct >= 100 ? '#10B981' : ex.score_pct >= 50 ? '#F59E0B' : '#EF4444'}">${ex.score_pct}%</span> — exercice déjà fait ✓</div>` : ''}`;
     if (ex.type === 'photo') renderCahierPhotoPreview();
