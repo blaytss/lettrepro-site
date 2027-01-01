@@ -741,6 +741,8 @@
     <button class="sidebar-item" data-page="cv" onclick="showPage('cv', this)"><span class="icon"><img src="icons/menu/cv.svg" alt=""></span> Créer un CV</button>
     <button class="sidebar-item" data-page="improve" onclick="showPage('improve', this)"><span class="icon"><img src="icons/menu/ameliorer.svg" alt=""></span> Améliorer</button>
     <button class="sidebar-item" data-page="study" onclick="showPage('study', this)"><span class="icon"><img src="icons/menu/cours.svg" alt=""></span> Cours & Révisions</button>
+    <a class="sidebar-item" data-admin style="display:none" href="programme.html"><span class="icon"><img src="icons/menu/carte.svg" alt=""></span> Programme de révision</a>
+    <a class="sidebar-item" data-admin style="display:none" href="cpp.html"><span class="icon"><img src="icons/menu/cpp.svg" alt=""></span> S'entraîner en C++</a>
     <button class="sidebar-item" data-page="enregistrer" onclick="showPage('enregistrer', this)"><span class="icon"><img src="icons/menu/micro.svg" alt=""></span> Enregistrer un cours</button>
 
     <div class="nav-group-label" data-visio>Profs & cours particuliers</div>
@@ -4767,6 +4769,7 @@ async function subscribePlan(plan, essai = false) {
       const myEmail = (currentUser.email || '').toLowerCase();
       const isAdmin = ADMIN_EMAILS_FRONT.map(e => e.toLowerCase()).includes(myEmail);
       if (!isAdmin) return;
+      document.querySelectorAll('.sidebar [data-admin]').forEach(a => { a.style.display = ''; });   // pas encore ouvert aux élèves (le serveur refuse aussi)
       if (document.getElementById('admin-nav-link')) return; // déjà ajouté
 
       const sidebar = document.querySelector('.sidebar');

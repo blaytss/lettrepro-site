@@ -1,0 +1,69 @@
+/* Commun à programme.html et cpp.html : formulaire, carte au trésor, étape */
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{--bg:#FBF7F2;--surface:#FFFFFF;--card:#F8F1E8;--border:#EADFD2;--orange:#C2501A;--orange-glow:rgba(232,105,42,.15);--text:#22190F;--muted:#76695A;--green:#1E9E5F;--red:#CF4141}
+body{background:var(--bg);color:var(--text);font-family:'Figtree',sans-serif;min-height:100vh}
+nav{display:flex;align-items:center;justify-content:space-between;padding:1rem 2rem;border-bottom:1px solid var(--border);background:var(--surface)}
+.nav-logo{font-weight:800;font-size:1.2rem;text-decoration:none;color:var(--text)}
+.nav-logo span{color:#E8692A}
+.back{color:var(--muted);text-decoration:none;font-size:.88rem}
+.wrap{max-width:1040px;margin:0 auto;padding:2rem 1.3rem 4rem}
+h1{font-weight:800;font-size:1.6rem;margin-bottom:.3rem}
+.sub{color:var(--muted);font-size:.94rem;margin-bottom:1.3rem;max-width:62ch;line-height:1.5}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:1.2rem 1.3rem;margin-bottom:1rem}
+.card h2{font-weight:700;font-size:1.08rem;margin-bottom:.6rem}
+label{display:block;font-size:.84rem;font-weight:600;color:var(--text);margin:.7rem 0 .3rem}
+input,select,textarea{width:100%;background:var(--card);border:1px solid var(--border);border-radius:8px;padding:.65rem .8rem;color:var(--text);font-family:inherit;font-size:1rem}
+textarea{resize:vertical;min-height:74px}
+:focus-visible{outline:2px solid var(--orange);outline-offset:2px}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:0 1rem}
+.btn{background:var(--orange);color:#fff;border:1px solid var(--orange);border-radius:8px;padding:.68rem 1.15rem;font-size:.94rem;font-weight:700;cursor:pointer;font-family:inherit}
+.btn:disabled{opacity:.55;cursor:default}
+.btn.ghost{background:transparent;border-color:var(--border);color:var(--text)}
+.pied{display:flex;align-items:center;gap:1rem;flex-wrap:wrap;margin-top:1.1rem}
+.pied small{color:var(--muted);font-size:.86rem}
+.puces{display:flex;gap:.4rem;flex-wrap:wrap;margin-top:.5rem}
+.puces button{background:var(--card);border:1px solid var(--border);border-radius:8px;padding:.4rem .7rem;font:inherit;font-size:.84rem;color:var(--text);cursor:pointer}
+.msg{padding:.75rem 1rem;border-radius:8px;font-size:.92rem;margin-bottom:1rem;background:rgba(207,65,65,.1);border:1px solid rgba(207,65,65,.35);color:var(--red)}
+.msg:empty{display:none}
+.info{padding:.75rem 1rem;border-radius:8px;font-size:.92rem;margin:1rem 0;background:rgba(30,158,95,.1);border:1px solid rgba(30,158,95,.35);line-height:1.45}
+.liste button{display:flex;width:100%;justify-content:space-between;gap:1rem;align-items:center;background:var(--card);border:1px solid var(--border);border-radius:8px;padding:.8rem 1rem;margin-top:.5rem;font:inherit;color:var(--text);cursor:pointer;text-align:left}
+.liste button:hover{border-color:var(--orange)}
+.liste small{display:block;color:var(--muted);font-size:.84rem;margin-top:.15rem}
+.liste b.p{white-space:nowrap;font-size:.88rem;color:var(--orange)}
+.haut{display:flex;justify-content:space-between;gap:1rem;align-items:flex-start;flex-wrap:wrap;margin-bottom:1rem}
+.haut .sub{margin:0}
+
+/* La carte reste en papier, même en mode sombre */
+.carte{position:relative;width:100%;color:#4A3115;--encre:#6B4A22}
+.carte svg.fond{position:absolute;inset:0;width:100%;height:100%;display:block}
+.pt{position:absolute;transform:translate(-50%,-26px);width:150px;text-align:center;background:none;border:none;font-family:inherit;color:inherit;cursor:pointer;padding:0}
+.pt[disabled]{cursor:not-allowed}
+.pt i{display:flex;align-items:center;justify-content:center;width:52px;height:52px;margin:0 auto .3rem;border-radius:50%;font-style:normal;font-weight:800;font-size:1.15rem;background:#F9EFD9;border:3px solid #A98450;color:#7A5A2E}
+.pt.reussie i{background:#2E8B57;border-color:#1F6B41;color:#fff}
+.pt.ouverte i{background:#C2501A;border-color:#8E3710;color:#fff;box-shadow:0 0 0 6px rgba(194,80,26,.22)}
+.pt.choisie b{text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:3px}
+.pt b,.pt small{display:block;background:rgba(243,226,191,.86);border-radius:4px}
+.pt b{font-size:.86rem;line-height:1.2;padding:0 .2rem}
+.pt.fermee b{font-weight:600;color:#75572F}
+.pt small{font-size:.78rem;color:#6B4A22;width:max-content;max-width:100%;margin:.1rem auto 0;padding:0 .3rem}
+.pt:focus-visible{outline:3px solid #22190F;border-radius:8px}
+.pt.tresor{transform:translate(-50%,-44px);cursor:default}
+.pt.tresor svg{width:84px;height:70px;display:block;margin:0 auto .2rem}
+
+.etape h2{font-size:1.25rem;margin-bottom:.2rem}
+.etape h3{font-size:.98rem;margin:1.2rem 0 .4rem}
+.etape p,.etape li{line-height:1.6;font-size:1rem;max-width:72ch}
+.etape p.cours{white-space:pre-line}
+.etape ul{padding-left:1.2rem}
+fieldset{border:1px solid var(--border);border-radius:8px;padding:.8rem 1rem;margin-top:.7rem;background:var(--card)}
+legend{font-weight:700;padding:0 .3rem;font-size:.96rem}
+fieldset label{display:flex;gap:.6rem;align-items:flex-start;font-weight:500;font-size:.96rem;margin:0;padding:.4rem 0;cursor:pointer}
+fieldset input{width:auto;margin-top:.2rem;accent-color:var(--orange)}
+fieldset .ok{color:var(--green);font-weight:700}
+fieldset .ko{color:var(--red)}
+fieldset .exp{font-size:.9rem;color:var(--muted);margin-top:.3rem}
+.attente{display:flex;gap:.8rem;align-items:center}
+.rond{flex:0 0 auto;width:18px;height:18px;border:2px solid var(--border);border-top-color:var(--orange);border-radius:50%;animation:tourne .8s linear infinite}
+@keyframes tourne{to{transform:rotate(360deg)}}
+@media(max-width:700px){.cols{grid-template-columns:1fr}nav{padding:1rem 1.1rem}.wrap{padding:1.4rem 1rem 3rem}.pt{width:132px}}
+@media(prefers-reduced-motion:reduce){.rond{animation-duration:3s}}

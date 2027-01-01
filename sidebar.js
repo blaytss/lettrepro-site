@@ -27,6 +27,8 @@
     '<a class="sidebar-item" href="dashboard.html?p=cv"><span class="icon"><img src="icons/menu/cv.svg" alt=""></span> Créer un CV</a>' +
     '<a class="sidebar-item" href="dashboard.html?p=improve"><span class="icon"><img src="icons/menu/ameliorer.svg" alt=""></span> Améliorer</a>' +
     '<a class="sidebar-item" href="dashboard.html?p=study"><span class="icon"><img src="icons/menu/cours.svg" alt=""></span> Cours &amp; Révisions</a>' +
+    '<a class="sidebar-item" data-admin style="display:none" href="programme.html"><span class="icon"><img src="icons/menu/carte.svg" alt=""></span> Programme de révision</a>' +
+    '<a class="sidebar-item" data-admin style="display:none" href="cpp.html"><span class="icon"><img src="icons/menu/cpp.svg" alt=""></span> S\'entraîner en C++</a>' +
     '<a class="sidebar-item" href="dashboard.html?p=enregistrer"><span class="icon"><img src="icons/menu/micro.svg" alt=""></span> Enregistrer un cours</a>' +
     '<a class="sidebar-item" data-visio href="explorer.html"><span class="icon"><img src="icons/menu/explorer.svg" alt=""></span> Explorer les profs</a>' +
     '<a class="sidebar-item" data-visio href="dashboard.html?p=myprofs"><span class="icon"><img src="icons/menu/salles.svg" alt=""></span> Mes profs</a>' +
@@ -61,6 +63,8 @@
     fetch(API + '/api/me', { headers: { Authorization: 'Bearer ' + tok } })
       .then(function (r) { return r.json(); }).then(function (d) {
         var email = ((d.user || {}).email || '').toLowerCase();
+        // pas encore ouvert aux élèves (le serveur refuse aussi)
+        if (ADMIN_EMAILS_FRONT.indexOf(email) !== -1) aside.querySelectorAll('[data-admin]').forEach(function (a) { a.style.display = ''; });
         if (ADMIN_EMAILS_FRONT.indexOf(email) !== -1 && !document.getElementById('lp-admin-link')) {
           var link = document.createElement('a');
           link.id = 'lp-admin-link'; link.href = 'admin.html'; link.className = 'sidebar-item';
