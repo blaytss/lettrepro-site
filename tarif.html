@@ -3,6 +3,7 @@
 <head>
 <script src="config.js"></script>
 <script src="tarifs.js?v=202701011"></script>
+<script src="offres.js?v=202701013"></script>
   <meta charset="UTF-8" />
   <meta http-equiv="Content-Security-Policy" content="script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://challenges.cloudflare.com https://accounts.google.com https://www.gstatic.com https://appleid.cdn-apple.com https://meet.jit.si https://www.paypal.com https://www.paypalobjects.com; object-src 'none'; base-uri 'self'" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -28,7 +29,7 @@
     .hero h1 { font-family: 'Figtree', sans-serif; font-size: clamp(2rem, 4vw, 3rem); font-weight: 800; color: #22190F; margin-bottom: 0.75rem; }
     .hero p { color: var(--muted); font-size: 1rem; max-width: 480px; margin: 0 auto 2rem; line-height: 1.6; }
 
-    .pricing-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1.25rem; max-width: 1240px; margin: 0 auto; padding: 2rem 2rem 5rem; align-items: start; }
+    .pricing-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 1.25rem; max-width: 1240px; margin: 0 auto; padding: 2rem 2rem 5rem; align-items: start; }
     .plan { background: var(--surface); border: 1px solid var(--border); border-radius: 18px; padding: 1.6rem; position: relative; transition: transform 0.2s; }
     .plan:hover { transform: translateY(-5px); }
     .plan.popular { border-color: var(--orange); background: var(--surface); }
@@ -102,113 +103,12 @@
   <p>Commence gratuitement. Passe au niveau supérieur quand tu en as besoin. Résilie à tout moment.</p>
 </div>
 
-<div class="pricing-grid">
-
-  <div class="plan">
-    <div class="plan-name">Pro</div>
-    <div class="plan-price">25€<sub>/mois</sub></div>
-    <div class="plan-period">Sans engagement</div>
-    <p class="plan-desc">Le maximum : plus de crédits et aucune limite d'historique.</p>
-    <ul class="plan-features">
-      <li><strong>70 crédits</strong> par mois</li>
-      <li><strong>8 langues</strong></li>
-      <li>Mise en page libre du CV (blocs et photo)</li>
-      <li>Planning : 12 couleurs</li>
-      <li>Espace illimité</li>
-      <li>Support prioritaire</li>
-      <li>Nouvelles fonctions en avant-première</li>
-    </ul>
-    <a href="inscription.html?plan=pro" class="plan-btn outline">Passer Pro</a>
-  </div>
-
-  <div class="plan">
-    <div class="plan-name">Premium</div>
-    <div class="plan-price">15€<sub>/mois</sub></div>
-    <div class="plan-period">Sans engagement</div>
-    <p class="plan-desc">Pour aller plus loin, avec un CV entièrement personnalisable.</p>
-    <ul class="plan-features">
-      <li><strong>30 crédits</strong> par mois</li>
-      <li><strong>8 langues</strong></li>
-      <li>Mise en page libre du CV (blocs et photo)</li>
-      <li>Planning : 6 couleurs</li>
-      <li>Espace : 150 éléments</li>
-      <li>Support prioritaire</li>
-      <li class="off">Espace illimité</li>
-    </ul>
-    <a href="inscription.html?plan=premium" class="plan-btn outline">Passer Premium</a>
-  </div>
-
-  <div class="plan popular">
-    <div class="plan-badge">⚡ Le plus populaire</div>
-    <div class="plan-name">Starter</div>
-    <div class="plan-price">10€<sub>/mois</sub></div>
-    <div class="plan-period">Sans engagement</div>
-    <p class="plan-desc">Pour candidater et réviser régulièrement.</p>
-    <ul class="plan-features">
-      <li><strong>15 crédits</strong> par mois</li>
-      <li><strong>5 langues</strong></li>
-      <li>Correction de lettre</li>
-      <li>Choix du nombre de caractères</li>
-      <li>Planning : 6 couleurs</li>
-      <li>Espace : 60 éléments</li>
-      <li class="off">Mise en page libre du CV</li>
-    </ul>
-    <a href="inscription.html?plan=starter" class="plan-btn filled">Passer Starter</a>
-  </div>
-
-  <div class="plan">
-    <div class="plan-name">Gratuit</div>
-    <div class="plan-price">0€</div>
-    <div class="plan-period">Pour toujours</div>
-    <p class="plan-desc">Pour découvrir LettrePro et tester tous les outils.</p>
-    <ul class="plan-features">
-      <li><strong>5 crédits</strong> par mois</li>
-      <li>Français uniquement</li>
-      <li>Lettre, CV, fiches, résumés et quiz</li>
-      <li>Dossiers et planning personnel</li>
-      <li>Espace : 15 éléments</li>
-      <li class="off">Correction de lettre</li>
-      <li class="off">Couleurs du planning</li>
-    </ul>
-    <a href="inscription.html" class="plan-btn outline">Commencer gratuitement</a>
-  </div>
-
-</div>
+<div class="pricing-grid" id="offres"><p style="color:var(--muted)">Chargement des offres…</p></div>
 
 <div class="compare-section">
   <h2>Comparaison complète</h2>
   <div class="table-wrap">
-  <table>
-    <thead>
-      <tr>
-        <th>Fonctionnalité</th>
-        <th>Pro</th>
-        <th>Premium</th>
-        <th class="highlight">Starter</th>
-        <th>Gratuit</th>
-      </tr>
-    </thead>
-    <tbody>
-      <tr><td>Crédits mensuels</td><td>70</td><td>30</td><td class="highlight">15</td><td>5</td></tr>
-      <tr><td>Langues disponibles</td><td>8</td><td>8</td><td class="highlight">5</td><td>1 (FR)</td></tr>
-      <tr><td>Lettre de motivation (<span data-tarif="lettre">1 crédit</span>)</td><td><span class="check">✓</span></td><td><span class="check">✓</span></td><td class="highlight"><span class="check">✓</span></td><td><span class="check">✓</span></td></tr>
-      <tr><td>Correction de lettre</td><td><span class="check">✓</span></td><td><span class="check">✓</span></td><td class="highlight"><span class="check">✓</span></td><td><span class="cross" title="Non inclus dans cette offre">🔒</span></td></tr>
-      <tr><td>Choix du nombre de caractères</td><td><span class="check">✓</span></td><td><span class="check">✓</span></td><td class="highlight"><span class="check">✓</span></td><td><span class="cross" title="Non inclus dans cette offre">🔒</span></td></tr>
-      <tr><td>Création de CV (<span data-tarif="cv">2 crédits</span>) + 4 modèles de présentation</td><td><span class="check">✓</span></td><td><span class="check">✓</span></td><td class="highlight"><span class="check">✓</span></td><td><span class="check">✓</span></td></tr>
-      <tr><td>CV : déplacer librement les blocs et la photo</td><td><span class="check">✓</span></td><td><span class="check">✓</span></td><td class="highlight"><span class="cross" title="Non inclus dans cette offre">🔒</span></td><td><span class="cross" title="Non inclus dans cette offre">🔒</span></td></tr>
-      <tr><td>Enregistrer un cours : prise de notes, résumé et quiz (<span data-tarif="enregistrement">10 crédits</span>)</td><td><span class="check">✓</span></td><td><span class="check">✓</span></td><td class="highlight"><span class="check">✓</span></td><td><span class="check">✓</span></td></tr>
-      <tr><td>Fiches, résumés et quiz</td><td><span class="check">✓</span></td><td><span class="check">✓</span></td><td class="highlight"><span class="check">✓</span></td><td><span class="check">✓</span></td></tr>
-      <tr><td>Refaire un quiz avec de nouvelles questions (<span data-tarif="quiz_refaire">2 crédits</span>)</td><td><span class="check">✓</span></td><td><span class="check">✓</span></td><td class="highlight"><span class="check">✓</span></td><td><span class="check">✓</span></td></tr>
-      <tr><td>Crédits gagnés aux quiz (jusqu'à 6 au 1er essai, 2 sur un quiz refait)</td><td><span class="check">✓</span></td><td><span class="check">✓</span></td><td class="highlight"><span class="check">✓</span></td><td><span class="check">✓</span></td></tr>
-      <tr><td>Dossiers et sous-dossiers pour ranger tes cours</td><td><span class="check">✓</span></td><td><span class="check">✓</span></td><td class="highlight"><span class="check">✓</span></td><td><span class="check">✓</span></td></tr>
-      <tr><td>Planning personnel (calendrier)</td><td><span class="check">✓</span></td><td><span class="check">✓</span></td><td class="highlight"><span class="check">✓</span></td><td><span class="check">✓</span></td></tr>
-      <tr><td>Planning : couleurs des événements</td><td>12 couleurs</td><td>6 couleurs</td><td class="highlight">6 couleurs</td><td><span class="cross" title="Non inclus dans cette offre">🔒</span></td></tr>
-      <tr><td>Espace : lettres, CV, fiches et quiz gardés</td><td>Illimité</td><td>150 éléments</td><td class="highlight">60 éléments</td><td>15 éléments</td></tr>
-      <tr><td>Achat de crédits supplémentaires</td><td><span class="check">✓</span></td><td><span class="check">✓</span></td><td class="highlight"><span class="check">✓</span></td><td><span class="check">✓</span></td></tr>
-      <tr><td>Support prioritaire</td><td><span class="check">✓</span></td><td><span class="check">✓</span></td><td class="highlight"><span class="cross" title="Non inclus dans cette offre">🔒</span></td><td><span class="cross" title="Non inclus dans cette offre">🔒</span></td></tr>
-      <tr><td>Nouvelles fonctions en avant-première</td><td><span class="check">✓</span></td><td><span class="check">✓</span></td><td class="highlight"><span class="cross" title="Non inclus dans cette offre">🔒</span></td><td><span class="cross" title="Non inclus dans cette offre">🔒</span></td></tr>
-    </tbody>
-  </table>
+  <table id="comparaison"></table>
   </div>
 </div>
 
@@ -251,5 +151,22 @@
     <a href="cgu-cgv.html">CGU / CGV</a>
   </nav>
 </footer>
+<script>
+chargerOffres().then(d => {
+  const grille = document.getElementById('offres');
+  if (!d) { grille.innerHTML = '<p style="color:var(--muted)">Les offres ne se chargent pas pour le moment. Réessaie dans quelques minutes.</p>'; document.querySelector('.compare-section').hidden = true; return; }
+  grille.innerHTML = d.offres.map(o => {
+    const gratuit = !o.prix_cents, top = o.cle === 'starter', e = offreTexte;
+    return `<div class="plan${top ? ' popular' : ''}">${top ? '<div class="plan-badge">⚡ Le plus populaire</div>' : ''}
+      <div class="plan-name">${e(o.nom)}</div>
+      <div class="plan-price">${prixOffre(o.prix_cents)}${gratuit ? '' : '<sub>/mois</sub>'}</div>
+      <div class="plan-period">${gratuit ? 'Pour toujours' : 'Sans engagement'}</div>
+      <p class="plan-desc">${e(o.description)}</p>
+      <ul class="plan-features"><li><strong>${o.acces.credits} crédits</strong> par mois</li>${lignesOffre(o).map(l => `<li${l.off ? ' class="off"' : ''}>${e(l.texte)}</li>`).join('')}</ul>
+      <a href="inscription.html${gratuit ? '' : '?plan=' + o.cle}" class="plan-btn ${top ? 'filled' : 'outline'}">${gratuit ? 'Commencer gratuitement' : 'Passer ' + e(o.nom)}</a></div>`;
+  }).join('');
+  document.getElementById('comparaison').innerHTML = tableauOffres({ oui: 'check', non: 'cross', hl: 'highlight' });
+});
+</script>
 </body>
 </html>

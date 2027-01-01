@@ -2,6 +2,7 @@
 <html lang="fr">
 <head>
 <script src="config.js"></script>
+<script src="offres.js?v=202701013"></script>
   <meta charset="UTF-8" />
   <meta http-equiv="Content-Security-Policy" content="script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://challenges.cloudflare.com https://accounts.google.com https://www.gstatic.com https://appleid.cdn-apple.com https://meet.jit.si https://www.paypal.com https://www.paypalobjects.com; object-src 'none'; base-uri 'self'" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -147,7 +148,7 @@
     <div class="table-wrap">
       <table>
         <thead><tr><th>Plan</th><th>Prix</th><th>Crédits IA / mois</th><th>Crédits visio / mois</th><th>Engagement</th></tr></thead>
-        <tbody>
+        <tbody id="legal-offres">
           <tr><td>Gratuit</td><td>0 €</td><td>5 crédits</td><td>0</td><td>Aucun</td></tr>
           <tr><td>Starter</td><td>10 € / mois</td><td>15 crédits</td><td>4</td><td>Sans engagement</td></tr>
           <tr><td>Premium</td><td>15 € / mois</td><td>30 crédits</td><td>8</td><td>Sans engagement</td></tr>
@@ -374,6 +375,11 @@
       else t.classList.remove('active');
     });
   }
+</script>
+<script>
+chargerOffres().then(d => {   // offres en vigueur ; celles écrites dans la page servent si le serveur ne répond pas
+  if (d) document.getElementById('legal-offres').innerHTML = [...d.offres].reverse().map(o => `<tr><td>${offreTexte(o.nom)}</td><td>${prixOffre(o.prix_cents)}${o.prix_cents ? ' / mois' : ''}</td><td>${o.acces.credits} crédits</td><td>${o.acces.visio || 0}</td><td>${o.prix_cents ? 'Sans engagement' : 'Aucun'}</td></tr>`).join('');
+});
 </script>
 </body>
 </html>

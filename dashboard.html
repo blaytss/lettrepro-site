@@ -3,6 +3,7 @@
 <head>
 <script src="config.js"></script>
 <script src="tarifs.js?v=202701011"></script>
+<script src="offres.js?v=202701013"></script>
 <script src="ui-dialog.js?v=202611303"></script>
 <script>
   // Appli mobile (iPhone/Android) : les stores interdisent de vendre du numérique hors de leur système d'achat.
@@ -115,6 +116,7 @@
     .sidebar { width: 220px; border-right: 1px solid var(--border); padding: 1.5rem 1rem; display: flex; flex-direction: column; gap: 0.25rem; background: var(--surface); flex-shrink: 0; }
     .sidebar-item { display: flex; align-items: center; gap: 0.65rem; padding: 0.65rem 0.85rem; border-radius: var(--radius-sm); font-size: 0.88rem; font-weight: 500; color: var(--muted); cursor: pointer; transition: all 0.2s ease; text-decoration: none; border: none; background: none; width: 100%; text-align: left; }
     .sidebar-item:hover { background: var(--card); color: var(--text); }
+    .sidebar-item.verrou::after { content: '🔒'; margin-left: auto; font-size: .8em; filter: grayscale(1); opacity: .7; }
     .sidebar-item.active { background: var(--orange-glow); color: var(--orange); font-weight: 700; }
     .sidebar-item .icon { font-size: 1rem; width: 22px; text-align: center; }
     .sidebar-item .icon img { width: 22px; height: 22px; display: block; }
@@ -989,7 +991,7 @@
               <option value="nl">🇳🇱 Nederlands</option>
               <option value="ar">🇸🇦 العربية</option>
             </select>
-            <div class="locked-overlay" id="lang-lock">🔒 <a href="#" onclick="showPage('abonnement', document.querySelector('[data-page=abonnement]'));return false;">Starter ou Premium</a> requis</div>
+            <div class="locked-overlay" id="lang-lock">🔒 <a href="#" onclick="showPage('abonnement', document.querySelector('[data-page=abonnement]'));return false;">Voir les abonnements</a></div>
           </div>
           <div class="field full locked-field" id="chars-field-wrap">
             <label>Nombre de caractères <span style="color:var(--muted);font-weight:400;font-size:0.75rem">(optionnel)</span></label>
@@ -1005,7 +1007,7 @@
               <span style="font-size:0.78rem;color:var(--muted)">ou exact :</span>
               <input type="number" id="g-chars-custom" placeholder="ex: 1500" min="200" max="4000" style="width:130px" />
             </div>
-            <div class="locked-overlay" id="chars-lock">🔒 <a href="#" onclick="showPage('abonnement', document.querySelector('[data-page=abonnement]'));return false;">Starter ou Premium</a> requis</div>
+            <div class="locked-overlay" id="chars-lock">🔒 <a href="#" onclick="showPage('abonnement', document.querySelector('[data-page=abonnement]'));return false;">Voir les abonnements</a></div>
           </div>
         </div>
         <button class="gen-btn" id="gen-btn" onclick="generateLetter()"><span>✦</span> Générer — <span data-tarif="lettre">1 crédit</span></button>
@@ -1035,7 +1037,7 @@
         <div class="cost-badge">💳 Coût : <span data-tarif="lettre_amelioree">1 crédit</span></div>
         <div id="improve-msg" class="msg"></div>
         <div id="improve-locked-banner" style="display:none;background:rgba(232,105,42,0.08);border:1px solid rgba(232,105,42,0.25);border-radius:10px;padding:1.25rem;margin-bottom:1rem;text-align:center;">
-          <p style="color:var(--muted);font-size:0.9rem;margin-bottom:0.75rem">🔒 La correction est disponible à partir du plan <strong style="color:var(--orange)">Starter</strong></p>
+          <p style="color:var(--muted);font-size:0.9rem;margin-bottom:0.75rem">🔒 La correction n'est pas comprise dans ton abonnement.</p>
           <a href="#" onclick="showPage('abonnement', document.querySelector('[data-page=abonnement]'));return false;" style="background:var(--orange);color:white;text-decoration:none;border-radius:8px;padding:0.55rem 1.5rem;font-size:0.88rem;font-weight:700;">Passer Starter</a>
         </div>
         <div class="gen-grid">
@@ -1591,33 +1593,7 @@
       </div>
       <h2 style="font-family:'Figtree',sans-serif;font-weight:700;color:var(--text);margin-bottom:1.25rem;font-size:1.1rem">Comparaison complète</h2>
       <div class="compare-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th>Fonctionnalité</th><th>Pro</th><th>Premium</th><th class="hl">Starter</th><th>Gratuit</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr><td>Crédits mensuels</td><td>70</td><td>30</td><td class="hl">15</td><td>5</td></tr>
-            <tr><td>Langues disponibles</td><td>8</td><td>8</td><td class="hl">5</td><td>1 (FR)</td></tr>
-            <tr><td>Lettre de motivation (<span data-tarif="lettre">1 crédit</span>)</td><td><span class="ck">✓</span></td><td><span class="ck">✓</span></td><td class="hl"><span class="ck">✓</span></td><td><span class="ck">✓</span></td></tr>
-            <tr><td>Correction de lettre</td><td><span class="ck">✓</span></td><td><span class="ck">✓</span></td><td class="hl"><span class="ck">✓</span></td><td><span class="cr" title="Non inclus dans cette offre">🔒</span></td></tr>
-            <tr><td>Choix du nombre de caractères</td><td><span class="ck">✓</span></td><td><span class="ck">✓</span></td><td class="hl"><span class="ck">✓</span></td><td><span class="cr" title="Non inclus dans cette offre">🔒</span></td></tr>
-            <tr><td>Création de CV (<span data-tarif="cv">2 crédits</span>) + 4 modèles de présentation</td><td><span class="ck">✓</span></td><td><span class="ck">✓</span></td><td class="hl"><span class="ck">✓</span></td><td><span class="ck">✓</span></td></tr>
-            <tr><td>CV : déplacer librement les blocs et la photo</td><td><span class="ck">✓</span></td><td><span class="ck">✓</span></td><td class="hl"><span class="cr" title="Non inclus dans cette offre">🔒</span></td><td><span class="cr" title="Non inclus dans cette offre">🔒</span></td></tr>
-            <tr><td>Enregistrer un cours : prise de notes, résumé et quiz (<span data-tarif="enregistrement">10 crédits</span>)</td><td><span class="ck">✓</span></td><td><span class="ck">✓</span></td><td class="hl"><span class="ck">✓</span></td><td><span class="ck">✓</span></td></tr>
-            <tr><td>Fiches, résumés et quiz</td><td><span class="ck">✓</span></td><td><span class="ck">✓</span></td><td class="hl"><span class="ck">✓</span></td><td><span class="ck">✓</span></td></tr>
-            <tr><td>Refaire un quiz avec de nouvelles questions (<span data-tarif="quiz_refaire">2 crédits</span>)</td><td><span class="ck">✓</span></td><td><span class="ck">✓</span></td><td class="hl"><span class="ck">✓</span></td><td><span class="ck">✓</span></td></tr>
-            <tr><td>Crédits gagnés aux quiz (jusqu'à 6 au 1er essai, 2 sur un quiz refait)</td><td><span class="ck">✓</span></td><td><span class="ck">✓</span></td><td class="hl"><span class="ck">✓</span></td><td><span class="ck">✓</span></td></tr>
-            <tr><td>Dossiers et sous-dossiers pour ranger tes cours</td><td><span class="ck">✓</span></td><td><span class="ck">✓</span></td><td class="hl"><span class="ck">✓</span></td><td><span class="ck">✓</span></td></tr>
-            <tr><td>Planning personnel (calendrier)</td><td><span class="ck">✓</span></td><td><span class="ck">✓</span></td><td class="hl"><span class="ck">✓</span></td><td><span class="ck">✓</span></td></tr>
-            <tr><td>Planning : couleurs des événements</td><td>12 couleurs</td><td>6 couleurs</td><td class="hl">6 couleurs</td><td><span class="cr" title="Non inclus dans cette offre">🔒</span></td></tr>
-            <tr><td>Espace : lettres, CV, fiches et quiz gardés</td><td>Illimité</td><td>150 éléments</td><td class="hl">60 éléments</td><td>15 éléments</td></tr>
-            <tr><td>Achat de crédits supplémentaires</td><td><span class="ck">✓</span></td><td><span class="ck">✓</span></td><td class="hl"><span class="ck">✓</span></td><td><span class="ck">✓</span></td></tr>
-            <tr><td>Support prioritaire</td><td><span class="ck">✓</span></td><td><span class="ck">✓</span></td><td class="hl"><span class="cr" title="Non inclus dans cette offre">🔒</span></td><td><span class="cr" title="Non inclus dans cette offre">🔒</span></td></tr>
-            <tr><td>Nouvelles fonctions en avant-première</td><td><span class="ck">✓</span></td><td><span class="ck">✓</span></td><td class="hl"><span class="cr" title="Non inclus dans cette offre">🔒</span></td><td><span class="cr" title="Non inclus dans cette offre">🔒</span></td></tr>
-          </tbody>
-        </table>
+        <table id="abo-comparaison"></table>
       </div>
     </div>
 
@@ -1715,12 +1691,6 @@
   //  CONFIG & STATE
   // ══════════════════════════════════════════
   const API_BASE = window.API_BASE;
-  const PLANS = {
-    free:    { name: 'Gratuit',  monthlyCredits: 5,   canImprove: false, langs: ['fr'],                                    color: 'free' },
-    starter: { name: 'Starter',  monthlyCredits: 15,  canImprove: true,  langs: ['fr','en','es','de','it'],                color: 'starter' },
-    premium: { name: 'Premium',  monthlyCredits: 30, canImprove: true,  langs: ['fr','en','es','de','it','pt','nl','ar'], color: 'premium' },
-    pro: { name: 'Pro', monthlyCredits: 70, canImprove: true, langs: ['fr','en','es','de','it','pt','nl','ar'], color: 'pro' },
-  };
   const CREDIT_PACKS = [
     { id: 'pack_10',  credits: 10,  price: 5.00,  label: 'Mini pack',    featured: false },
     { id: 'pack_30',  credits: 30,  price: 9.99,  label: 'Pack Starter', featured: true  },
@@ -1807,11 +1777,11 @@
     }
     if (params.get('sub') === 'success') {
       if (params.get('essai') === '1') { showToast('🎁 Essai Pro activé : profite de tout pendant 14 jours !', 'success'); setTimeout(launchConfetti, 600); }
-      else showToast(`⚡ Abonnement ${params.get('plan') || ''} activé !`, 'success');
+      else showToast('⚡ Abonnement activé !', 'success');
       window.history.replaceState({}, '', 'dashboard.html');
     }
     try {
-      const data = await api('GET', '/api/me');
+      const [data] = await Promise.all([api('GET', '/api/me'), chargerOffres()]);
       currentUser = data.user;
 
       // ── REDIRECTION PROF ──
@@ -1842,7 +1812,13 @@
   // ══════════════════════════════════════════
   //  UI REFRESH
   // ══════════════════════════════════════════
-  function getPlan() { return PLANS[currentUser.plan] || PLANS.free; }
+  // Offre de l'élève, donnée par le serveur (modifiable dans admin-abonnements.html)
+  function getPlan() {
+    const o = currentUser.offre || { cle: 'free', nom: 'Gratuit', prix_cents: 0, acces: {} };
+    return { name: o.nom, monthlyCredits: o.acces.credits || 0, payant: o.prix_cents > 0, color: ['free', 'starter', 'premium', 'pro'].includes(o.cle) ? o.cle : 'starter' };
+  }
+  function aAcces(bloc) { return !currentUser || !currentUser.offre || bloc in currentUser.offre.acces; }
+  const PAGE_BLOC = { generate: 'lettre', cv: 'cv', enregistrer: 'enregistrement', planning: 'planning' };   // page du menu → accès exigé
   function getCredits() { return currentUser.credits || 0; }
 
   function refreshUI() {
@@ -1873,13 +1849,14 @@
     document.getElementById('stat-refill-sub').textContent = 'crédits / mois · ' + plan.name;
     document.getElementById('stat-plan').textContent   = plan.name;
 
-    const isPaid = ['starter', 'premium', 'pro'].includes(currentUser.plan);
-    document.getElementById('lang-lock').style.display  = isPaid ? 'none' : 'flex';
-    document.getElementById('chars-lock').style.display = isPaid ? 'none' : 'flex';
+    const langues = [...document.getElementById('g-lang').options].filter(o => { o.disabled = o.value !== 'fr' && !aAcces('lang_' + o.value); return !o.disabled; });
+    document.getElementById('lang-lock').style.display  = langues.length > 1 ? 'none' : 'flex';
+    document.getElementById('chars-lock').style.display = aAcces('caracteres') ? 'none' : 'flex';
+    Object.keys(PAGE_BLOC).forEach(p => document.querySelectorAll(`.sidebar-item[data-page="${p}"]`).forEach(b => b.classList.toggle('verrou', !aAcces(PAGE_BLOC[p]))));
 
     const impBanner = document.getElementById('improve-locked-banner');
     const impBtn    = document.getElementById('imp-btn');
-    if (plan.canImprove) { impBanner.style.display = 'none'; impBtn.style.display = 'inline-flex'; }
+    if (aAcces('correction')) { impBanner.style.display = 'none'; impBtn.style.display = 'inline-flex'; }
     else                 { impBanner.style.display = 'block'; impBtn.style.display = 'none'; }
 
     const sidebarUpgrade = document.getElementById('sidebar-upgrade');
@@ -1903,9 +1880,8 @@
       return;
     }
 
-    const isPaid      = ['starter', 'premium', 'pro'].includes(currentUser.plan);
-    const charsCustom = isPaid ? document.getElementById('g-chars-custom').value.trim() : '';
-    const charsSelect = isPaid ? document.getElementById('g-chars').value : '';
+    const charsCustom = aAcces('caracteres') ? document.getElementById('g-chars-custom').value.trim() : '';
+    const charsSelect = aAcces('caracteres') ? document.getElementById('g-chars').value : '';
     const targetChars = charsCustom ? parseInt(charsCustom) : (charsSelect ? parseInt(charsSelect) : null);
 
     window.__lettreEnCours = true;
@@ -2308,50 +2284,41 @@
   // ══════════════════════════════════════════
   function renderAbonnement() {
     const userPlan = currentUser.plan || 'free';
-    const planDefs = [
-      { key:'pro',     price:'25€', period:'/mois · sans engagement', visio:20, features:['70 crédits / mois','Toutes les langues','Mise en page libre du CV ✓','Planning : 12 couleurs','Espace illimité ✓','Support prioritaire ✓'] },
-      { key:'premium', price:'15€', period:'/mois · sans engagement', visio:8, features:['30 crédits / mois','8 langues','Mise en page libre du CV ✓','Planning : 6 couleurs','Espace : 150 éléments','off:Espace illimité'] },
-      { key:'starter', price:'10€', period:'/mois · sans engagement', visio:4,  features:['15 crédits / mois','5 langues','Correction de lettre ✓','Planning : 6 couleurs','Espace : 60 éléments','off:Mise en page libre du CV'] },
-      { key:'free',    price:'0€', period:'Pour toujours',           visio:0,  features:['5 crédits / mois','Français uniquement','Lettre, CV, fiches, quiz','Espace : 15 éléments','off:Correction de lettre','off:Couleurs du planning'] }
-    ];
-    document.getElementById('plans-grid').innerHTML = planDefs.map(p => {
-      const isCurrent = p.key === userPlan;
-      const plan = PLANS[p.key] || { name: p.key.charAt(0).toUpperCase()+p.key.slice(1), monthlyCredits: 0 };
+    const grille = document.getElementById('plans-grid');
+    if (!OFFRES) { grille.innerHTML = '<p style="color:var(--muted)">Les offres ne se chargent pas pour le moment. Réessaie plus tard.</p>'; return; }
+    grille.innerHTML = OFFRES.offres.map(o => {
+      const isCurrent = o.cle === userPlan, nom = offreTexte(o.nom);
       const badge = isCurrent
         ? `<div class="plan-card-badge cur">✓ Plan actuel</div>`
-        : (p.key === 'starter' && userPlan === 'free' ? `<div class="plan-card-badge rec">⚡ Recommandé</div>` : '');
-      const featuresHTML = p.features.map(f => { const isOff = f.startsWith('off:'); return `<li class="${isOff?'off':''}">${isOff?f.slice(4):f}</li>`; }).join('');
-      let btnHTML = isCurrent
+        : (o.cle === 'starter' && userPlan === 'free' ? `<div class="plan-card-badge rec">⚡ Recommandé</div>` : '');
+      const btnHTML = isCurrent
         ? `<button class="plan-action-btn active-plan" disabled>✓ Plan actuel</button>`
-        : p.key === 'free'
+        : o.cle === 'free'
           ? `<button class="plan-action-btn outline" onclick="downgradePlan('free')">Repasser en Gratuit</button>`
-          : (p.key === 'pro' && currentUser.essai_pro && currentUser.essai_pro.dispo)
+          : (o.cle === 'pro' && currentUser.essai_pro && currentUser.essai_pro.dispo)
             ? `<button class="plan-action-btn filled web-only" onclick="subscribePlan('pro', true)">🎁 Essai gratuit ${currentUser.essai_pro.jours} jours</button>`
-            : `<button class="plan-action-btn filled web-only" onclick="subscribePlan('${p.key}')">Passer ${plan.name}</button>`;
-      const visioHTML = p.visio > 0
-        ? `<div class="plan-card-credits" data-visio style="color:#3B82F6;background:rgba(59,130,246,0.1)">🎓 ${p.visio} crédits visio / mois</div>`
-        : '';
+            : `<button class="plan-action-btn filled web-only" onclick="subscribePlan('${o.cle}')">Passer ${nom}</button>`;
       return `<div class="plan-card ${isCurrent?'current':''}">
         ${badge}
-        <div class="plan-card-name">${plan.name}</div>
-        <div class="plan-card-price web-only">${p.price}<sub>${p.key!=='free'?'/mois':''}</sub></div>
-        <div class="plan-card-period web-only">${isCurrent && currentUser.subscription_status === 'trialing' ? '🎁 Essai gratuit en cours · annule avant la fin pour ne rien payer' : p.period}</div>
-        <div class="plan-card-credits">💳 ${plan.monthlyCredits} crédits / mois</div>
-        ${visioHTML}
-        <ul class="plan-card-features">${featuresHTML}</ul>
+        <div class="plan-card-name">${nom}</div>
+        <div class="plan-card-price web-only">${prixOffre(o.prix_cents)}<sub>${o.prix_cents?'/mois':''}</sub></div>
+        <div class="plan-card-period web-only">${isCurrent && currentUser.subscription_status === 'trialing' ? '🎁 Essai gratuit en cours · annule avant la fin pour ne rien payer' : o.prix_cents ? '/mois · sans engagement' : 'Pour toujours'}</div>
+        <div class="plan-card-credits">💳 ${o.acces.credits} crédits / mois</div>
+        <ul class="plan-card-features">${lignesOffre(o).map(l => `<li class="${l.off?'off':''}">${offreTexte(l.texte)}</li>`).join('')}</ul>
         ${btnHTML}
       </div>`;
     }).join('');
+    document.getElementById('abo-comparaison').innerHTML = tableauOffres({ oui: 'ck', non: 'cr', hl: 'hl' });
     const manageRow = document.getElementById('manage-sub-row');
-    if (manageRow) manageRow.style.display = (userPlan === 'starter' || userPlan === 'premium' || userPlan === 'pro') ? 'block' : 'none';
+    if (manageRow) manageRow.style.display = getPlan().payant ? 'block' : 'none';
     if (manageRow && manageRow.style.display === 'block') majBoutonResiliation();
   }
 
   async function downgradePlan(plan) {
-    if (!confirm(`Repasser en plan ${PLANS[plan].name} ?`)) return;
+    if (!confirm('Repasser en plan Gratuit ?')) return;
     try {
       await api('PUT', '/api/plan', { plan });
-      currentUser.plan = plan;
+      currentUser = (await api('GET', '/api/me')).user;
       refreshUI(); renderAbonnement();
       showToast('Plan mis à jour', 'success');
     } catch(e) { showToast('Erreur : ' + e.message, 'error'); }
@@ -2781,6 +2748,10 @@ async function subscribePlan(plan, essai = false) {
   //  NAVIGATION
   // ══════════════════════════════════════════
   function showPage(name, btn) {
+    if (PAGE_BLOC[name] && !aAcces(PAGE_BLOC[name])) {
+      showToast("🔒 Ce n'est pas compris dans ton abonnement.", 'error');
+      name = 'abonnement'; btn = document.querySelector('.sidebar-item[data-page=abonnement]');
+    }
     document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
     document.querySelectorAll('.sidebar-item').forEach(s => s.classList.remove('active'));
     document.getElementById('page-' + name).classList.add('active');
@@ -2812,7 +2783,6 @@ async function subscribePlan(plan, essai = false) {
     { id: 't3', nom: 'Bandeau',       side: ['contact', 'formation', 'competences', 'langues'],             photo: 'head', head: 'top' },
     { id: 't4', nom: 'Colonne',       side: ['competences', 'langues', 'interets'],                         photo: 'side', head: 'main' }
   ];
-  var CV_MOVE_PLANS = ['premium', 'pro'];
   var CV_SAMPLE = 'COORDONNÉES\n- Lyon\n- camille.martin@email.fr\n- 06 00 00 00 00\n\nOBJECTIF\nStage d\'observation en entreprise pour découvrir le monde professionnel.\n\nFORMATION\nSeconde générale — Lycée Jean Moulin\n- Option anglais renforcé\n- Délégué de classe\n\nEXPÉRIENCE\nBénévolat — Association sportive\n- Encadrer les plus jeunes\n- Aider à organiser les tournois\nBaby-sitting\n- Garder deux enfants le mercredi\n\nCOMPÉTENCES\n- Travail en équipe\n- Informatique\n- Rigueur\n\nLANGUES\n- Anglais B1\n- Espagnol A2\n\nCENTRES D\'INTÉRÊT\n- Football\n- Musique';
   var cvState = { id: null, text: '', sub: '', tpl: 't1', pos: {}, photo: '', edit: false };
   var cvSaveTimer = null;
@@ -2912,7 +2882,7 @@ async function subscribePlan(plan, essai = false) {
       api('PUT', '/api/cvs/' + cvState.id + '/layout', { template: cvState.tpl, pos: cvState.pos, photo: cvState.photo }).catch(function () {});
     }, 600);
   }
-  function cvCanMove() { return !!currentUser && CV_MOVE_PLANS.indexOf(currentUser.plan) !== -1; }
+  function cvCanMove() { return !!currentUser && aAcces('cv_blocs'); }
   function cvMoveLabel() {
     var b = document.getElementById('cv-move'); if (!b) return;
     b.textContent = cvState.edit ? '✓ Terminer' : (cvCanMove() ? '✥ Déplacer les blocs' : '🔒 Déplacer les blocs');
@@ -3422,7 +3392,8 @@ async function subscribePlan(plan, essai = false) {
   // Cadeau de bienvenue : essai gratuit du Pro (une fois, aux nouveaux comptes ; reste dispo sur la carte Pro)
   function montrerEssaiPro() {
     const e = currentUser && currentUser.essai_pro, cle = 'lp_essai_pro_vu_' + (currentUser && currentUser.id);
-    if (window.LP_NATIF || !e || !e.dispo || localStorage.getItem(cle)) return;
+    const pro = OFFRES && OFFRES.offres.find(o => o.cle === 'pro');
+    if (window.LP_NATIF || !e || !e.dispo || !pro || localStorage.getItem(cle)) return;
     if (document.querySelector('.cadeau-ov')) { setTimeout(montrerEssaiPro, 1000); return; }   // après le cadeau de l'admin
     const prix = (e.prix_cents / 100).toLocaleString('fr-FR', { minimumFractionDigits: e.prix_cents % 100 ? 2 : 0 });
     const fin = new Date(Date.now() + e.jours * 864e5).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' });
@@ -3432,7 +3403,7 @@ async function subscribePlan(plan, essai = false) {
       + '<div class="cadeau-ic">🎁</div><div class="essai-ruban">ESSAI GRATUIT</div>'
       + '<h2 id="essai-t">Bienvenue' + (currentUser.prenom ? ', ' + escapeHtml(currentUser.prenom) : '') + '&nbsp;!</h2>'
       + '<p class="cadeau-titre">' + (e.jours === 14 ? '2 semaines' : e.jours + ' jours') + ' de Pro offertes</p>'
-      + '<ul class="essai-liste"><li>⚡ ' + PLANS.pro.monthlyCredits + ' crédits pour tes fiches, quiz et lettres</li><li>🌍 Toutes les langues</li><li>📚 Espace illimité</li><li>⭐ Support prioritaire</li></ul>'
+      + '<ul class="essai-liste"><li>⚡ ' + pro.acces.credits + ' crédits par mois</li>' + lignesOffre(pro).filter(l => !l.off).slice(0, 4).map(l => '<li>✓ ' + escapeHtml(l.texte) + '</li>').join('') + '</ul>'
       + '<button class="cadeau-btn" id="essai-go">' + (currentUser.mineur ? 'Demander à mon parent 🎉' : 'Récupérer mon cadeau 🎉') + '</button>'
       + '<button class="essai-plus-tard" id="essai-non">Plus tard</button>'
       + (currentUser.mineur
@@ -3480,7 +3451,7 @@ async function subscribePlan(plan, essai = false) {
     let a = null;
     try { a = (await api('GET', '/api/stripe/abonnement')).abonnement; } catch (e) { return; }
     if (!a || !a.resilie) return;
-    const nom = (PLANS[a.plan] || {}).name || 'Pro';
+    const nom = escapeHtml(getPlan().name);
     const date = dateFr(a.fin);
     const detail = a.essai
       ? `Ta période d'essai prendra fin le <b>${date}</b>. Tu gardes le ${nom} jusque-là, et tu ne seras pas prélevé.`
@@ -5838,6 +5809,7 @@ async function subscribePlan(plan, essai = false) {
       <div class="cv-exo-full">${escapeHtml(ex.enonce)}</div>
       ${interact}
       ${!done ? `<div style="margin-top:0.8rem"><button class="result-btn" onclick="askCahierHint(this)" ${(ex.aide_niveau || 0) >= 3 ? 'disabled' : ''}>💡 Un indice (${ex.aide_niveau || 0}/3)</button></div>` : ''}
+      <div id="cv-exo-hints">${Object.entries(ex.indices || {}).map(cvHintBox).join('')}</div>
       <div id="cv-exo-extra">${extra || ''}</div>
       ${done && !extra ? `<div class="cv-result-box"><span class="score" style="color:${ex.score_pct >= 100 ? '#10B981' : ex.score_pct >= 50 ? '#F59E0B' : '#EF4444'}">${ex.score_pct}%</span> — exercice déjà fait ✓</div>` : ''}`;
     if (ex.type === 'photo') renderCahierPhotoPreview();
@@ -5901,15 +5873,16 @@ async function subscribePlan(plan, essai = false) {
     }
   }
 
+  const cvHintBox = ([n, texte]) => `<div class="cv-hint-box">💡 Indice ${n} : ${escapeHtml(texte)}</div>`;
   async function askCahierHint(btn) {
     btn.disabled = true;
     try {
       const res = await api('POST', `/api/cahiers/${cvCahier.id}/exercises/${cvCurrentExo.id}/hint`, {});
       cvCurrentExo.aide_niveau = res.niveau;
+      cvCurrentExo.indices = { ...cvCurrentExo.indices, [res.niveau]: res.indice };
       btn.textContent = `💡 Un indice (${res.niveau}/3)`;
       btn.disabled = res.niveau >= 3;
-      document.getElementById('cv-exo-extra').insertAdjacentHTML('beforeend',
-        `<div class="cv-hint-box">💡 Indice ${res.niveau} : ${escapeHtml(res.indice)}</div>`);
+      document.getElementById('cv-exo-hints').insertAdjacentHTML('beforeend', cvHintBox([res.niveau, res.indice]));
       if (res.niveau < 3) btn.disabled = false;
     } catch (e) { showToast('Erreur : ' + e.message, 'error'); btn.disabled = false; }
   }

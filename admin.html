@@ -71,7 +71,7 @@
 
     .section-title { font-family: 'Figtree', sans-serif; font-weight: 700; font-size: 1.1rem; margin: 2rem 0 1rem; }
 
-    .plan-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1rem; margin-bottom: 1rem; }
+    .plan-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 1rem; margin-bottom: 1rem; }
     .plan-box { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 1.5rem; text-align: center; }
     .plan-box .pname { font-size: 0.78rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); margin-bottom: 0.5rem; }
     .plan-box .pcount { font-family: 'Figtree', sans-serif; font-size: 2.4rem; font-weight: 800; line-height: 1; }
@@ -187,32 +187,7 @@
 
   <!-- RÉPARTITION PAR PLAN -->
   <div class="section-title">Répartition par abonnement</div>
-  <div class="plan-grid">
-    <div class="plan-box">
-      <div class="pname" style="color:var(--muted)">Gratuit</div>
-      <div class="pcount" id="p-free">—</div>
-      <div class="pcredits" id="p-free-cr">— crédits cumulés</div>
-      <div class="pbar"><div class="pbar-fill" id="p-free-bar" style="background:var(--muted);width:0%"></div></div>
-    </div>
-    <div class="plan-box">
-      <div class="pname" style="color:var(--orange)">Starter — 10€</div>
-      <div class="pcount" id="p-starter" style="color:var(--orange)">—</div>
-      <div class="pcredits" id="p-starter-cr">— crédits cumulés</div>
-      <div class="pbar"><div class="pbar-fill" id="p-starter-bar" style="background:var(--orange);width:0%"></div></div>
-    </div>
-    <div class="plan-box">
-      <div class="pname" style="color:var(--gold)">Premium — 15€</div>
-      <div class="pcount" id="p-premium" style="color:var(--gold)">—</div>
-      <div class="pcredits" id="p-premium-cr">— crédits cumulés</div>
-      <div class="pbar"><div class="pbar-fill" id="p-premium-bar" style="background:var(--gold);width:0%"></div></div>
-    </div>
-    <div class="plan-box">
-      <div class="pname" style="color:var(--blue)">Profs</div>
-      <div class="pcount" id="p-prof" style="color:var(--blue)">—</div>
-      <div class="pcredits">comptes enseignant</div>
-      <div class="pbar"><div class="pbar-fill" id="p-prof-bar" style="background:var(--blue);width:0%"></div></div>
-    </div>
-  </div>
+  <div class="plan-grid" id="plan-grid"></div>
 
   <!-- EMAILS : diagnostic d'envoi -->
   <div class="section-title">📧 Emails (activation des comptes, parents, mot de passe)</div>
@@ -369,6 +344,7 @@
 
   function num(n) { return (n ?? 0).toLocaleString('fr-FR'); }
 
+  let OFFRES_ADMIN = [];   // abonnements en vigueur (admin-abonnements.html)
   async function loadStats(manual = false) {
     const msg = document.getElementById('msg');
     try {
@@ -377,14 +353,12 @@
       setLive(true);
 
       const bp = d.by_plan || {};
-      const free    = (bp.free    || {}).users || 0;
-      const starter = (bp.starter || {}).users || 0;
-      const premium = (bp.premium || {}).users || 0;
-      const prof    = (bp.prof    || {}).users || 0;
-
-      const pro     = (bp.pro     || {}).users || 0;
-      const paid = starter + premium + pro;
-      const mrr  = Math.round(starter * 10 + premium * 15 + pro * 25);
+      OFFRES_ADMIN = (await api('GET', '/api/admin/offres')).offres;
+      const nb      = k => (bp[k] || {}).users || 0;
+      const prof    = nb('prof');
+      const payantes = OFFRES_ADMIN.filter(o => o.prix_cents);
+      const paid = payantes.reduce((t, o) => t + nb(o.cle), 0);
+      const mrr  = Math.round(payantes.reduce((t, o) => t + nb(o.cle) * o.prix_cents / 100, 0));
 
       // Cartes principales
       document.getElementById('s-total').textContent = num(d.total);
@@ -394,19 +368,11 @@
       document.getElementById('s-mrr').textContent  = num(mrr) + ' €';
 
       // Répartition par plan
-      const maxPlan = Math.max(free, starter, premium, prof, 1);
-      const setPlan = (key, count, credits) => {
-        document.getElementById('p-' + key).textContent = num(count);
-        const crEl = document.getElementById('p-' + key + '-cr');
-        if (crEl) crEl.textContent = num(credits) + ' crédits cumulés';
-        document.getElementById('p-' + key + '-bar').style.width = Math.round(count / maxPlan * 100) + '%';
-      };
-      setPlan('free',    free,    (bp.free    || {}).credits);
-      setPlan('starter', starter, (bp.starter || {}).credits);
-      setPlan('premium', premium, (bp.premium || {}).credits);
-      // prof n'a pas de ligne crédits
-      document.getElementById('p-prof').textContent = num(prof);
-      document.getElementById('p-prof-bar').style.width = Math.round(prof / maxPlan * 100) + '%';
+      const lignesPlan = [...OFFRES_ADMIN.map(o => ({ nom: o.nom + (o.prix_cents ? ' — ' + (o.prix_cents / 100).toLocaleString('fr-FR') + ' €' : ''), n: nb(o.cle), detail: num((bp[o.cle] || {}).credits || 0) + ' crédits cumulés' })),
+        { nom: 'Profs', n: prof, detail: 'comptes enseignant' }];
+      const maxPlan = Math.max(...lignesPlan.map(l => l.n), 1);
+      document.getElementById('plan-grid').innerHTML = lignesPlan.map(l => `<div class="plan-box"><div class="pname">${esc(l.nom)}</div><div class="pcount">${num(l.n)}</div>
+        <div class="pcredits">${l.detail}</div><div class="pbar"><div class="pbar-fill" style="background:var(--orange);width:${Math.round(l.n / maxPlan * 100)}%"></div></div></div>`).join('');
 
       // Utilisateurs
       const body = document.getElementById('recent-body');
@@ -428,7 +394,7 @@
         body.innerHTML = recent.map(u => {
           const nom = ((u.prenom || '') + ' ' + (u.nom || '')).trim() || '—';
           const planKey = (u.plan || 'free');
-          const planLabel = { free:'Gratuit', starter:'Starter', premium:'Premium', prof:'Prof' }[planKey] || planKey;
+          const planLabel = planKey === 'prof' ? 'Prof' : esc((OFFRES_ADMIN.find(o => o.cle === planKey) || {}).nom || planKey);
           let date = '—';
           if (u.created_at) { try { date = new Date(u.created_at).toLocaleDateString('fr-FR', { day:'numeric', month:'short', year:'numeric' }); } catch(e){} }
           let lastLogin = 'Jamais';
@@ -536,7 +502,7 @@ async function activerUser(id, email) {
 
 // Ajouter des crédits et/ou changer l'offre d'un compte
 function editCompte(id, nom, plan, credits) {
-  const offres = { free: 'Gratuit', starter: 'Starter', premium: 'Premium', pro: 'Pro', etablissement: 'Établissement' };
+  const offres = Object.fromEntries(OFFRES_ADMIN.map(o => [o.cle, o.nom]));
   const ov = document.createElement('div');
   ov.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;z-index:9999;padding:1rem';
   ov.innerHTML = '<div style="background:var(--surface,#fff);color:var(--text,#222);border-radius:14px;padding:1.4rem;max-width:380px;width:100%;box-shadow:0 10px 40px rgba(0,0,0,.25)">'
@@ -546,7 +512,7 @@ function editCompte(id, nom, plan, credits) {
     + '<input id="ec-cr" type="number" value="0" step="1" style="width:100%;padding:.55rem;border:1px solid var(--border,#ddd);border-radius:8px;font:inherit;margin-bottom:.9rem"/>'
     + '<label style="display:block;font-size:.8rem;font-weight:700;margin-bottom:.3rem">Offre</label>'
     + '<select id="ec-plan" style="width:100%;padding:.55rem;border:1px solid var(--border,#ddd);border-radius:8px;font:inherit">'
-    + Object.keys(offres).map(k => '<option value="' + k + '"' + (k === plan ? ' selected' : '') + '>' + offres[k] + '</option>').join('') + '</select>'
+    + Object.keys(offres).map(k => '<option value="' + k + '"' + (k === plan ? ' selected' : '') + '>' + esc(offres[k]) + '</option>').join('') + '</select>'
     + '<p style="margin:.6rem 0 0;color:var(--muted);font-size:.75rem">Changer l’offre ici ne crée ni n’annule aucun paiement Stripe.</p>'
     + '<label style="display:flex;gap:.45rem;align-items:center;font-size:.85rem;margin:1rem 0 .4rem;cursor:pointer"><input id="ec-prev" type="checkbox" checked/> 🎉 Lui montrer un message avec des confettis</label>'
     + '<textarea id="ec-mot" maxlength="300" placeholder="Petit mot pour l’élève (facultatif)" style="width:100%;min-height:60px;padding:.55rem;border:1px solid var(--border,#ddd);border-radius:8px;font:inherit;font-size:.85rem"></textarea>'
@@ -907,6 +873,6 @@ async function loadFlagged() {
   }
 </script>
 
-<script src="admin-tabs.js?v=202612061"></script>
+<script src="admin-tabs.js?v=202701013"></script>
 </body>
 </html>

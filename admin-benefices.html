@@ -104,13 +104,13 @@ footer b{color:var(--text)}
         <h2>👥 Mes utilisateurs <span class="r" id="nbtot"></span></h2>
         <div class="plan"><div class="pn">Gratuit <small>5 crédits/mois</small></div>
           <div class="f s"><input id="n_free" type="number" min="0" step="10" aria-label="Utilisateurs gratuits"><span class="u">👤</span></div><div></div></div>
-        <div class="plan"><div class="pn">Starter <small>15 crédits/mois</small></div>
+        <div class="plan"><div class="pn">Starter <small id="c_starter">15 crédits/mois</small></div>
           <div class="f s"><input id="n_starter" type="number" min="0" step="1" aria-label="Abonnés Starter"><span class="u">👤</span></div>
           <div class="f s"><input id="p_starter" type="number" min="0" step="0.5" aria-label="Prix Starter"><span class="u">€</span></div></div>
-        <div class="plan"><div class="pn">Premium <small>30 crédits/mois</small></div>
+        <div class="plan"><div class="pn">Premium <small id="c_premium">30 crédits/mois</small></div>
           <div class="f s"><input id="n_premium" type="number" min="0" step="1" aria-label="Abonnés Premium"><span class="u">👤</span></div>
           <div class="f s"><input id="p_premium" type="number" min="0" step="0.5" aria-label="Prix Premium"><span class="u">€</span></div></div>
-        <div class="plan"><div class="pn">Pro <small>70 crédits/mois</small></div>
+        <div class="plan"><div class="pn">Pro <small id="c_pro">70 crédits/mois</small></div>
           <div class="f s"><input id="n_pro" type="number" min="0" step="1" aria-label="Abonnés Pro"><span class="u">👤</span></div>
           <div class="f s"><input id="p_pro" type="number" min="0" step="0.5" aria-label="Prix Pro"><span class="u">€</span></div></div>
         <div class="plan"><div class="pn">Élèves d'établissement <small id="prixEtab">prix dégressif selon la taille</small></div>
@@ -192,8 +192,9 @@ footer b{color:var(--text)}
 
 <script>
 // Valeurs par défaut = prix et réglages actuels du site (backend/app.py : PLANS, FACT_TIERS, COST_PER_CREDIT_EUR)
+const CREDITS = { free: 5, starter: 15, premium: 30, pro: 70 };   // remplacés par ceux du site au chargement
 const DEFAUTS = {
-  n_free: 500, n_starter: 40, p_starter: 3.99, n_premium: 20, p_premium: 6.99, n_pro: 5, p_pro: 10.99,
+  n_free: 500, n_starter: 40, p_starter: 10, n_premium: 20, p_premium: 15, n_pro: 5, p_pro: 25,
   n_etab: 0, nb_ecoles: 0, autres: 0, perte: 5000,
   plafond: 77700, cot: 26.1, vl: 0, tvaSeuil: 37500,
   cc: 0.04, u_free: 40, u_paid: 60, u_etab: 60,
@@ -227,8 +228,8 @@ function calculer(p) {
   const tva = caAn > p.tvaSeuil ? ca * 20 / 120 : 0;     // franchise dépassée : les prix restent, 1/6 part à l'État
   const caHT = ca - tva;
 
-  const credits = p.n_free * 5 * p.u_free / 100
-    + (p.n_starter * 15 + p.n_premium * 30 + p.n_pro * 70) * p.u_paid / 100
+  const credits = p.n_free * CREDITS.free * p.u_free / 100
+    + (p.n_starter * CREDITS.starter + p.n_premium * CREDITS.premium + p.n_pro * CREDITS.pro) * p.u_paid / 100
     + p.n_etab * 30 * p.u_etab / 100
     + xo * 30 * (p.n_etab ? p.u_etab : p.u_paid) / 100;
   const ia = credits * p.cc;
@@ -360,7 +361,14 @@ $('vrais').onclick = vraisChiffres;
 $('reset').onclick = () => remplir(DEFAUTS);
 let sauve = {}; try { sauve = JSON.parse(localStorage.getItem('lp_benefices') || '{}'); } catch (_) {}
 remplir({ ...DEFAUTS, ...sauve });
+// Prix et crédits en vigueur. shortcut: seulement les 3 offres de départ, à étendre si une offre créée prend de l'importance
+fetch(window.API_BASE + '/api/offres').then(r => r.json()).then(d => {
+  const prix = {};
+  d.offres.forEach(o => { if (!(o.cle in CREDITS)) return; CREDITS[o.cle] = o.acces.credits;
+    if (o.prix_cents) { prix['p_' + o.cle] = o.prix_cents / 100; $('c_' + o.cle).textContent = o.acces.credits + ' crédits/mois'; } });
+  Object.assign(DEFAUTS, prix); remplir(prix);
+}).catch(() => {});
 </script>
-<script src="admin-tabs.js?v=202612061"></script>
+<script src="admin-tabs.js?v=202701013"></script>
 </body>
 </html>

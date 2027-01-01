@@ -44,7 +44,7 @@ a{color:var(--orange);font-weight:700;text-decoration:none}
     if(!token) return show('<div class="ic">⚠️</div><h1>Lien invalide</h1><p>Ce lien est incomplet.</p>');
     try{ const r=await fetch(API_BASE+'/api/abo-parent?token='+encodeURIComponent(token)); const d=await r.json();
       if(!r.ok) return show('<div class="ic">⚠️</div><h1>Lien indisponible</h1><p>'+esc(d.error||'Lien invalide.')+'</p>');
-      const nom=esc(d.eleve||'Votre enfant'), offre=d.plan.charAt(0).toUpperCase()+d.plan.slice(1);
+      const nom=esc(d.eleve||'Votre enfant'), offre=esc(d.offre);
       if(qs.get('ok')||d.statut==='payee'||d.abonnement_actif)
         return show('<div class="ic">✅</div><h1>C\'est fait, merci !</h1><p>L\'offre de <b>'+nom+'</b> est activée'+(qs.get('ok')&&d.statut!=='payee'?' (cela peut prendre une minute)':'')+'.</p>'
           +'<div class="info">Gardez l\'email reçu : ce même lien vous permet de gérer ou de résilier l\'abonnement à tout moment, sans frais.</div>'+gerer);

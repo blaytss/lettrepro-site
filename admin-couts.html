@@ -144,14 +144,9 @@ const LIBELLES = {
   gain_quete: ['Crédits de la quête du jour / mois', ''], dollar_euro: ['1 $ en €', ''], fixe_eleve: ['Serveur + emails par élève', '€']
 };
 let hyp = Object.assign({}, COUT_MAX_DEFAUTS, lireHypCout());
-// Prix actuels du site (tarifs.html / dashboard) ; établissement : 1,80 € à 1,00 € selon la taille
-let PLANS = [
-  { k: 'free', n: 'Gratuit', prix: 0, credits_mois: 5, gains_max_mois: '', quiz_mois: 5 },
-  { k: 'starter', n: 'Starter', prix: 3.99, credits_mois: 15, gains_max_mois: '', quiz_mois: 10 },
-  { k: 'premium', n: 'Premium', prix: 6.99, credits_mois: 30, gains_max_mois: '', quiz_mois: 20 },
-  { k: 'pro', n: 'Pro', prix: 10.99, credits_mois: 70, gains_max_mois: '', quiz_mois: 40 },
-  { k: 'etablissement', n: 'Établissement (par défaut)', prix: 1.80, credits_mois: 15, gains_max_mois: 15, quiz_mois: 10, etablissement: true },
-];
+// Offres en vigueur (admin-abonnements.html), chargées depuis le serveur ; établissement : 1,80 € à 1,00 € selon la taille
+let PLANS = [];
+const offrePro = () => PLANS.find(p => p.k === 'pro');
 
 function ligneCout(c) {
   return `<span class="why">${detailCoutMax(c)}</span>`;
@@ -169,7 +164,8 @@ function afficherPlans() {
     const pos = el.selectionStart; afficherPlans();
     const n = document.querySelector(`#plans input[data-i="${el.dataset.i}"][data-f="${el.dataset.f}"]`); n.focus(); try { n.setSelectionRange(pos, pos); } catch (_) {}
   });
-  const pro = coutMaxEleve(PLANS[3], hyp);
+  if (!PLANS.length) return;
+  const pro = coutMaxEleve(offrePro(), hyp);
   document.getElementById('alerte').innerHTML = pro.coutApprofondir > pro.total / 2
     ? `<div class="alert">⚠️ <b>« Approfondir » est le plus gros coût au pire cas</b> : il est gratuit et appelle l'IA jusqu'à ${hyp.questions_quiz} fois par quiz. Pour le limiter : un nombre d'« Approfondir » par mois, ou le faire payer 1 crédit.</div>` : '';
   afficherEtabs(); afficherDemandes(); afficherSimulation(); etiqueter();
@@ -275,7 +271,7 @@ function coutUnite(u, cle) {
 const coutProduit = (d, cle) => d.parts.reduce((s, [u, n]) => s + n * coutUnite(u, cle), 0);
 const netStripe = e => e - (e * 0.015 + 0.25);   // frais Stripe, comme dans la page Bénéfices
 function afficherDemandes() {
-  const pro = PLANS[3], prixCredit = pro.prix && pro.credits_mois ? pro.prix / pro.credits_mois : 0;
+  const pro = offrePro(), prixCredit = pro.prix && pro.credits_mois ? pro.prix / pro.credits_mois : 0;
   const ce = cents => cents / 100 * hyp.dollar_euro;
   document.getElementById('demandes').innerHTML = DEMANDES.map(d => {
     const cr = d.t ? TARIFS[d.t] : 0, recette = d.euros ? netStripe(d.euros) : cr * prixCredit;
@@ -353,9 +349,10 @@ async function charger() {
   try {
     const d = await api('/api/admin/couts-ia');
     enVigueur = d.tarifs; Object.assign(TARIFS, enVigueur);
-    const PLAN_SRV = d.plans || {};
-    PLANS.forEach(p => { if (PLAN_SRV[p.k]) { p.credits_mois = PLAN_SRV[p.k].credits_mois; p.quiz_mois = PLAN_SRV[p.k].quiz_mois ?? p.quiz_mois; p.generations_max = PLAN_SRV[p.k].generations_max; } });
-    PLANS[4].gains_max_mois = d.gains_max_etab;
+    PLANS = Object.entries(d.plans).map(([k, p]) => ({ ...p, k, n: p.nom, prix: p.prix_cents / 100, gains_max_mois: '' })).sort((a, b) => a.prix - b.prix);
+    const etab = PLANS.find(p => p.k === 'etablissement');
+    Object.assign(etab, { n: 'Établissement (par défaut)', prix: 1.80, gains_max_mois: d.gains_max_etab, etablissement: true });
+    PLANS.push(PLANS.splice(PLANS.indexOf(etab), 1)[0]);
     const NOMS = { etude: 'quiz + fiche', approfondir: 'Approfondir', lettre: 'lettre', cv: 'CV', quiz_refaire: 'quiz refait', enregistrement: 'cours enregistré', emploi_du_temps: 'emploi du temps', creation_comptes: 'comptes établissement', lettre_amelioree: 'lettre améliorée', eval_correction: 'correction de copie', eval_exercices: 'exercices d’évaluation', cahier: 'cahier (lot)', cahier_correction: 'correction cahier', cahier_indice: 'indice cahier', code_analyse: 'analyse de code GitHub', code_correction: 'correction de code', programme: 'programme de révision', cpp: 'parcours C++' };
     (d.actions || []).forEach(a => { if (a.n) MESURES[a.action] = a; });
     const m = (d.actions || []).filter(a => a.n).map(a => `${esc(NOMS[a.action] || a.action)} : moyenne ${(+a.moyen).toFixed(2)} ¢, max ${(+a.max).toFixed(2)} ¢ (${a.n} fois)`);
@@ -377,6 +374,6 @@ afficherModeles();
 afficherHyp();
 charger();
 </script>
-<script src="admin-tabs.js?v=202612061"></script>
+<script src="admin-tabs.js?v=202701013"></script>
 </body>
 </html>
