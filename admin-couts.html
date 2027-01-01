@@ -18,7 +18,7 @@
 <link rel="stylesheet" href="theme.css?v=202611303"/>
 <script src="theme.js?v=202611303"></script>
 <script src="tarifs.js?v=202701011"></script>
-<script src="cout-max.js?v=202701011"></script>
+<script src="cout-max.js?v=202701012"></script>
 <style>
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
 :root{--bg:#0F0D0A;--surface:#1A1612;--card:#231E17;--border:#3A2F22;--orange:#C2501A;--orange-glow:rgba(232,105,42,0.15);--text:#F5F0E8;--muted:#9A8A78;--green:#5CDB95;--red:#FF6B6B;--gold:#FFB400}
@@ -73,10 +73,10 @@ td input:focus{outline:none;border-color:#E8692A}
   </div>
 
   <div class="card">
-    <h2>Ce que te coûte chaque demande</h2>
+    <h2>Ce que te coûte chaque produit, tout compris</h2>
     <div class="sub" style="margin-bottom:.6rem">Change un prix dans la colonne « L'élève paie » : les marges se recalculent tout de suite. Rien ne change pour les élèves tant que tu n'as pas appliqué.</div>
     <table>
-      <thead><tr><th>Demande</th><th>L'élève paie</th><th>Coût max estimé</th><th>Coût réel mesuré</th><th>Rapporte au minimum</th><th>Marge au pire</th></tr></thead>
+      <thead><tr><th>Produit</th><th>L'élève paie</th><th>Coût normal</th><th>Coût au pire</th><th>Marge normale</th><th>Marge au pire</th></tr></thead>
       <tbody id="demandes"></tbody>
     </table>
     <div class="alert" id="tarifs-barre" role="status" hidden></div>
@@ -101,7 +101,7 @@ td input:focus{outline:none;border-color:#E8692A}
       <thead><tr><th>Abonnement</th><th>Prix / mois</th><th>Crédits / mois</th><th>Gains max</th><th>Quiz / mois</th><th>Coût max</th><th>Marge au pire</th></tr></thead>
       <tbody id="plans"></tbody>
     </table>
-    <div class="sub" style="margin-top:.6rem">« Gains max » vide = pas de plafond. Les cases modifiables ici servent à simuler ; pour changer vraiment un établissement, utilise l'onglet Établissements.</div>
+    <div class="sub" style="margin-top:.6rem">Le cahier de vacances n'est pas compté ici : il est payé à part (voir le premier tableau). « Gains max » vide = pas de plafond. Les cases modifiables ici servent à simuler ; pour changer vraiment un établissement, utilise l'onglet Établissements.</div>
     <div id="alerte"></div>
   </div>
 
@@ -175,32 +175,56 @@ function afficherPlans() {
   afficherEtabs(); afficherDemandes(); afficherSimulation(); etiqueter();
 }
 
-// Chaque demande qui appelle l'IA. max = pire cas en centimes de $, calculé sur le plafond de réponse de l'IA
-// (Sonnet 3 $ / 15 $ le million de tokens, Haiku 1 $ / 5 $). Les mesures réelles s'affichent dès qu'il y en a.
+// Chaque appel à l'IA, en centimes de $ : moy = réponse de longueur normale (remplacé par la mesure réelle dès qu'il y en a une),
+// max = pire cas, calculé sur le plafond de réponse de l'IA (Sonnet 3 $ / 15 $ le million de tokens, Haiku 1 $ / 5 $).
+const UNITES = {
+  etude: { n: 'fiche + résumé + quiz', moy: 3.1, max: 11.4 },
+  etude_quiz: { n: 'quiz', moy: 0.9, max: 2.6 },
+  etude_fiche: { n: 'fiche', moy: 1.8, max: 7.6 },
+  etude_resume: { n: 'résumé', moy: 0.4, max: 1.2 },
+  photos: { n: 'lecture du cours en photos ou PDF', moy: 2.5, max: 8.6 },
+  quiz_refaire: { n: 'nouveau quiz', moy: 0.9, max: 3 },
+  approfondir: { n: '« Approfondir »', moy: 3, max: 6.7 },
+  enregistrement: { n: 'notes + résumé + quiz', moy: 8, max: 20 },
+  transcription: { n: 'écoute du cours (1 h, au pire 3 h)', moy: 4, max: 12 },
+  programme: { n: 'création du programme', moy: 6.8, max: 13.8 },
+  cpp: { n: 'création du parcours', moy: 10.4, max: 13.8 },
+  code_analyse: { n: 'analyses de dépôt GitHub', moy: 5, max: 11.5 },
+  code_correction: { n: 'corrections de code', moy: 0.25, max: 0.55 },
+  lettre: { n: 'lettre', moy: 0.7, max: 2 },
+  lettre_amelioree: { n: 'lettre améliorée', moy: 0.7, max: 2.1 },
+  cv: { n: 'CV', moy: 0.6, max: 2.8 },
+  eval_correction: { n: 'correction de la copie en photo', moy: 1.5, max: 8.6 },
+  eval_exercices: { n: 'exercices après l’évaluation', moy: 2, max: 6.3 },
+  cahier: { n: 'créations d’exercices (3 jours à la fois)', moy: 3.4, max: 7.6 },
+  cahier_correction: { n: 'corrections en photo', moy: 1.2, max: 8.6 },
+  cahier_indice: { n: 'indices (3 par exercice)', moy: 0.3, max: 0.75 },
+  message: { n: 'vérification du message', moy: 0.05, max: 0.6 },
+  emploi_du_temps: { n: 'import d’un emploi du temps', moy: 1.2, max: 8.6 },
+  creation_comptes: { n: 'création de comptes depuis une liste', moy: 0.5, max: 13 },
+};
+// Ce que tu vends, avec TOUT ce qu'il contient : parts = [appel à l'IA, combien de fois]. « credit » = crédits offerts à l'élève.
+// t = prix en crédits modifiable (tarifs.js) ; euros = vendu en argent.
+const CAHIER = (jours, lots) => [['cahier', lots], ['cahier_correction', jours * 3], ['cahier_indice', jours * 4 * 3], ['credit', 20]];   // 4 exercices par jour, dont 3 à rédiger
 const DEMANDES = [
-  { k: 'etude', n: 'Quiz + fiche + résumé', t: 'all', max: 11.4, why: 'cours collé jusqu’à 15 000 caractères' },
-  { k: null, n: '… depuis des photos ou un PDF', cr: 0, max: 8.6, why: 'en plus : lecture de 5 photos maximum (incluse dans la mesure ci-dessus)' },
-  { k: null, n: '… quiz seul', t: 'quiz', max: 2.6, why: 'compté dans la mesure « Quiz + fiche + résumé »' },
-  { k: null, n: '… fiche seule', t: 'fiche', max: 7.6, why: 'compté dans la mesure « Quiz + fiche + résumé »' },
-  { k: null, n: '… résumé seul', t: 'resume', max: 1.2, why: 'compté dans la mesure « Quiz + fiche + résumé »' },
-  { k: 'quiz_refaire', n: 'Refaire un quiz', t: 'quiz_refaire', max: 3 },
-  { k: 'approfondir', n: '« Approfondir » une question', cr: 0, max: 6.7, why: 'une seule fois par question, gardé ensuite pour tout le monde' },
-  { k: 'enregistrement', n: 'Cours enregistré (notes + quiz)', t: 'enregistrement', max: 10 },
-  { k: 'programme', n: 'Programme de révision (carte)', t: 'programme', max: 13.8, why: 'rend 10 crédits si le prof met au moins 15/20 au contrôle' },
-  { k: 'cpp', n: 'Parcours C++', t: 'cpp', max: 13.8, why: 'le code des élèves tourne dans leur navigateur : 0 € de serveur' },
-  { k: 'code_analyse', n: 'Module Code : analyse d’un dépôt GitHub', cr: 0, max: 11.5, why: '3 par jour maximum, établissements où le module est allumé' },
-  { k: 'code_correction', n: 'Module Code : correction du code d’un élève', cr: 0, max: 0.55, why: '40 par jour maximum, toujours sur Haiku' },
-  { k: 'lettre', n: 'Lettre de motivation', t: 'lettre', max: 2 },
-  { k: 'lettre_amelioree', n: 'Améliorer une lettre', t: 'lettre_amelioree', max: 2.1 },
-  { k: 'cv', n: 'CV', t: 'cv', max: 2.8 },
-  { k: 'eval_correction', n: 'Correction d’une copie en photo', cr: 0, max: 8.6 },
-  { k: 'eval_exercices', n: 'Exercices après une évaluation', cr: '0 à 9', crMin: 0, max: 6.3, why: 'coûte jusqu’à 9 crédits si la note est basse, gratuit sinon (ne rapporte plus rien)' },
-  { k: 'cahier', n: 'Cahier de vacances (par lot de 3 jours)', cr: 0, max: 7.6, why: 'le cahier est vendu 2 € : un cahier de 2 semaines ≈ 5 lots' },
-  { k: 'cahier_correction', n: 'Correction d’un exercice du cahier (photo)', cr: 0, max: 8.6 },
-  { k: 'cahier_indice', n: 'Indice dans le cahier', cr: 0, max: 0.75, why: '3 indices maximum par exercice' },
-  { k: null, n: 'Vérification d’un message élève ↔ prof', cr: 0, max: 0.6, why: 'chaque message est relu par l’IA (pas encore mesuré)' },
-  { k: 'emploi_du_temps', n: 'Import d’un emploi du temps (établissement)', cr: 0, max: 8.6 },
-  { k: 'creation_comptes', n: 'Création de comptes depuis une liste (établissement)', cr: 0, max: 13 },
+  { n: 'Quiz + fiche + résumé', t: 'all', parts: [['etude', 1], ['photos', 1], ['approfondir', 20]] },
+  { n: 'Quiz seul', t: 'quiz', parts: [['etude_quiz', 1], ['photos', 1], ['approfondir', 20]] },
+  { n: 'Fiche seule', t: 'fiche', parts: [['etude_fiche', 1], ['photos', 1]] },
+  { n: 'Résumé seul', t: 'resume', parts: [['etude_resume', 1], ['photos', 1]] },
+  { n: 'Refaire un quiz', t: 'quiz_refaire', parts: [['quiz_refaire', 1], ['approfondir', 20]] },
+  { n: 'Cours enregistré', t: 'enregistrement', parts: [['transcription', 1], ['enregistrement', 1], ['approfondir', 10]] },
+  { n: 'Programme de révision (carte)', t: 'programme', parts: [['programme', 1], ['credit', 10]], why: 'crédits rendus si le prof met au moins 15/20' },
+  { n: 'Parcours C++', t: 'cpp', parts: [['cpp', 1]], why: 'le code tourne dans le navigateur de l’élève : 0 € de serveur' },
+  { n: 'Lettre de motivation', t: 'lettre', parts: [['lettre', 1]] },
+  { n: 'Améliorer une lettre', t: 'lettre_amelioree', parts: [['lettre_amelioree', 1]] },
+  { n: 'CV', t: 'cv', parts: [['cv', 1]] },
+  { n: 'Cahier de vacances, 2 semaines', euros: 2, parts: CAHIER(14, 6), why: '14 jours, 56 exercices' },
+  { n: 'Cahier de vacances, 2 mois', euros: 2, parts: CAHIER(24, 12), why: '24 jours, 96 exercices, 6 matières' },
+  { n: 'Option cahiers (2 € par mois)', euros: 2, parts: CAHIER(24, 12).map(([u, n]) => [u, n * 2]), why: '2 cahiers de 2 mois, pour un élève qui ne paie qu’un seul mois' },
+  { n: 'Évaluation complète', parts: [['eval_correction', 1], ['eval_exercices', 1]], why: 'les exercices coûtent jusqu’à 9 crédits si la note est basse, gratuit sinon' },
+  { n: 'Module Code, par élève et par mois', parts: [['code_analyse', 90], ['code_correction', 1200]], why: 'limites : 3 analyses et 40 corrections par jour' },
+  { n: 'Message élève ↔ prof', parts: [['message', 1]] },
+  { n: 'Mise en place d’un établissement', parts: [['emploi_du_temps', 1], ['creation_comptes', 1]], why: 'une seule fois, par classe importée' },
 ];
 let MESURES = {};
 // Simulation détaillée d'un mois pour l'abonnement choisi
@@ -231,8 +255,7 @@ function afficherSimulation() {
       Crédits gagnés : <b>${c.creditsGagnes}</b> (quiz ${c.parSource.quiz} · évaluations ${c.parSource.eval} · quête ${c.parSource.quete}${c.parSource.programme ? ` · programmes ${c.parSource.programme}` : ''})${c.creditsRestants ? ` · il lui reste ${c.creditsRestants} crédits inutilisables` : ''}.
     </div>
     <table><thead><tr><th>Ce qu’il fait</th><th>Combien</th><th>Te coûte</th></tr></thead><tbody>
-      <tr><td>Quiz (fiche + résumé + quiz)</td><td>${c.quiz}</td><td>${eur(c.coutQuiz)}</td></tr>
-      <tr><td>« Approfondir » sur chaque question</td><td>${c.approfondir}</td><td>${eur(c.coutApprofondir)}</td></tr>
+      <tr><td>Quiz complets (fiche + résumé + quiz + « Approfondir »)<span class="why">création ${eur(c.coutQuiz)} · ${c.approfondir} « Approfondir » ${eur(c.coutApprofondir)}</span></td><td>${c.quiz}</td><td>${eur(c.coutQuiz + c.coutApprofondir)}</td></tr>
       <tr><td>Évaluations (exercices + correction photo)</td><td>${c.evals}</td><td>${eur(c.coutEval)}</td></tr>
       <tr><td>Programmes de révision</td><td>${c.programmes}</td><td>${eur(c.coutProgrammes)}</td></tr>
       <tr><td>Parcours C++</td><td>${c.cpp}</td><td>${eur(c.coutCpp)}</td></tr>
@@ -243,24 +266,31 @@ function afficherSimulation() {
     <details style="margin-top:.6rem"><summary>Voir les ${c.etapes.length} étapes du mois</summary>
       <ol style="margin:.5rem 0 0 1.2rem;font-size:.84rem;line-height:1.7">${c.etapes.map(e => `<li>${ligne(e)}</li>`).join('')}</ol></details>`;
 }
+// Coût d'un appel (centimes de $). Un crédit offert est compté comme dépensé dans la demande qui te coûte le plus cher par crédit.
+function coutUnite(u, cle) {
+  if (u === 'credit') return Math.max(0, ...DEMANDES.filter(d => TARIFS[d.t] > 0).map(d => coutUnite(d.parts[0][0], cle) / TARIFS[d.t]));
+  const m = MESURES[u];
+  return cle === 'moy' ? (m ? +m.moyen : UNITES[u].moy) : Math.max(UNITES[u].max, m ? +m.max : 0);
+}
+const coutProduit = (d, cle) => d.parts.reduce((s, [u, n]) => s + n * coutUnite(u, cle), 0);
+const netStripe = e => e - (e * 0.015 + 0.25);   // frais Stripe, comme dans la page Bénéfices
 function afficherDemandes() {
   const pro = PLANS[3], prixCredit = pro.prix && pro.credits_mois ? pro.prix / pro.credits_mois : 0;
   const ce = cents => cents / 100 * hyp.dollar_euro;
   document.getElementById('demandes').innerHTML = DEMANDES.map(d => {
-    const m = d.k && MESURES[d.k], pire = Math.max(d.max, m ? +m.max : 0);
-    const cr = d.t ? TARIFS[d.t] : d.cr, recette = (d.crMin ?? cr) * prixCredit, marge = recette - ce(pire);
-    return `<tr><td><b>${esc(d.n)}</b>${d.why ? `<span class="why">${esc(d.why)}</span>` : ''}</td>
-      <td>${d.t ? `<span style="white-space:nowrap"><input type="number" min="0" max="100" step="1" data-t="${d.t}" value="${cr}" aria-label="Prix en crédits : ${esc(d.n)}"> crédit${cr > 1 ? 's' : ''}</span>` : cr ? esc(cr) + ' crédits' : '<span class="sub">gratuit</span>'}</td>
-      <td>${eur(ce(d.max))}</td>
-      <td>${m ? `${eur(ce(+m.moyen))} <span class="why">en moyenne, max ${eur(ce(+m.max))} (${m.n} fois)</span>` : '<span class="sub">pas encore mesuré</span>'}</td>
-      <td>${recette ? eur(recette) : '—'}</td><td class="${marge >= 0 ? 'pos' : 'neg'}">${eur(marge)}</td></tr>`;
+    const cr = d.t ? TARIFS[d.t] : 0, recette = d.euros ? netStripe(d.euros) : cr * prixCredit;
+    const detail = d.parts.map(([u, n]) => `<span class="why">• ${n > 1 ? n.toLocaleString('fr-FR') + ' × ' : ''}${esc(u === 'credit' ? 'crédits offerts' : UNITES[u].n)} : ${eur(ce(n * coutUnite(u, 'moy')))} <span style="white-space:nowrap">(au pire ${eur(ce(n * coutUnite(u, 'max')))})${MESURES[u] ? ' 📏' : ''}</span></span>`).join('');
+    const marge = cle => { const m = recette - ce(coutProduit(d, cle)); return `<td class="${m >= 0 ? 'pos' : 'neg'}">${eur(m)}</td>`; };
+    return `<tr><td><b>${esc(d.n)}</b>${d.why ? `<span class="why">${esc(d.why)}</span>` : ''}${detail}</td>
+      <td>${d.t ? `<span style="white-space:nowrap"><input type="number" min="0" max="100" step="1" data-t="${d.t}" value="${cr}" aria-label="Prix en crédits : ${esc(d.n)}"> crédit${cr > 1 ? 's' : ''}</span>` : d.euros ? `<b>${eur(d.euros)}</b>` : '<span class="sub">gratuit</span>'}${recette ? `<span class="why">te rapporte ${eur(recette)}</span>` : ''}</td>
+      <td><b>${eur(ce(coutProduit(d, 'moy')))}</b></td><td>${eur(ce(coutProduit(d, 'max')))}</td>${marge('moy')}${marge('max')}</tr>`;
   }).join('');
   document.querySelectorAll('#demandes input').forEach(el => {
     el.oninput = () => { TARIFS[el.dataset.t] = Math.max(0, Math.min(100, Math.round(+el.value || 0))); afficherBarre(); };
     el.onchange = () => afficherPlans();   // à la fin de la saisie, pour ne pas déplacer le curseur
   });
   afficherBarre();
-  document.getElementById('demandes-note').innerHTML = `« Rapporte au minimum » = crédits × le crédit le moins cher (Pro : ${eur(prixCredit)} le crédit). La marge au pire prend le plus élevé du coût estimé et du coût mesuré. Les demandes gratuites sont payées par l'abonnement.`;
+  document.getElementById('demandes-note').innerHTML = `Dans les deux cas, l'élève utilise <b>tout</b> ce que le produit contient. « Coût normal » : l'IA répond avec une longueur normale (📏 = mesuré sur ton site, sinon estimé). « Coût au pire » : l'IA écrit à chaque fois le plus long possible, ce qui n'arrive presque jamais. Un crédit rapporte au minimum ${eur(prixCredit)} (abonnement Pro). Pour les 2 €, les frais Stripe (1,5 % + 0,25 €) sont déjà retirés.`;
 }
 
 // Prix en vigueur sur le serveur ; TARIFS (tarifs.js) porte en plus les changements pas encore appliqués
@@ -272,7 +302,7 @@ function afficherBarre() {
   if (b.dataset.cle === cle) return;   // pas redessinée sous le doigt : un clic sur « Appliquer » termine aussi la saisie
   b.dataset.cle = cle; b.hidden = !c.length;
   if (!c.length) return;
-  const nom = k => DEMANDES.find(d => d.t === k).n.replace('… ', '');
+  const nom = k => DEMANDES.find(d => d.t === k).n;
   b.innerHTML = `<b>Pas encore appliqué :</b> ${c.map(k => `${esc(nom(k))} ${enVigueur[k]} → <b>${enCredits(TARIFS[k])}</b>`).join(' · ')}
     <div style="margin-top:.6rem;display:flex;gap:.5rem;flex-wrap:wrap"><button class="btn" id="t-ok" type="button" style="background:var(--orange);color:#fff;border-color:var(--orange)">Appliquer sur l'application</button><button class="btn" id="t-non" type="button">Annuler</button></div>`;
   document.getElementById('t-non').onclick = () => { Object.assign(TARIFS, enVigueur); afficherPlans(); };

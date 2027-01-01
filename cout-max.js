@@ -34,7 +34,7 @@ window.COUT_MAX_DEFAUTS = {
   c_exercices: 6.3,      // exercices d'une évaluation
   c_lettre: 2.1,         // lettre de motivation (créée ou améliorée)
   c_cv: 2.8,             // CV
-  c_enregistrement: 10,  // cours enregistré (notes + résumé + quiz)
+  c_enregistrement: 32,  // cours enregistré de 3 h (transcription 12 + notes, résumé, quiz 20)
   c_photo: 8.6,          // correction d'une copie en photo (5 photos max)
   c_programme: 13.8,     // programme de révision (réponse de 9 000 tokens max)
   c_cpp: 13.8,           // parcours C++ (idem ; le code tourne dans le navigateur : 0 € de serveur)
