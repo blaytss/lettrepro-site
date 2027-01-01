@@ -3576,7 +3576,7 @@ async function subscribePlan(plan, essai = false) {
     const box = btn.parentElement.nextElementSibling;
     if (!q || !id || !box) return;
     btn.disabled = true;
-    box.innerHTML = '<div class="loading visible" data-secs="25"><div class="spinner"></div><span>L\'IA prépare une explication pas à pas avec des schémas…</span></div>';
+    box.innerHTML = '<div class="loading visible" data-secs="25"><div class="spinner"></div><span>L\'IA prépare une explication pas à pas…</span></div>';
     try {
       const d = await api('POST', `/api/study/quiz/${id}/approfondir`, { q: q.q });
       box.innerHTML = renderApprofondi(d.contenu);

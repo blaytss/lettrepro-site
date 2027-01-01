@@ -18,7 +18,7 @@
 <link rel="stylesheet" href="theme.css?v=202611303"/>
 <script src="theme.js?v=202611303"></script>
 <script src="tarifs.js?v=202701011"></script>
-<script src="cout-max.js?v=202701013"></script>
+<script src="cout-max.js?v=202701015"></script>
 <style>
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
 :root{--bg:#0F0D0A;--surface:#1A1612;--card:#231E17;--border:#3A2F22;--orange:#C2501A;--orange-glow:rgba(232,105,42,0.15);--text:#F5F0E8;--muted:#9A8A78;--green:#5CDB95;--red:#FF6B6B;--gold:#FFB400}
@@ -132,7 +132,7 @@ const etiqueter = () => document.querySelectorAll('table').forEach(t => {
 
 const LIBELLES = {
   c_resume: ['Résumé', 'centimes $ (prix Sonnet)'], c_fiche: ['Fiche + titre + matière', 'centimes $ (prix Sonnet)'],
-  c_quiz: ['Quiz de 20 questions', 'centimes $ (prix Sonnet)'], c_approfondir: ['« Approfondir »', 'centimes $ (prix Sonnet)'],
+  c_quiz: ['Quiz de 20 questions', 'centimes $ (prix Sonnet)'], c_approfondir: ['« Approfondir » court', 'centimes $ (prix Sonnet)'], c_approfondir_long: ['« Approfondir » long', 'centimes $ (prix Sonnet)'],
   c_exercices: ['Exercices d’évaluation', 'centimes $ (prix Sonnet)'], c_photo: ['Correction d’une copie en photo', 'centimes $ (prix Sonnet)'],
   c_programme: ['Programme de révision', 'centimes $ (prix Sonnet)'], c_cpp: ['Parcours C++', 'centimes $ (prix Sonnet)'],
   c_code_analyse: ['Module Code : analyse d’un dépôt', 'centimes $ (prix Sonnet)'], c_code_correction: ['Module Code : correction d’un code', 'centimes $ (prix Haiku)'],
@@ -180,7 +180,7 @@ const UNITES = {
   etude_resume: { n: 'résumé', moy: 0.4, max: 1.2 },
   photos: { n: 'lecture du cours en photos ou PDF', moy: 2.5, max: 8.6 },
   quiz_refaire: { n: 'nouveau quiz', moy: 0.9, max: 3 },
-  approfondir: { n: '« Approfondir »', moy: 3, max: 6.7 },
+  approfondir: { n: '« Approfondir »', moy: 0.45, max: 1.2 },   // version courte ; la longue (moy 0.95, max 2.2) est mise plus bas si une offre l'a cochée,
   enregistrement: { n: 'notes + résumé + quiz', moy: 8, max: 20 },
   transcription: { n: 'écoute du cours (1 h, au pire 3 h)', moy: 4, max: 12 },
   programme: { n: 'création du programme', moy: 6.8, max: 13.8 },
@@ -357,6 +357,9 @@ async function charger() {
     (d.actions || []).forEach(a => { if (a.n) MESURES[a.action] = a; });
     const m = (d.actions || []).filter(a => a.n).map(a => `${esc(NOMS[a.action] || a.action)} : moyenne ${(+a.moyen).toFixed(2)} ¢, max ${(+a.max).toFixed(2)} ¢ (${a.n} fois)`);
     document.getElementById('mesures').innerHTML = m.length ? '📏 <b>Coûts réellement mesurés</b> (90 derniers jours, centimes de $) : ' + m.join(' · ') : 'Aucun coût mesuré pour l\'instant : les valeurs ci-dessus sont des estimations.';
+    if (PLANS.some(p => p.approfondir_long)) Object.assign(UNITES.approfondir, { moy: 0.95, max: 2.2 });
+    const ac = d.approfondis_communs, prixAp = MESURES.approfondir ? +MESURES.approfondir.moyen : UNITES.approfondir.moy;
+    if (ac) document.getElementById('mesures').innerHTML += `<div style="margin-top:.5rem">♻️ <b>Mémoire commune d'« Approfondir »</b> : ${ac.gardees} explication${ac.gardees > 1 ? 's' : ''} gardée${ac.gardees > 1 ? 's' : ''}, réutilisée${ac.gardees > 1 ? 's' : ''} ${ac.reutilisations} fois dans un autre quiz, soit environ ${eur(ac.reutilisations * prixAp / 100 * hyp.dollar_euro)} économisés.</div>`;
   } catch (_) {}
   afficherPlans();
   try {
@@ -367,6 +370,7 @@ async function charger() {
       const mensuel = actif ? e.abo_montant_cents / 100 / (e.abo_frequence === 'annuel' ? 12 : 1) : 0;
       return { ...e, reglages: { ...reg, etablissement: true, module_code: e.module_code }, prixEleve: actif ? mensuel / e.nb_eleves : 0 };
     }));
+    if (ETABS.some(e => e.reglages.approfondir_long)) Object.assign(UNITES.approfondir, { moy: 0.95, max: 2.2 });
   } catch (err) { document.getElementById('etabs').textContent = 'Impossible de charger les établissements : ' + err.message; return; }
   afficherEtabs(); afficherDemandes(); afficherSimulation(); etiqueter();
 }

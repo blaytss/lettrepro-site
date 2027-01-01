@@ -16,21 +16,22 @@
 window.MODELES_IA = { sonnet: { n: 'Sonnet 4.6', facteur: 1 }, haiku: { n: 'Haiku 4.5', facteur: 1 / 3 } };
 window.TACHES_IA = {   // tâche : [libellé, modèle par défaut du site]
   resume: ['Résumé', 'haiku'], fiche: ['Fiche (+ titre et matière)', 'sonnet'], quiz: ['Quiz (et quiz refaits)', 'haiku'],
-  approfondir: ['« Approfondir »', 'sonnet'], photos: ['Lecture de photos / correction de copies', 'sonnet'],
+  approfondir: ['« Approfondir »', 'haiku'], photos: ['Lecture de photos / correction de copies', 'sonnet'],
   exercices: ['Exercices d’évaluation et analyse du module Code', 'sonnet'], enregistrement: ['Cours enregistré', 'sonnet'],
   lettre: ['Lettres et CV', 'sonnet'], cahier: ['Cahier de vacances', 'sonnet'],
   programme: ['Programme de révision', 'sonnet'], cpp: ['Parcours C++', 'sonnet']
 };
 // Résumé en une ligne de ce que fait l'élève au pire cas (mêmes mots dans les deux pages admin)
 window.detailCoutMax = c => [`${c.quiz} quiz`, `${c.evals} évaluations`, c.programmes && `${c.programmes} programmes`, c.cpp && `${c.cpp} parcours C++`,
-  c.autres && `${c.autres} ${c.autre_nom}`, c.corrections && `module Code (${c.analyses} analyses, ${c.corrections} corrections)`, `${c.approfondir} « Approfondir »`].filter(Boolean).join(' · ');
+  c.autres && `${c.autres} ${c.autre_nom}`, c.corrections && `module Code (${c.analyses} analyses, ${c.corrections} corrections)`, `${c.approfondir} « Approfondir »${c.approfondir_long ? ' longs' : ''}`].filter(Boolean).join(' · ');
 window.modelesParDefaut = () => Object.fromEntries(Object.entries(window.TACHES_IA).map(([k, v]) => [k, v[1]]));
 window.COUT_MAX_DEFAUTS = {
   // Coût au pire de chaque génération AU PRIX SONNET, en centimes de $ (divisé par 3 si la tâche tourne sur Haiku)
   c_resume: 3.6,         // résumé d'un cours de 15 000 caractères
   c_fiche: 7.6,          // fiche + titre + matière
   c_quiz: 7.9,           // quiz de 20 questions
-  c_approfondir: 6.7,    // une explication « Approfondir »
+  c_approfondir: 3.6,    // une explication « Approfondir » courte (2 000 tokens écrits au plus)
+  c_approfondir_long: 6.7, // la même en version longue (4 000 tokens), si la case est cochée
   c_exercices: 6.3,      // exercices d'une évaluation
   c_lettre: 2.1,         // lettre de motivation (créée ou améliorée)
   c_cv: 2.8,             // CV
@@ -64,7 +65,7 @@ window.garderHypCout = h => {
 };
 
 // r = { credits_mois, gains_max_mois et approfondir_mois (null = illimité), quiz_mois, modeles ({tâche: 'haiku'|'sonnet'}, facultatif),
-//       etablissement (l'élève a un prof qui le note), module_code (module Code allumé) },
+//       etablissement (l'élève a un prof qui le note), module_code (module Code allumé), approfondir_long (explications longues) },
 // h = hypothèses (COUT_MAX_DEFAUTS modifiées, + h.modeles pour simuler d'autres modèles)
 window.coutMaxEleve = function (r, h) {
   h = Object.assign({}, window.COUT_MAX_DEFAUTS, h || {});
@@ -73,7 +74,7 @@ window.coutMaxEleve = function (r, h) {
   // Coût (centimes de $) de chaque action selon les modèles choisis
   h.cout_quiz = prix('resume', h.c_resume) + prix('fiche', h.c_fiche) + prix('quiz', h.c_quiz);   // mode « tout »
   h.cout_autre = prix('fiche', h.c_fiche);
-  h.cout_approfondir = prix('approfondir', h.c_approfondir);
+  h.cout_approfondir = prix('approfondir', r.approfondir_long ? h.c_approfondir_long : h.c_approfondir);
   h.cout_eval = prix('exercices', h.c_exercices) + prix('photos', h.c_photo);
   const plafond = (r.gains_max_mois === null || r.gains_max_mois === undefined || r.gains_max_mois === '') ? Infinity : +r.gains_max_mois;
   const quizMax = Math.max(0, Math.min(+r.quiz_mois || 0, h.generations_max));
@@ -143,7 +144,7 @@ window.coutMaxEleve = function (r, h) {
         coutApprofondir = e(approfondir * h.cout_approfondir), coutEval = e(evalsTotal * h.cout_eval),
         coutProgrammes = e(programmes * pProg), coutCpp = e(cpp * pCpp), coutCode = e(analyses * pCode + corrections * h.c_code_correction);
   return {
-    quiz, autres, autre_nom: autre.nom, approfondir, evals: evalsTotal, creditsGagnes: gagnes, creditsTotal: (+r.credits_mois || 0) + gagnes,
+    quiz, autres, autre_nom: autre.nom, approfondir, approfondir_long: !!r.approfondir_long, evals: evalsTotal, creditsGagnes: gagnes, creditsTotal: (+r.credits_mois || 0) + gagnes,
     programmes, cpp, analyses, corrections, coutProgrammes, coutCpp, coutCode,
     creditsRestants: credits, parSource, etapes, bloque,
     coutQuiz, coutAutres, coutApprofondir, coutEval, modeles: mod,

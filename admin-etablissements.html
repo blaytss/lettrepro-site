@@ -19,7 +19,7 @@
 <link rel="stylesheet" href="theme.css?v=202611303"/>
 <script src="theme.js?v=202611303"></script>
 <script src="tarifs.js?v=202701011"></script>
-<script src="cout-max.js?v=202701013"></script>
+<script src="cout-max.js?v=202701015"></script>
 <style>
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
 :root{--bg:#0F0D0A;--surface:#1A1612;--card:#231E17;--border:#3A2F22;--orange: #C2501A;--orange-glow:rgba(232,105,42,0.15);--text:#F5F0E8;--muted:#9A8A78;--green:#5CDB95;--red:#FF6B6B;--gold:#FFB400;--blue:#5B9BD5}
@@ -166,6 +166,7 @@ input:focus{outline:none;border-color:var(--orange)}
             <select id="mod-${k}-${id}" onchange="majCout(${id})" style="background:var(--card);border:1px solid var(--border);border-radius:8px;color:var(--text);font:inherit;padding:.3rem .4rem">${Object.entries(MODELES_IA).map(([m, x]) =>
               `<option value="${m}" ${(reg.effectif.modeles || {})[k] === m ? 'selected' : ''}>${x.n}${m === def ? ' (défaut)' : ''}</option>`).join('')}</select></label>`).join('')}
         </div>
+        <label style="display:flex;gap:.5rem;align-items:center;font-size:.85rem;margin-top:.7rem"><input type="checkbox" id="reg-long-${id}" ${reg.effectif.approfondir_long ? 'checked' : ''} onchange="majCout(${id})"/> Explications longues dans « Approfondir » (plus d'étapes, 1 ou 2 schémas, 2 à 3 fois plus cher ; bouton Enregistrer ci-dessus)</label>
         <div id="cout-${id}" style="margin-top:.5rem;font-size:.88rem"></div>
         <h4>Hiérarchie</h4>
         ${d.roles.map(r => `<div class="role-b"><b>${r.est_proviseur ? '👑 ' : ''}${esc(r.est_proviseur ? "Chef d'établissement" : r.nom)}</b> <span style="color:var(--muted);font-size:.8rem">· ${r.membres.length}</span>
@@ -184,6 +185,7 @@ input:focus{outline:none;border-color:var(--orange)}
       r[k] = v === '' ? REG[id].defaut[k] : +v;
     }
     r.approfondir_mois = REG[id].defaut.approfondir_mois;   // réglé dans l'onglet Abonnements, pas par établissement
+    r.approfondir_long = document.getElementById('reg-long-' + id).checked;
     r.etablissement = true; r.module_code = ETABS.find(x => x.id === id).module_code;
     r.modeles = {};
     for (const k of Object.keys(TACHES_IA)) r.modeles[k] = document.getElementById('mod-' + k + '-' + id).value;
@@ -204,7 +206,8 @@ input:focus{outline:none;border-color:var(--orange)}
   async function saveReglages(id) {
     const body = {};
     for (const k of ['credits_mois', 'gains_max_mois', 'quiz_mois']) body[k] = document.getElementById('reg-' + k + '-' + id).value.trim();
-    body.modeles = lireReglages(id).modeles;
+    const regl = lireReglages(id);
+    body.modeles = regl.modeles; body.approfondir_long = regl.approfondir_long;
     try {
       REG[id] = await apiJSON('PUT', '/api/admin/etablissements/' + id + '/reglages', body);
       alert('✓ Réglages de l\'abonnement enregistrés');

@@ -221,7 +221,7 @@ h1{font-weight:800;font-size:1.4rem;margin-bottom:1.2rem;line-height:1.3}
   async function approfondir(btn) {
     const box = document.getElementById('approf'), q = quiz.questions[cur];
     btn.disabled = true;
-    box.innerHTML = '<div class="center muted" style="padding:.6rem"><span class="loader" style="width:22px;height:22px;vertical-align:middle;margin-right:.5rem"></span>L\'IA prépare une explication pas à pas avec des schémas…</div>';
+    box.innerHTML = '<div class="center muted" style="padding:.6rem"><span class="loader" style="width:22px;height:22px;vertical-align:middle;margin-right:.5rem"></span>L\'IA prépare une explication pas à pas…</div>';
     try {
       const res = await fetch(window.API_BASE + `/api/public/quiz/${encodeURIComponent(token)}/approfondir`, { method: 'POST',
         headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ q: q.q }) });

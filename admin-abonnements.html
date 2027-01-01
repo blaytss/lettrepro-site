@@ -18,7 +18,7 @@
 <link rel="stylesheet" href="theme.css?v=202611303"/>
 <script src="theme.js?v=202611303"></script>
 <script src="tarifs.js?v=202701011"></script>
-<script src="cout-max.js?v=202701013"></script>
+<script src="cout-max.js?v=202701015"></script>
 <style>
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
 :root{--bg:#0F0D0A;--surface:#1A1612;--card:#231E17;--border:#3A2F22;--orange:#C2501A;--orange-glow:rgba(232,105,42,0.15);--text:#F5F0E8;--muted:#9A8A78;--green:#5CDB95;--red:#FF6B6B;--gold:#FFB400}
@@ -101,7 +101,7 @@ const modifiee = cle => !cle || trie(brouillons[cle]) !== trie(origine(cle));
 // Coût au pire d'un élève de cette offre, avec les mêmes calculs que la page « Coût max / élève »
 function coutTexte(o) {
   const a = o.acces, hyp = Object.assign({}, COUT_MAX_DEFAUTS, lireHypCout());
-  const c = coutMaxEleve({ credits_mois: a.credits, quiz_mois: a.quiz_mois, gains_max_mois: a.gains, approfondir_mois: 'approfondir' in a ? a.approfondir_mois : 0 }, { ...hyp, generations_max: Math.min(hyp.generations_max, a.generations) }).total;
+  const c = coutMaxEleve({ credits_mois: a.credits, quiz_mois: a.quiz_mois, gains_max_mois: a.gains, approfondir_mois: 'approfondir' in a ? a.approfondir_mois : 0, approfondir_long: a.approfondir_long }, { ...hyp, generations_max: Math.min(hyp.generations_max, a.generations) }).total;
   if (!o.prix_cents) return `Coût au pire : <b>${eur(c)}</b> par élève et par mois`;
   const net = o.prix_cents / 100 * 0.985 - 0.25, m = net - c;
   return `Coût au pire : <b>${eur(c)}</b> par élève et par mois · ${m >= 0 ? 'il te reste' : 'tu perds'} <span class="${m >= 0 ? 'pos' : 'neg'}">${eur(Math.abs(m))}</span> après les frais Stripe`;
@@ -109,13 +109,14 @@ function coutTexte(o) {
 
 function blocHtml(b, o) {
   const nombre = 'max' in b, v = o.acces[b.code];
+  if (b.case) return `<label class="bloc" style="cursor:pointer"><input type="checkbox" data-case="${b.code}" style="width:auto"${v ? ' checked' : ''}>${esc(b.nom)}</label>`;
   const champ = nombre ? `<input type="number" min="0" max="${b.max}" step="1" data-n="${b.code}" value="${v ?? ''}"${b.illimite ? ' placeholder="illimité" title="Laisse vide pour illimité" style="width:86px"' : ''} aria-label="${esc(b.nom)}">` : '';
   return `<span class="bloc">${esc(b.nom)}${champ}${b.oblig ? '' : `<button type="button" data-moins="${b.code}" aria-label="Enlever : ${esc(b.nom)}" title="Enlever">×</button>`}</span>`;
 }
 function carte(cle) {
   const o = brouillons[cle], avant = origine(cle), prixFixe = cle === 'free' || cle === 'etablissement';
   const groupes = [...new Set(BLOCS.map(b => b.groupe))];
-  const dedans = b => b.code in o.acces;
+  const dedans = b => b.case || b.code in o.acces;   // une case à cocher est toujours affichée
   const manque = BLOCS.filter(b => !dedans(b));
   const el = document.createElement('section');
   el.className = 'card' + (cle ? '' : ' neuf'); el.dataset.cle = cle;
@@ -138,7 +139,7 @@ function carte(cle) {
 }
 function maj(el) {
   const cle = el.dataset.cle;
-  el.querySelector('[data-cout]').innerHTML = cle === 'etablissement' ? "Crédits et quiz : valeurs par défaut, réglables pour chaque établissement dans l'onglet Établissements." : coutTexte(brouillons[cle]);
+  el.querySelector('[data-cout]').innerHTML = cle === 'etablissement' ? "Crédits, quiz et explications longues : valeurs par défaut, réglables pour chaque établissement dans l'onglet Établissements." : coutTexte(brouillons[cle]);
   el.querySelector('[data-actions]').hidden = !modifiee(cle);
   el.querySelector('[data-actions]').style.display = modifiee(cle) ? '' : 'none';
 }
@@ -161,6 +162,7 @@ document.addEventListener('input', e => {
   const el = e.target.closest('.card'); if (!el) return;
   const o = brouillons[el.dataset.cle], t = e.target;
   if (t.dataset.n) { const b = BLOCS.find(x => x.code === t.dataset.n); o.acces[b.code] = t.value === '' ? (b.illimite ? null : 0) : Math.min(b.max, Math.max(0, Math.round(+t.value || 0))); }
+  else if (t.dataset.case) { if (t.checked) o.acces[t.dataset.case] = true; else delete o.acces[t.dataset.case]; }
   else if ('prix' in t.dataset) { const n = Math.round(parseFloat(t.value.replace(',', '.')) * 100); o.prix_cents = Number.isFinite(n) ? n : null; }
   else if (t.dataset.champ) o[t.dataset.champ] = t.value;
   else return;
