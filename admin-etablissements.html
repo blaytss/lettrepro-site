@@ -19,7 +19,7 @@
 <link rel="stylesheet" href="theme.css?v=202611303"/>
 <script src="theme.js?v=202611303"></script>
 <script src="tarifs.js?v=202701011"></script>
-<script src="cout-max.js?v=202701012"></script>
+<script src="cout-max.js?v=202701013"></script>
 <style>
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
 :root{--bg:#0F0D0A;--surface:#1A1612;--card:#231E17;--border:#3A2F22;--orange: #C2501A;--orange-glow:rgba(232,105,42,0.15);--text:#F5F0E8;--muted:#9A8A78;--green:#5CDB95;--red:#FF6B6B;--gold:#FFB400;--blue:#5B9BD5}
@@ -183,6 +183,7 @@ input:focus{outline:none;border-color:var(--orange)}
       const v = document.getElementById('reg-' + k + '-' + id).value.trim();
       r[k] = v === '' ? REG[id].defaut[k] : +v;
     }
+    r.approfondir_mois = REG[id].defaut.approfondir_mois;   // réglé dans l'onglet Abonnements, pas par établissement
     r.etablissement = true; r.module_code = ETABS.find(x => x.id === id).module_code;
     r.modeles = {};
     for (const k of Object.keys(TACHES_IA)) r.modeles[k] = document.getElementById('mod-' + k + '-' + id).value;

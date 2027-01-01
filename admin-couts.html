@@ -18,7 +18,7 @@
 <link rel="stylesheet" href="theme.css?v=202611303"/>
 <script src="theme.js?v=202611303"></script>
 <script src="tarifs.js?v=202701011"></script>
-<script src="cout-max.js?v=202701012"></script>
+<script src="cout-max.js?v=202701013"></script>
 <style>
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
 :root{--bg:#0F0D0A;--surface:#1A1612;--card:#231E17;--border:#3A2F22;--orange:#C2501A;--orange-glow:rgba(232,105,42,0.15);--text:#F5F0E8;--muted:#9A8A78;--green:#5CDB95;--red:#FF6B6B;--gold:#FFB400}
@@ -69,7 +69,7 @@ td input:focus{outline:none;border-color:#E8692A}
 <div class="wrap">
   <div class="page-header">
     <h1>Coût maximum d'un élève</h1>
-    <p>Ce que te coûte un élève par mois s'il utilise <b>absolument tout</b> : tous ses quiz du mois, tous ses crédits (y compris ceux qu'il gagne), et « Approfondir » sur chaque question. C'est le pire cas, pas la moyenne.</p>
+    <p>Ce que te coûte un élève par mois s'il utilise <b>absolument tout</b> : tous ses quiz du mois, tous ses crédits (y compris ceux qu'il gagne), et « Approfondir » sur chaque question (jusqu'à sa limite du mois). C'est le pire cas, pas la moyenne.</p>
   </div>
 
   <div class="card">
@@ -98,10 +98,10 @@ td input:focus{outline:none;border-color:#E8692A}
   <div class="card">
     <h2>Par abonnement</h2>
     <table>
-      <thead><tr><th>Abonnement</th><th>Prix / mois</th><th>Crédits / mois</th><th>Gains max</th><th>Quiz / mois</th><th>Coût max</th><th>Marge au pire</th></tr></thead>
+      <thead><tr><th>Abonnement</th><th>Prix / mois</th><th>Crédits / mois</th><th>Gains max</th><th>Quiz / mois</th><th>Approfondir / mois</th><th>Coût max</th><th>Marge au pire</th></tr></thead>
       <tbody id="plans"></tbody>
     </table>
-    <div class="sub" style="margin-top:.6rem">Le cahier de vacances n'est pas compté ici : il est payé à part (voir le premier tableau). « Gains max » vide = pas de plafond. Les cases modifiables ici servent à simuler ; pour changer vraiment une offre, utilise l'onglet Abonnements, et pour un établissement, l'onglet Établissements.</div>
+    <div class="sub" style="margin-top:.6rem">Le cahier de vacances n'est pas compté ici : il est payé à part (voir le premier tableau). « Gains max » ou « Approfondir » vide = pas de plafond. Les cases modifiables ici servent à simuler ; pour changer vraiment une offre, utilise l'onglet Abonnements, et pour un établissement, l'onglet Établissements.</div>
     <div id="alerte"></div>
   </div>
 
@@ -155,7 +155,7 @@ function afficherPlans() {
   const lignes = PLANS.map((p, i) => {
     const c = coutMaxEleve(p, p.generations_max ? { ...hyp, generations_max: Math.min(hyp.generations_max, p.generations_max) } : hyp), m = p.prix - c.total;
     const inp = (f, w) => `<input type="number" min="0" step="${f === 'prix' ? 0.5 : 1}" data-i="${i}" data-f="${f}" value="${p[f]}" aria-label="${esc(p.n)} ${f}">`;
-    return `<tr><td><b>${esc(p.n)}</b>${ligneCout(c)}</td><td>${inp('prix')}</td><td>${inp('credits_mois')}</td><td>${inp('gains_max_mois')}</td><td>${inp('quiz_mois')}</td>
+    return `<tr><td><b>${esc(p.n)}</b>${ligneCout(c)}</td><td>${inp('prix')}</td><td>${inp('credits_mois')}</td><td>${inp('gains_max_mois')}</td><td>${inp('quiz_mois')}</td><td>${inp('approfondir_mois')}</td>
       <td><b>${eur(c.total)}</b><span class="why">dont Approfondir ${eur(c.coutApprofondir)}</span></td><td class="${m >= 0 ? 'pos' : 'neg'}">${eur(m)}</td></tr>`;
   });
   document.getElementById('plans').innerHTML = lignes.join('');
@@ -167,7 +167,7 @@ function afficherPlans() {
   if (!PLANS.length) return;
   const pro = coutMaxEleve(offrePro(), hyp);
   document.getElementById('alerte').innerHTML = pro.coutApprofondir > pro.total / 2
-    ? `<div class="alert">⚠️ <b>« Approfondir » est le plus gros coût au pire cas</b> : il est gratuit et appelle l'IA jusqu'à ${hyp.questions_quiz} fois par quiz. Pour le limiter : un nombre d'« Approfondir » par mois, ou le faire payer 1 crédit.</div>` : '';
+    ? `<div class="alert">⚠️ <b>« Approfondir » est le plus gros coût au pire cas</b> : il est gratuit et appelle l'IA jusqu'à ${hyp.questions_quiz} fois par quiz. Pour le limiter : mets un maximum par mois dans l'onglet Abonnements.</div>` : '';
   afficherEtabs(); afficherDemandes(); afficherSimulation(); etiqueter();
 }
 
@@ -349,7 +349,7 @@ async function charger() {
   try {
     const d = await api('/api/admin/couts-ia');
     enVigueur = d.tarifs; Object.assign(TARIFS, enVigueur);
-    PLANS = Object.entries(d.plans).map(([k, p]) => ({ ...p, k, n: p.nom, prix: p.prix_cents / 100, gains_max_mois: p.gains_max_mois ?? '' })).sort((a, b) => a.prix - b.prix);
+    PLANS = Object.entries(d.plans).map(([k, p]) => ({ ...p, k, n: p.nom, prix: p.prix_cents / 100, gains_max_mois: p.gains_max_mois ?? '', approfondir_mois: p.approfondir_mois ?? '' })).sort((a, b) => a.prix - b.prix);
     const etab = PLANS.find(p => p.k === 'etablissement');
     Object.assign(etab, { n: 'Établissement (par défaut)', prix: 1.80, gains_max_mois: d.gains_max_etab ?? '', etablissement: true });
     PLANS.push(PLANS.splice(PLANS.indexOf(etab), 1)[0]);

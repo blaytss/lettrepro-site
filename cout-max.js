@@ -11,7 +11,7 @@
      analyses du module Code (établissement où il est allumé), et la plus chère des autres demandes (fiche, lettre, CV, cours enregistré) ;
    - dans un établissement, chaque programme lui rend 10 crédits (note du prof ≥ 15/20, hors plafond de gains) ;
    - module Code : il fait aussi corriger son code autant que permis chaque jour (gratuit) ;
-   - « Approfondir » (gratuit) est cliqué sur toutes les questions de chaque quiz. */
+   - « Approfondir » (gratuit) est cliqué sur toutes les questions de chaque quiz, jusqu'à la limite du mois de l'offre. */
 // Modèles IA : Haiku coûte 3 fois moins que Sonnet (1 $ / 5 $ contre 3 $ / 15 $ le million de tokens)
 window.MODELES_IA = { sonnet: { n: 'Sonnet 4.6', facteur: 1 }, haiku: { n: 'Haiku 4.5', facteur: 1 / 3 } };
 window.TACHES_IA = {   // tâche : [libellé, modèle par défaut du site]
@@ -63,7 +63,7 @@ window.garderHypCout = h => {
   localStorage.setItem('lp_cout_max_modifs', JSON.stringify(d));
 };
 
-// r = { credits_mois, gains_max_mois (null = illimité), quiz_mois, modeles ({tâche: 'haiku'|'sonnet'}, facultatif),
+// r = { credits_mois, gains_max_mois et approfondir_mois (null = illimité), quiz_mois, modeles ({tâche: 'haiku'|'sonnet'}, facultatif),
 //       etablissement (l'élève a un prof qui le note), module_code (module Code allumé) },
 // h = hypothèses (COUT_MAX_DEFAUTS modifiées, + h.modeles pour simuler d'autres modèles)
 window.coutMaxEleve = function (r, h) {
@@ -137,7 +137,7 @@ window.coutMaxEleve = function (r, h) {
   if (r.module_code) etapes.push({ t: 'code', n: analyses, corrections, reste: credits });
   let bloque = 'credits';
   if (quiz >= quizMax) bloque = quizMax === +r.quiz_mois ? 'quiz_mois' : 'generations';
-  const approfondir = quiz * h.questions_quiz;
+  const approfondir = Math.min(quiz * h.questions_quiz, r.approfondir_mois === null || r.approfondir_mois === undefined || r.approfondir_mois === '' ? Infinity : +r.approfondir_mois);
   const e = c => c / 100 * h.dollar_euro;
   const coutQuiz = e(quiz * h.cout_quiz), coutAutres = e(autres * autre.cents),
         coutApprofondir = e(approfondir * h.cout_approfondir), coutEval = e(evalsTotal * h.cout_eval),
