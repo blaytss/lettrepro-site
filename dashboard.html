@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <script src="config.js"></script>
-<script src="tarifs.js?v=202701011"></script>
+<script src="tarifs.js?v=202701016"></script>
 <script src="offres.js?v=202701013"></script>
 <script src="ui-dialog.js?v=202611303"></script>
 <script>
@@ -1338,7 +1338,7 @@
             <div class="chat-messages" id="chat-messages"></div>
             <div class="chat-input-row">
               <input type="text" id="chat-input" placeholder="Écris ton message à la classe..." onkeydown="if(event.key==='Enter')sendChatMessage()" />
-              <button class="chat-send-btn" onclick="sendChatMessage()">Envoyer</button>
+              <button class="chat-send-btn" onclick="sendChatMessage()">Envoyer<span data-tarif-plus="message"></span></button>
             </div>
           </div>
         </div>
@@ -3547,7 +3547,7 @@ async function subscribePlan(plan, essai = false) {
         `<div class="quiz-verdict ${isGood ? 'good' : 'bad'}">${isGood ? '✓ Bonne réponse !' : '✗ Pas tout à fait'}</div>` +
         (explication ? `<div class="quiz-exp-text">${escapeHtml(explication)}</div>` : '') +
         ficheLinkHtml +
-        ((activeQuiz.quizId || activeQuiz.queteQuizId) ? `<div><button class="result-btn approf-btn" onclick="approfondir(this)">🔍 Approfondir : explication pas à pas</button></div><div class="approf"></div>` : '');
+        ((activeQuiz.quizId || activeQuiz.queteQuizId) ? `<div><button class="result-btn approf-btn" onclick="approfondir(this)">🔍 Approfondir : explication pas à pas${prixEnPlus('approfondir', ' la 1re fois')}</button></div><div class="approf"></div>` : '');
       exp.classList.remove('good', 'bad');
       exp.classList.add(isGood ? 'good' : 'bad');
       exp.style.display = 'block';
@@ -3571,6 +3571,10 @@ async function subscribePlan(plan, essai = false) {
       return '<div class="schema"><img alt="Schéma" src="data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg) + '"></div>';
     });
   }
+  // Solde renvoyé par le serveur après un service qui peut coûter des crédits
+  function majCredits(d) {
+    if (typeof d.creditsLeft === 'number' && d.creditsLeft !== currentUser.credits) { currentUser.credits = d.creditsLeft; refreshUI(); }
+  }
   async function approfondir(btn) {
     const q = activeQuiz.questions[activeQuiz.current], id = activeQuiz.quizId || activeQuiz.queteQuizId;
     const box = btn.parentElement.nextElementSibling;
@@ -3579,6 +3583,7 @@ async function subscribePlan(plan, essai = false) {
     box.innerHTML = '<div class="loading visible" data-secs="25"><div class="spinner"></div><span>L\'IA prépare une explication pas à pas…</span></div>';
     try {
       const d = await api('POST', `/api/study/quiz/${id}/approfondir`, { q: q.q });
+      majCredits(d);
       box.innerHTML = renderApprofondi(d.contenu);
       btn.parentElement.remove();
     } catch (e) {
@@ -4461,7 +4466,7 @@ async function subscribePlan(plan, essai = false) {
 
     // Barème dynamique (affichage) : plus le score est haut, moins ça coûte / plus ça rapporte
     const delta = evalCreditDelta(pct);
-    const deltaTxt = delta < 0 ? `ça coûte <strong style="color:#EF4444">${-delta} crédits</strong>` : 'c\'est gratuit';
+    const deltaTxt = delta < 0 ? `ça coûte <strong style="color:#EF4444">${enCredits(-delta)}</strong>` : 'c\'est gratuit';
 
     const el = document.getElementById('eval-content');
     el.innerHTML = `
@@ -4506,7 +4511,8 @@ async function subscribePlan(plan, essai = false) {
   }
 
   // Barème dynamique des crédits pour les exercices (selon le % au QCM)
-  function evalCreditDelta(pct) {
+  function evalCreditDelta(pct) { return -Math.max(-evalBareme(pct), TARIFS.eval_exercices); }   // jamais moins que le prix choisi par l'admin
+  function evalBareme(pct) {
     if (pct <= 9)  return -9;
     if (pct <= 19) return -7;
     if (pct <= 29) return -5;
@@ -4524,7 +4530,7 @@ async function subscribePlan(plan, essai = false) {
       const res = await api('POST', '/api/study/eval/exercises', {
         matiere: lastEvalInfo.matiere, chapters: lastEvalInfo.chapters
       });
-      if (typeof res.creditsLeft === 'number') { currentUser.credits = res.creditsLeft; refreshUI(); }
+      majCredits(res);
       renderEvalExercises(res.exercices || [], res.delta || 0);
     } catch(e) {
       showToast('Erreur : ' + e.message, 'error');
@@ -4534,7 +4540,7 @@ async function subscribePlan(plan, essai = false) {
 
   function renderEvalExercises(exos, delta) {
     const el = document.getElementById('eval-content');
-    const deltaTxt = delta < 0 ? ` (${delta} crédits)` : '';
+    const deltaTxt = delta < 0 ? ` (−${enCredits(-delta)})` : '';
     el.innerHTML = `
       <div class="quiz-final" style="display:block">
         <div class="quiz-medal">✏️</div>
@@ -4553,7 +4559,7 @@ async function subscribePlan(plan, essai = false) {
           <button type="button" class="photo-add-btn" onclick="document.getElementById('eval-copy-input').click()">📸 Ajouter ma copie</button>
         </div>
         <div id="eval-copy-preview" class="photo-preview"></div>
-        <button class="gen-btn" style="margin-top:0.85rem" onclick="correctEvalCopy()">✅ Corriger ma copie</button>
+        <button class="gen-btn" style="margin-top:0.85rem" onclick="correctEvalCopy()">✅ Corriger ma copie${prixEnPlus('eval_correction')}</button>
       </div>
       <div style="margin-top:1.25rem"><button class="quiz-restart" onclick="loadEval()">← Retour aux évaluations</button></div>`;
     renderEvalCopyPreview();
@@ -4596,6 +4602,7 @@ async function subscribePlan(plan, essai = false) {
         images: evalCopyImages.map(im => ({ media_type: im.media_type, data: im.data }))
       });
       evalCopyImages = [];
+      majCredits(res);
       renderEvalCorrection(res.correction || 'Correction indisponible.');
     } catch(e) {
       showToast('Erreur : ' + e.message, 'error');
@@ -4931,7 +4938,7 @@ async function subscribePlan(plan, essai = false) {
     if (!content || !chatCurrentClass) return;
     input.value = '';
     try {
-      await api('POST', '/api/classes/' + chatCurrentClass + '/messages', { content });
+      majCredits(await api('POST', '/api/classes/' + chatCurrentClass + '/messages', { content }));
       await refreshMessages();
       document.getElementById('chat-messages').scrollTop = document.getElementById('chat-messages').scrollHeight;
     } catch(e) {

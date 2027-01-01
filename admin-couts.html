@@ -17,8 +17,8 @@
 <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap" rel="stylesheet"/>
 <link rel="stylesheet" href="theme.css?v=202611303"/>
 <script src="theme.js?v=202611303"></script>
-<script src="tarifs.js?v=202701011"></script>
-<script src="cout-max.js?v=202701015"></script>
+<script src="tarifs.js?v=202701016"></script>
+<script src="cout-max.js?v=202701016"></script>
 <style>
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
 :root{--bg:#0F0D0A;--surface:#1A1612;--card:#231E17;--border:#3A2F22;--orange:#C2501A;--orange-glow:rgba(232,105,42,0.15);--text:#F5F0E8;--muted:#9A8A78;--green:#5CDB95;--red:#FF6B6B;--gold:#FFB400}
@@ -167,7 +167,7 @@ function afficherPlans() {
   if (!PLANS.length) return;
   const pro = coutMaxEleve(offrePro(), hyp);
   document.getElementById('alerte').innerHTML = pro.coutApprofondir > pro.total / 2
-    ? `<div class="alert">⚠️ <b>« Approfondir » est le plus gros coût au pire cas</b> : il est gratuit et appelle l'IA jusqu'à ${hyp.questions_quiz} fois par quiz. Pour le limiter : mets un maximum par mois dans l'onglet Abonnements.</div>` : '';
+    ? `<div class="alert">⚠️ <b>« Approfondir » est le plus gros coût au pire cas</b> : il ${TARIFS.approfondir ? 'coûte ' + enCredits(TARIFS.approfondir) : 'est gratuit'} et appelle l'IA jusqu'à ${hyp.questions_quiz} fois par quiz. Pour le limiter : donne-lui un prix dans le premier tableau, ou mets un maximum par mois dans l'onglet Abonnements.</div>` : '';
   afficherEtabs(); afficherDemandes(); afficherSimulation(); etiqueter();
 }
 
@@ -202,12 +202,17 @@ const UNITES = {
 // Ce que tu vends, avec TOUT ce qu'il contient : parts = [appel à l'IA, combien de fois]. « credit » = crédits offerts à l'élève.
 // t = prix en crédits modifiable (tarifs.js) ; euros = vendu en argent.
 const CAHIER = (jours, lots) => [['cahier', lots], ['cahier_correction', jours * 3], ['cahier_indice', jours * 4 * 3], ['credit', 20]];   // 4 exercices par jour, dont 3 à rédiger
+// Services gratuits au départ, à qui tu peux donner un prix (mêmes noms que les appels à l'IA ci-dessus)
+const LIBRES = { approfondir: '« Approfondir »', eval_exercices: 'Exercices après évaluation', eval_correction: 'Correction de la copie', code_analyse: 'Analyse d’un dépôt', code_correction: 'Correction d’un code', message: 'Message' };
+// Crédits demandés en plus par les services à prix libre contenus dans un produit
+const creditsLibres = d => d.parts.reduce((s, [u, n]) => s + (LIBRES[u] ? n * TARIFS[u] : 0), 0);
 const DEMANDES = [
   { n: 'Quiz + fiche + résumé', t: 'all', parts: [['etude', 1], ['photos', 1], ['approfondir', 20]] },
   { n: 'Quiz seul', t: 'quiz', parts: [['etude_quiz', 1], ['photos', 1], ['approfondir', 20]] },
   { n: 'Fiche seule', t: 'fiche', parts: [['etude_fiche', 1], ['photos', 1]] },
   { n: 'Résumé seul', t: 'resume', parts: [['etude_resume', 1], ['photos', 1]] },
   { n: 'Refaire un quiz', t: 'quiz_refaire', parts: [['quiz_refaire', 1], ['approfondir', 20]] },
+  { n: 'Une explication « Approfondir »', parts: [['approfondir', 1]], why: 'payée une seule fois par question ; déjà comptée dans les quiz ci-dessus' },
   { n: 'Cours enregistré', t: 'enregistrement', parts: [['transcription', 1], ['enregistrement', 1], ['approfondir', 10]] },
   { n: 'Programme de révision (carte)', t: 'programme', parts: [['programme', 1], ['credit', 10]], why: 'crédits rendus si le prof met au moins 15/20' },
   { n: 'Parcours C++', t: 'cpp', parts: [['cpp', 1]], why: 'le code tourne dans le navigateur de l’élève : 0 € de serveur' },
@@ -217,9 +222,9 @@ const DEMANDES = [
   { n: 'Cahier de vacances, 2 semaines', euros: 2, parts: CAHIER(14, 6), why: '14 jours, 56 exercices' },
   { n: 'Cahier de vacances, 2 mois', euros: 2, parts: CAHIER(24, 12), why: '24 jours, 96 exercices, 6 matières' },
   { n: 'Option cahiers (2 € par mois)', euros: 2, parts: CAHIER(24, 12).map(([u, n]) => [u, n * 2]), why: '2 cahiers de 2 mois, pour un élève qui ne paie qu’un seul mois' },
-  { n: 'Évaluation complète', parts: [['eval_correction', 1], ['eval_exercices', 1]], why: 'les exercices coûtent jusqu’à 9 crédits si la note est basse, gratuit sinon' },
+  { n: 'Évaluation complète', parts: [['eval_correction', 1], ['eval_exercices', 1]], why: 'exercices : ton prix est un minimum, une note sous 50 % coûte déjà de 1 à 9 crédits' },
   { n: 'Module Code, par élève et par mois', parts: [['code_analyse', 90], ['code_correction', 1200]], why: 'limites : 3 analyses et 40 corrections par jour' },
-  { n: 'Message élève ↔ prof', parts: [['message', 1]] },
+  { n: 'Message élève ↔ prof', parts: [['message', 1]], why: 'seul l’élève paie, jamais le prof' },
   { n: 'Mise en place d’un établissement', parts: [['emploi_du_temps', 1], ['creation_comptes', 1]], why: 'une seule fois, par classe importée' },
 ];
 let MESURES = {};
@@ -241,7 +246,7 @@ function afficherSimulation() {
     : e.t === 'quete' ? `⭐ Quête${e.fin ? 's restantes' : ' du jour'} : +${e.gain} → <b>${e.reste}</b> crédits`
     : e.t === 'programme' ? `🗺️ ${e.n} programme(s) de révision : −${e.cout} crédits${e.gain ? `, note du prof ≥ 15 : +${e.gain}` : ''} → <b>${e.reste}</b> crédits`
     : e.t === 'cpp' ? `💻 ${e.n} parcours C++ : −${e.cout} crédits → <b>${e.reste}</b> crédits`
-    : e.t === 'code' ? `🐙 Module Code : ${e.n} analyses et ${e.corrections} corrections (gratuit) → <b>${e.reste}</b> crédits`
+    : e.t === 'code' ? `🐙 Module Code : ${e.n} analyses et ${e.corrections} corrections (${e.cout ? '−' + e.cout + ' crédits' : 'gratuit'}) → <b>${e.reste}</b> crédits`
     : `📄 ${e.n} ${e.nom} : −${e.cout} crédits → <b>${e.reste}</b> crédits`;
   document.getElementById('sim').innerHTML = `
     <div class="sub" style="margin:.5rem 0 .7rem;line-height:1.6">
@@ -264,7 +269,8 @@ function afficherSimulation() {
 }
 // Coût d'un appel (centimes de $). Un crédit offert est compté comme dépensé dans la demande qui te coûte le plus cher par crédit.
 function coutUnite(u, cle) {
-  if (u === 'credit') return Math.max(0, ...DEMANDES.filter(d => TARIFS[d.t] > 0).map(d => coutUnite(d.parts[0][0], cle) / TARIFS[d.t]));
+  if (u === 'credit') return Math.max(0, ...DEMANDES.filter(d => TARIFS[d.t] > 0).map(d => coutUnite(d.parts[0][0], cle) / TARIFS[d.t]),
+    ...Object.keys(LIBRES).filter(k => TARIFS[k] > 0).map(k => coutUnite(k, cle) / TARIFS[k]));
   const m = MESURES[u];
   return cle === 'moy' ? (m ? +m.moyen : UNITES[u].moy) : Math.max(UNITES[u].max, m ? +m.max : 0);
 }
@@ -274,11 +280,14 @@ function afficherDemandes() {
   const pro = offrePro(), prixCredit = pro.prix && pro.credits_mois ? pro.prix / pro.credits_mois : 0;
   const ce = cents => cents / 100 * hyp.dollar_euro;
   document.getElementById('demandes').innerHTML = DEMANDES.map(d => {
-    const cr = d.t ? TARIFS[d.t] : 0, recette = d.euros ? netStripe(d.euros) : cr * prixCredit;
+    const libres = creditsLibres(d), cr = (d.t ? TARIFS[d.t] : 0) + libres, recette = d.euros ? netStripe(d.euros) : Math.min(cr, pro.credits_mois || 0) * prixCredit;   // un élève ne dépense pas plus que les crédits de son mois
+    const casePrix = (k, nom) => `<span style="white-space:nowrap"><input type="number" min="0" max="100" step="1" data-t="${k}" value="${TARIFS[k]}" aria-label="Prix en crédits : ${esc(nom)}"> ${TARIFS[k] ? 'crédit' + (TARIFS[k] > 1 ? 's' : '') : 'gratuit'}</span>`;
+    const aPrix = d.t ? [] : d.parts.map(([u]) => u).filter(u => LIBRES[u]);
     const detail = d.parts.map(([u, n]) => `<span class="why">• ${n > 1 ? n.toLocaleString('fr-FR') + ' × ' : ''}${esc(u === 'credit' ? 'crédits offerts' : UNITES[u].n)} : ${eur(ce(n * coutUnite(u, 'moy')))} <span style="white-space:nowrap">(au pire ${eur(ce(n * coutUnite(u, 'max')))})${MESURES[u] ? ' 📏' : ''}</span></span>`).join('');
     const marge = cle => { const m = recette - ce(coutProduit(d, cle)); return `<td class="${m >= 0 ? 'pos' : 'neg'}">${eur(m)}</td>`; };
     return `<tr><td><b>${esc(d.n)}</b>${d.why ? `<span class="why">${esc(d.why)}</span>` : ''}${detail}</td>
-      <td>${d.t ? `<span style="white-space:nowrap"><input type="number" min="0" max="100" step="1" data-t="${d.t}" value="${cr}" aria-label="Prix en crédits : ${esc(d.n)}"> crédit${cr > 1 ? 's' : ''}</span>` : d.euros ? `<b>${eur(d.euros)}</b>` : '<span class="sub">gratuit</span>'}${recette ? `<span class="why">te rapporte ${eur(recette)}</span>` : ''}</td>
+      <td>${d.t ? casePrix(d.t, d.n) + (libres ? `<span class="why">+ ${libres} avec les « Approfondir »</span>` : '') : d.euros ? `<b>${eur(d.euros)}</b>`
+        : aPrix.length ? aPrix.map(u => (aPrix.length > 1 ? `<span class="why">${esc(LIBRES[u])}</span>` : '') + casePrix(u, LIBRES[u])).join('') : '<span class="sub">gratuit</span>'}${recette ? `<span class="why">te rapporte ${eur(recette)}</span>` : ''}</td>
       <td><b>${eur(ce(coutProduit(d, 'moy')))}</b></td><td>${eur(ce(coutProduit(d, 'max')))}</td>${marge('moy')}${marge('max')}</tr>`;
   }).join('');
   document.querySelectorAll('#demandes input').forEach(el => {
@@ -298,7 +307,7 @@ function afficherBarre() {
   if (b.dataset.cle === cle) return;   // pas redessinée sous le doigt : un clic sur « Appliquer » termine aussi la saisie
   b.dataset.cle = cle; b.hidden = !c.length;
   if (!c.length) return;
-  const nom = k => DEMANDES.find(d => d.t === k).n;
+  const nom = k => LIBRES[k] || DEMANDES.find(d => d.t === k).n;
   b.innerHTML = `<b>Pas encore appliqué :</b> ${c.map(k => `${esc(nom(k))} ${enVigueur[k]} → <b>${enCredits(TARIFS[k])}</b>`).join(' · ')}
     <div style="margin-top:.6rem;display:flex;gap:.5rem;flex-wrap:wrap"><button class="btn" id="t-ok" type="button" style="background:var(--orange);color:#fff;border-color:var(--orange)">Appliquer sur l'application</button><button class="btn" id="t-non" type="button">Annuler</button></div>`;
   document.getElementById('t-non').onclick = () => { Object.assign(TARIFS, enVigueur); afficherPlans(); };

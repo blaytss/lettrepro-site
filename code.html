@@ -2,6 +2,7 @@
 <html lang="fr">
 <head>
 <script src="config.js"></script>
+<script src="tarifs.js?v=202701016"></script>
 <script src="acces-etab.js"></script>
 <script src="ui-dialog.js?v=202611303"></script>
 <meta charset="UTF-8"/>
@@ -122,7 +123,7 @@ pre{background:var(--bg);border:1px solid var(--border);border-radius:8px;paddin
       const deja = new Set(ETAT.analyses.map(a => a.repo));
       box.innerHTML = depots.length ? depots.map(d => `<div class="depot"><div><b>${esc(d.nom)}</b> ${d.langage ? `<span class="chip">${esc(d.langage)}</span>` : ''}
           ${d.partage ? `<span class="chip">partagé avec toi</span>` : ""}<div class="d">${esc(d.description)}</div></div>
-          <button class="btn small${deja.has(d.nom) ? ' ghost' : ''}" data-repo="${esc(d.nom)}" onclick="analyser(this)">${deja.has(d.nom) ? 'Réanalyser' : 'Analyser'}</button></div>`).join('')
+          <button class="btn small${deja.has(d.nom) ? ' ghost' : ''}" data-repo="${esc(d.nom)}" onclick="analyser(this)">${deja.has(d.nom) ? 'Réanalyser' : 'Analyser'}${prixEnPlus('code_analyse')}</button></div>`).join('')
         : '<span style="color:var(--muted)">Aucun dépôt public trouvé sur ce compte.</span>';
     } catch (e) { box.innerHTML = `<span style="color:var(--red)">${esc(e.message)}</span>`; }
   }
@@ -199,7 +200,7 @@ pre{background:var(--bg);border:1px solid var(--border);border-radius:8px;paddin
     const etat = e.resultat === true ? ' <span class="chip maitrise">réussi</span>' : e.resultat === false ? ' <span class="chip a_revoir">raté</span>' : '';
     if (TYPES[e.type]) return `<div class="exo" id="${id}"><div class="q"><span class="chip">${TYPES[e.type]}</span> ${esc(e.consigne)}<span class="st">${etat}</span></div>
       <textarea class="editeur" id="${id}-code" spellcheck="false" onkeydown="tabulation(event)">${esc(e.mon_code || e.code)}</textarea>
-      <div class="row" style="margin-top:.4rem"><button class="btn small" onclick="corriger(this,${aid},${i},${j})">Faire corriger</button>
+      <div class="row" style="margin-top:.4rem"><button class="btn small" onclick="corriger(this,${aid},${i},${j})">Faire corriger${prixEnPlus('code_correction')}</button>
         <button class="btn ghost small" onclick="poserCode('${id}-code', ${esc(JSON.stringify(e.code))})">Recommencer</button></div>
       <div class="v"></div><div class="sol">${vueSolution(e.solution)}</div></div>`;
     const champ = e.type === 'qcm'
@@ -228,7 +229,7 @@ pre{background:var(--bg);border:1px solid var(--border);border-radius:8px;paddin
   async function analyser(btn) {
     erreur(''); btn.disabled = true; btn.innerHTML = '<span class="loader"></span> Analyse… (≈ 30 s)';
     try { await api('POST', '/api/code/analyser', { repo: btn.dataset.repo }); await charger(); }
-    catch (e) { erreur(e.message); btn.disabled = false; btn.textContent = 'Analyser'; }
+    catch (e) { erreur(e.message); btn.disabled = false; btn.innerHTML = 'Analyser' + prixEnPlus('code_analyse'); }
   }
   async function supprimer(aid) {
     if (!confirm('Supprimer cette analyse et tes résultats ?')) return;
@@ -273,7 +274,7 @@ pre{background:var(--bg);border:1px solid var(--border);border-radius:8px;paddin
       if (d.solution) box.querySelector('.sol').innerHTML = vueSolution(d.solution);
       majMaitrise(aid);
     } catch (err) { erreur(err.message); }
-    btn.disabled = false; btn.textContent = 'Faire corriger';
+    btn.disabled = false; btn.innerHTML = 'Faire corriger' + prixEnPlus('code_correction');
   }
 
   // Met à jour les pastilles sans refermer les notions ouvertes

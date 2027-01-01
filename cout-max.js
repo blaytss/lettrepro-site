@@ -10,8 +10,9 @@
    - les crédits et générations qui restent vont à ce qui te coûte le plus cher : programmes de révision, parcours C++,
      analyses du module Code (établissement où il est allumé), et la plus chère des autres demandes (fiche, lettre, CV, cours enregistré) ;
    - dans un établissement, chaque programme lui rend 10 crédits (note du prof ≥ 15/20, hors plafond de gains) ;
-   - module Code : il fait aussi corriger son code autant que permis chaque jour (gratuit) ;
-   - « Approfondir » (gratuit) est cliqué sur toutes les questions de chaque quiz, jusqu'à la limite du mois de l'offre. */
+   - module Code : il fait aussi corriger son code autant que permis chaque jour ;
+   - « Approfondir » est cliqué sur toutes les questions de chaque quiz, jusqu'à la limite du mois de l'offre ;
+   - si l'admin a donné un prix à « Approfondir », aux évaluations ou au module Code, il n'en fait que ce que ses crédits permettent. */
 // Modèles IA : Haiku coûte 3 fois moins que Sonnet (1 $ / 5 $ contre 3 $ / 15 $ le million de tokens)
 window.MODELES_IA = { sonnet: { n: 'Sonnet 4.6', facteur: 1 }, haiku: { n: 'Haiku 4.5', facteur: 1 / 3 } };
 window.TACHES_IA = {   // tâche : [libellé, modèle par défaut du site]
@@ -112,39 +113,60 @@ window.coutMaxEleve = function (r, h) {
   // Les autres demandes payantes : on prend celle qui te coûte le plus avec ce qui reste
   const AUTRES = [{ nom: 'fiches', cr: T.fiche, cents: h.cout_autre }, { nom: 'lettres', cr: Math.min(T.lettre, T.lettre_amelioree), cents: prix('lettre', h.c_lettre) },
     { nom: 'CV', cr: T.cv, cents: prix('lettre', h.c_cv) }, { nom: 'cours enregistrés', cr: T.enregistrement, cents: prix('enregistrement', h.c_enregistrement) }];
-  let mix = { programmes: 0, cpp: 0, analyses: 0, autres: 0, autre: AUTRES[0], cents: -1 };
-  for (let p = 0, c = credits; p <= gens; p++, c += rend - cPr) {   // c = crédits après p programmes
-    for (let q = 0; p + q <= gens && c - q * cCpp >= 0; q++) {
-      const g = gens - p - q, dispo = c - q * cCpp;
-      for (const x of AUTRES) {
-        const nbMax = n => x.cr ? Math.min(n, Math.floor(dispo / x.cr)) : n;
-        // générations restantes : la plus chère des deux d'abord
-        let a, f;
-        if (pCode >= x.cents) { a = Math.min(g, codeMax); f = nbMax(g - a); }
-        else { f = nbMax(g); a = Math.min(g - f, codeMax); }
-        const cents = p * pProg + q * pCpp + a * pCode + f * x.cents;
-        if (cents > mix.cents) mix = { programmes: p, cpp: q, analyses: a, autres: f, autre: x, cents };
+  const chercherMix = depart => {
+    let mix = { programmes: 0, cpp: 0, analyses: 0, autres: 0, autre: AUTRES[0], cents: -1, reste: depart };
+    for (let p = 0, c = depart; p <= gens; p++, c += rend - cPr) {   // c = crédits après p programmes
+      for (let q = 0; p + q <= gens && c - q * cCpp >= 0; q++) {
+        const g = gens - p - q, dispo = c - q * cCpp;
+        for (const x of AUTRES) {
+          const nbMax = (n, cr, sous) => cr ? Math.min(n, Math.floor(sous / cr)) : n;
+          for (const codeDabord of [true, false]) {   // générations et crédits restants : analyses de code d'abord, ou l'autre demande d'abord
+            let a, f;
+            if (codeDabord) { a = nbMax(Math.min(g, codeMax), T.code_analyse, dispo); f = nbMax(g - a, x.cr, dispo - a * T.code_analyse); }
+            else { f = nbMax(g, x.cr, dispo); a = nbMax(Math.min(g - f, codeMax), T.code_analyse, dispo - f * x.cr); }
+            const cents = p * pProg + q * pCpp + a * pCode + f * x.cents;
+            if (cents > mix.cents) mix = { programmes: p, cpp: q, analyses: a, autres: f, autre: x, cents, reste: dispo - f * x.cr - a * T.code_analyse };
+          }
+        }
       }
+      if (c < cPr) break;   // plus assez pour payer le programme suivant
     }
-    if (c < cPr) break;   // plus assez pour payer le programme suivant
-  }
-  const { programmes, cpp, analyses, autres, autre } = mix, corrections = r.module_code ? h.code_corrections_mois : 0;
+    return mix;
+  };
+  // Demandes hors limite de générations, gratuites au départ : le plus cher pour toi par crédit d'abord
+  const LIBRES = [
+    { k: 'evals', nom: 'évaluations (exercices + correction)', cr: T.eval_exercices + T.eval_correction, cents: h.cout_eval, max: evalsTotal },
+    { k: 'approfondir', nom: '« Approfondir »', cr: T.approfondir, cents: h.cout_approfondir, max: Math.min(quiz * h.questions_quiz, r.approfondir_mois === null || r.approfondir_mois === undefined || r.approfondir_mois === '' ? Infinity : +r.approfondir_mois) },
+    { k: 'corrections', nom: 'corrections de code', cr: T.code_correction, cents: h.c_code_correction, max: r.module_code ? h.code_corrections_mois : 0 }
+  ].sort((a, b) => b.cents / (b.cr || 1e-9) - a.cents / (a.cr || 1e-9));
+  const acheterLibres = depart => {
+    const o = { cents: 0, reste: depart };
+    for (const x of LIBRES) { o[x.k] = x.cr ? Math.min(x.max, Math.floor(o.reste / x.cr)) : x.max; o.reste -= o[x.k] * x.cr; o.cents += o[x.k] * x.cents; }
+    return o;
+  };
+  // shortcut: deux ordres essayés (le mélange d'abord, ou ces demandes d'abord), pas toutes les répartitions ; à affiner si le coût au pire doit être exact au centime
+  let mix = chercherMix(credits), libres = acheterLibres(mix.reste);
+  const libres2 = acheterLibres(credits), mix2 = chercherMix(libres2.reste);
+  if (mix2.cents + libres2.cents > mix.cents + libres.cents) { mix = mix2; libres = libres2; }
+  const { programmes, cpp, analyses, autres, autre } = mix, { approfondir, corrections } = libres;
   const bonus = programmes * rend;
   gagnes += bonus; parSource.programme = bonus;
   credits += bonus;
   if (programmes) { credits -= programmes * cPr; etapes.push({ t: 'programme', n: programmes, cout: programmes * cPr, gain: bonus, reste: credits }); }
   if (cpp) { credits -= cpp * cCpp; etapes.push({ t: 'cpp', n: cpp, cout: cpp * cCpp, reste: credits }); }
   if (autres) { credits -= autres * autre.cr; etapes.push({ t: 'autres', n: autres, nom: autre.nom, cout: autres * autre.cr, reste: credits }); }
-  if (r.module_code) etapes.push({ t: 'code', n: analyses, corrections, reste: credits });
+  const prixCode = analyses * T.code_analyse + corrections * T.code_correction;
+  credits -= prixCode;
+  if (r.module_code) etapes.push({ t: 'code', n: analyses, corrections, cout: prixCode, reste: credits });
+  for (const x of LIBRES) if (x.k !== 'corrections' && x.cr && libres[x.k]) { credits -= libres[x.k] * x.cr; etapes.push({ t: 'autres', n: libres[x.k], nom: x.nom, cout: libres[x.k] * x.cr, reste: credits }); }
   let bloque = 'credits';
   if (quiz >= quizMax) bloque = quizMax === +r.quiz_mois ? 'quiz_mois' : 'generations';
-  const approfondir = Math.min(quiz * h.questions_quiz, r.approfondir_mois === null || r.approfondir_mois === undefined || r.approfondir_mois === '' ? Infinity : +r.approfondir_mois);
   const e = c => c / 100 * h.dollar_euro;
   const coutQuiz = e(quiz * h.cout_quiz), coutAutres = e(autres * autre.cents),
-        coutApprofondir = e(approfondir * h.cout_approfondir), coutEval = e(evalsTotal * h.cout_eval),
+        coutApprofondir = e(approfondir * h.cout_approfondir), coutEval = e(libres.evals * h.cout_eval),
         coutProgrammes = e(programmes * pProg), coutCpp = e(cpp * pCpp), coutCode = e(analyses * pCode + corrections * h.c_code_correction);
   return {
-    quiz, autres, autre_nom: autre.nom, approfondir, approfondir_long: !!r.approfondir_long, evals: evalsTotal, creditsGagnes: gagnes, creditsTotal: (+r.credits_mois || 0) + gagnes,
+    quiz, autres, autre_nom: autre.nom, approfondir, approfondir_long: !!r.approfondir_long, evals: libres.evals, creditsGagnes: gagnes, creditsTotal: (+r.credits_mois || 0) + gagnes,
     programmes, cpp, analyses, corrections, coutProgrammes, coutCpp, coutCode,
     creditsRestants: credits, parSource, etapes, bloque,
     coutQuiz, coutAutres, coutApprofondir, coutEval, modeles: mod,
