@@ -180,6 +180,7 @@
     const password = document.getElementById('password').value;
     const msg      = document.getElementById('msg');
     const btn      = document.getElementById('submit-btn');
+    if (btn.disabled) return;   // inscription déjà en cours
     msg.className  = 'msg';
 
     const date_naissance = document.getElementById('date_naissance').value;
@@ -247,7 +248,8 @@
     }
   }
 
-  document.addEventListener('keydown', e => { if (e.key === 'Enter') handleSignup(); });
+  // Seulement depuis les champs : ailleurs, Entrée renvoyait l'inscription et « Email déjà utilisé » cachait « Compte créé ».
+  document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.matches('#signup-form input')) handleSignup(); });
   if (localStorage.getItem('lp_token')) window.location.href = 'dashboard.html';
 
   // ====== Nettoyage de tout ancien service worker (au cas où) ======
